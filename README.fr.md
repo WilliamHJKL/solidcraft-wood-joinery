@@ -521,7 +521,9 @@ changé depuis la dernière mise à jour.
 - **Un double clic sur une ligne** ouvre la fenêtre de cet assemblage, comme Modifier un
   assemblage (SolidCraft 0.51 et suivants).
 
-Faites glisser le titre du panneau pour le docker en bas ou à gauche.
+Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Dans le
+ruban (groupe Extensions), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
+suivants).
 
 ## Modifier un assemblage
 

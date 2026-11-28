@@ -125,6 +125,12 @@ fn widget(w: &Value) -> ui::Widget {
     ui::Widget::Text(text(&w["text"]))
 }
 
+/// Shows the panel again: the user may have closed it, and SolidCraft has no menu to bring a
+/// plugin's panel back (`show-panel` reopens it, SolidCraft 0.50 and later).
+pub fn show() -> Result<(), PluginError> {
+    ui::show_panel(PANEL, true)
+}
+
 /// Fills the table with the joints of the open design: one row per joint, in the order they were
 /// made. A joint whose folder was deleted by hand shows as gone; the joints an update stopped
 /// before, for lack of host calls, show as waiting for the next update.

@@ -486,7 +486,8 @@ update.
 - **A double click on a row** opens that joint's form, as Edit a joint does (SolidCraft 0.51 and
   later).
 
-Drag the panel's title to dock it at the bottom or on the left.
+Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
+(Extensions group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
 
 ## Edit a joint
 

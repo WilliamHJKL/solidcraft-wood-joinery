@@ -49,6 +49,7 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     CALLS.with(|c| c.set(0));
     NAMES.with(|n| *n.borrow_mut() = None);
     if entry == "panel-refresh" {
+        panel::show()?;
         return panel::refresh().map(panel::reply);
     }
     let out = joint_entry(entry, params)?;
