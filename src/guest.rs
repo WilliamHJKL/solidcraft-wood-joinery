@@ -443,15 +443,18 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
     };
     let mut names = Vec::new();
     let mut left = Vec::new();
+    let budget = update_budget(&p);
     for (k, joint) in queue.iter().enumerate() {
         let need = joint.get("calls").and_then(Value::as_u64).map_or(CALL_GUESS, |c| c as usize + 4);
-        if k > 0 && calls() + need + CALL_RESERVE > CALL_BUDGET {
+        if k > 0 && calls() + need + CALL_RESERVE > budget {
             left = queue[k..].to_vec();
             break;
         }
         let entry = joint.get("entry").and_then(Value::as_str).unwrap_or_default().to_owned();
         let params = joint.get("params").cloned().unwrap_or_else(|| json!({})).to_string();
         let was = joint.get("name").and_then(Value::as_str).unwrap_or(&entry).to_owned();
+        // The job's row in the operations panel shows which joint is being made, and how far along.
+        craft::plugin::control::progress(k as f32 / queue.len() as f32, &format!("{was} ({}/{})", k + 1, queue.len()));
         let start = calls();
         joint_named(&entry, &params, &was)?;
         if let Some(name) = kept.keep_at(&entry, &params, None)? {
@@ -474,6 +477,13 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
         craft::plugin::forms::open("update-joints", &json!({ "reopen": true }).to_string())?;
     }
     Ok(json!({ "updated": names.len(), "remaining": left.len(), "forgotten": forgotten, "joints": names }).to_string())
+}
+
+/// The host calls "Update joints" plans for: a job's. A script may pass a smaller `call_budget`
+/// (not in the window) to try the update in several runs, as on a host that gave it only
+/// `CALL_BUDGET`: the joints left wait in the design for the next run.
+fn update_budget(p: &Value) -> usize {
+    p.get("call_budget").and_then(Value::as_u64).map_or(JOB_CALL_BUDGET, |b| (b as usize).max(CALL_RESERVE + CALL_GUESS))
 }
 
 /// The params without the `replaces` field of an "Edit a joint" form, and the folder that field
@@ -801,6 +811,9 @@ thread_local! {
 
 /// The host calls SolidCraft allows a plugin in one run (`MAX_CALLS` in craft-plugin-wasm).
 const CALL_BUDGET: usize = 256;
+/// What a long job may call: "Update joints" is one (`"job": true` in the manifest), and SolidCraft
+/// gives a job at least 1,048,576 host calls, so it makes every joint again in one run.
+const JOB_CALL_BUDGET: usize = 1_048_576;
 /// Calls kept back for what "Update joints" does after the last joint: saving the list, the log.
 const CALL_RESERVE: usize = 8;
 /// What a joint is taken to cost when its record does not say: more than any entry uses.

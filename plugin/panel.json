@@ -85,5 +85,77 @@
       }
     }
   ],
-  "workspaces": []
+  "workspaces": [
+    {
+      "id": "joinery",
+      "name": "Joinery",
+      "icon": "ws_design",
+      "applies_to": [
+        "part",
+        "assembly"
+      ],
+      "ribbon": [
+        {
+          "name": "Joinery",
+          "groups": [
+            {
+              "name": "Tenons",
+              "entries": [
+                "mortise-tenon",
+                "loose-tenon"
+              ]
+            },
+            {
+              "name": "Grooves",
+              "entries": [
+                "groove",
+                "tongue-groove",
+                "housing"
+              ]
+            },
+            {
+              "name": "Corners",
+              "entries": [
+                "miter",
+                "half-lap",
+                "scarf",
+                "box-joint",
+                "dovetail"
+              ]
+            },
+            {
+              "name": "Dowels and screws",
+              "entries": [
+                "dowels",
+                "biscuits",
+                "screws"
+              ]
+            },
+            {
+              "name": "Joints",
+              "entries": [
+                "edit-joint",
+                "update-joints",
+                "panel-refresh"
+              ]
+            }
+          ]
+        }
+      ],
+      "panels": [
+        [
+          "right",
+          [
+            "joints"
+          ]
+        ]
+      ],
+      "builtin_panels": [
+        "browser",
+        "history"
+      ],
+      "on_enter": null,
+      "on_exit": null
+    }
+  ]
 }

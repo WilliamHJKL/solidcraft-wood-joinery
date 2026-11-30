@@ -22,7 +22,51 @@ pub fn declarations() -> ui::Declarations {
     ui::Declarations {
         ui_version: d["ui_version"].as_u64().unwrap_or(1) as u32,
         panels: d["panels"].as_array().map(|p| p.iter().map(panel).collect()).unwrap_or_default(),
-        workspaces: Vec::new(),
+        workspaces: d["workspaces"].as_array().map(|w| w.iter().map(workspace).collect()).unwrap_or_default(),
+    }
+}
+
+fn zone(z: &Value) -> ui::DockZone {
+    match z.as_str() {
+        Some("left") => ui::DockZone::Left,
+        Some("bottom") => ui::DockZone::Bottom,
+        _ => ui::DockZone::Right,
+    }
+}
+
+/// The "Joinery" workspace (SolidCraft 0.51.2 and later): one ribbon tab with every joint, the
+/// Joints panel on the right and the browser. Entering it fills the panel (`on_enter`).
+fn workspace(w: &Value) -> ui::WorkspaceSpec {
+    let kind = |k: &Value| match k.as_str() {
+        Some("assembly") => ui::DesignKind::Assembly,
+        Some("sketch") => ui::DesignKind::Sketch,
+        Some("drawing") => ui::DesignKind::Drawing,
+        _ => ui::DesignKind::Part,
+    };
+    let strings = |v: &Value| v.as_array().map(|a| a.iter().map(text).collect()).unwrap_or_default();
+    ui::WorkspaceSpec {
+        id: text(&w["id"]),
+        name: label(&w["name"]),
+        icon: text(&w["icon"]),
+        applies_to: w["applies_to"].as_array().map(|a| a.iter().map(kind).collect()).unwrap_or_default(),
+        ribbon: w["ribbon"]
+            .as_array()
+            .map(|tabs| {
+                tabs.iter()
+                    .map(|t| ui::RibbonTab {
+                        name: label(&t["name"]),
+                        groups: t["groups"]
+                            .as_array()
+                            .map(|g| g.iter().map(|g| ui::RibbonGroup { name: label(&g["name"]), entries: strings(&g["entries"]) }).collect())
+                            .unwrap_or_default(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        panels: w["panels"].as_array().map(|p| p.iter().map(|p| (zone(&p[0]), strings(&p[1]))).collect()).unwrap_or_default(),
+        builtin_panels: strings(&w["builtin_panels"]),
+        on_enter: maybe(&w["on_enter"]),
+        on_exit: maybe(&w["on_exit"]),
     }
 }
 
@@ -51,11 +95,6 @@ fn maybe(v: &Value) -> Option<String> {
 }
 
 fn panel(p: &Value) -> ui::PanelSpec {
-    let zone = |z: &Value| match z.as_str() {
-        Some("left") => ui::DockZone::Left,
-        Some("bottom") => ui::DockZone::Bottom,
-        _ => ui::DockZone::Right,
-    };
     ui::PanelSpec {
         id: text(&p["id"]),
         title: label(&p["title"]),

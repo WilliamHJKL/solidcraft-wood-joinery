@@ -33,6 +33,14 @@ def texts(manifest):
                 yield column, "label"
             for field in widget.get("form", {}).get("fields", []):
                 yield field, "label"
+    # The "Joinery" workspace (SolidCraft 0.51.2 and later): its name, ribbon tabs and groups. The
+    # plugin's `describe` translates them from the same locale file.
+    for workspace in manifest["runtime"].get("ui", {}).get("workspaces", []):
+        yield workspace, "name"
+        for tab in workspace["ribbon"]:
+            yield tab, "name"
+            for group in tab["groups"]:
+                yield group, "name"
     for entry in manifest["runtime"]["entries"]:
         for slot in entry.get("slots", []):
             yield slot, "name"

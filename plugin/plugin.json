@@ -1,7 +1,7 @@
 {
   "id": "wood-joinery",
   "name": "Wood joinery",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
     "commands@0.2",
@@ -1303,18 +1303,14 @@
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/update-joints.svg",
           "properties": {
-            "reopen": {
-              "type": "boolean",
-              "title": "Open this window again while joints are left",
-              "default": true
-            },
             "force": {
               "type": "boolean",
               "title": "Make every joint again, even if nothing changed",
               "default": false
             }
           }
-        }
+        },
+        "job": true
       },
       {
         "name": "panel-refresh",

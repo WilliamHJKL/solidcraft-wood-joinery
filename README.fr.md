@@ -14,8 +14,9 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.51.0 ou plus récente pour tout ; en 0.50,
-tout marche sauf l'ouverture de la fenêtre d'un assemblage depuis le panneau Assemblages (voir
+Il faut l'application de bureau SolidCraft, en version 0.51.2 ou plus récente pour tout. En 0.51.0
+et 0.51.1, tout marche sauf l'espace de travail Menuiserie (voir plus bas) ; en 0.50,
+l'ouverture de la fenêtre d'un assemblage depuis le panneau Assemblages ne marche pas non plus (voir
 plus bas). Depuis la 0.14.0, le plugin regroupe ses boutons sur le ruban, ce que les versions
 avant la 0.50 refusent. Avec
 SolidCraft 0.46 à 0.49, installez la
@@ -495,11 +496,15 @@ en une fois.
   assemblage, sur la même pièce, passe devant lui après une mise à jour. Une fonction qui se sert
   d'une pièce, comme une Combinaison qui entaille une tablette avec les pieds, voit alors la pièce
   sans ses assemblages.
-- SolidCraft permet 256 commandes à un plugin en une exécution, et un fichier d'une trentaine
-  d'assemblages en demande plus. La mise à jour refait alors ce qui tient et garde le reste pour
-  la passe suivante (un script lit `remaining` dans la réponse). Lancée depuis sa fenêtre, elle
-  rouvre cette fenêtre tant qu'il reste des assemblages : recliquez Run jusqu'à ce qu'elle ne
-  revienne plus. Chaque passe s'annule à part.
+- La mise à jour est un long calcul (0.16.0 et suivants) : elle refait tous les assemblages en une
+  seule exécution, quel que soit leur nombre. Pendant ce temps, une ligne du panneau des
+  opérations, en bas à droite de la vue, nomme l'assemblage en cours et remplit sa barre ; sa croix
+  rouge arrête la mise à jour et laisse le fichier tel qu'il était. Avant 0.16.0, une exécution
+  ordinaire avait droit à 256 commandes, et un fichier d'une trentaine d'assemblages demandait
+  plusieurs passes.
+- Un script peut encore découper la mise à jour : avec `call_budget` (par exemple 256), elle refait
+  ce qui tient dans ce nombre de commandes et garde le reste pour la passe suivante (il lit
+  `remaining` dans la réponse).
 - Quand rien n'a changé depuis la dernière mise à jour menée jusqu'au bout (les mêmes
   assemblages, et chaque corps de même taille et à la même place), la mise à jour ne refait rien
   et laisse le fichier tel quel (un script lit `unchanged` dans la réponse). Cochez **Refaire tous
@@ -524,6 +529,17 @@ changé depuis la dernière mise à jour.
 Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Dans le
 ruban (groupe Extensions), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
 suivants).
+
+## L'espace de travail Menuiserie
+
+Depuis 0.16.0, avec SolidCraft 0.51.2 et suivants, le plugin ajoute un espace de travail
+**Menuiserie** à côté de Conception et Rendu : choisissez-le dans le sélecteur d'espaces, au bout
+gauche du ruban. Son onglet unique montre chaque assemblage par son propre bouton, en cinq groupes
+(Tenons, Rainures, Angles, Chevilles et vis, Assemblages), avec le panneau Assemblages à droite, le
+Navigateur et l'Historique. Repassez en Conception pour dessiner ou déplacer les pièces. Cliquez
+**Actualiser** dans le panneau pour lister les assemblages du fichier ouvert.
+
+Après une mise à jour du plugin, redémarrez SolidCraft avant de revenir dans l'espace.
 
 ## Modifier un assemblage
 

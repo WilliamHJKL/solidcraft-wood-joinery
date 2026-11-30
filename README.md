@@ -12,8 +12,9 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.51.0 or later for everything; on 0.50
-everything works but opening a joint's form from the Joints panel (see below). From 0.14.0, the
+You need the SolidCraft desktop application, version 0.51.2 or later for everything. On 0.51.0
+and 0.51.1 everything works but the Joinery workspace (see below); on 0.50, opening a joint's
+form from the Joints panel does not work either. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
 [version 0.13.0](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.13.0).
 The web version runs no plugins. On SolidCraft 0.42 to 0.45, install
@@ -461,10 +462,13 @@ nothing selected. All of it is one undo step.
 - The features a joint makes go to the end of the timeline again. A feature you made after a
   joint, on the same board, comes before it after an update. A feature that uses a board, such
   as a Combine that cuts a shelf with the legs, then sees the board without its joints.
-- SolidCraft allows a plugin 256 commands in one run, and a design with some thirty joints needs
-  more. Update joints then makes what fits and keeps the rest for the next run (a script reads
-  `remaining` in its reply). Run from its window, the window opens again while joints are left:
-  click Run again until it stays closed. Each run is its own undo step.
+- Update joints is a long job (0.16.0 and later): it makes every joint again in one run, however
+  many there are. While it runs, a row in the operations panel, at the bottom right of the view,
+  names the joint being made and fills its bar; its red X stops the update and leaves the design
+  as it was. Before 0.16.0, an ordinary run had 256 commands, and a design with some thirty
+  joints needed several runs.
+- A script can still split the update: pass `call_budget` (for example 256) and it makes what fits
+  in that many commands and keeps the rest for the next run (it reads `remaining` in its reply).
 - When nothing changed since the last update ran to its end (the same joints, and every body the
   same size and in the same place), Update joints makes nothing again and leaves the design as it
   is (a script reads `unchanged` in its reply). Tick **Make every joint again, even if nothing
@@ -488,6 +492,16 @@ update.
 
 Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
 (Extensions group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
+
+## The Joinery workspace
+
+From 0.16.0, on SolidCraft 0.51.2 and later, the plugin adds a **Joinery** workspace beside Design
+and Render: pick it in the workspace switcher, at the left end of the ribbon. Its one ribbon tab
+shows every joint as its own button, in five groups (Tenons, Grooves, Corners, Dowels and screws,
+Joints), with the Joints panel on the right, the browser and the timeline. Switch back to Design
+to draw or move the boards. Click **Refresh** in the panel to list the joints of the open design.
+
+After updating the plugin, restart SolidCraft before you enter the workspace again.
 
 ## Edit a joint
 
