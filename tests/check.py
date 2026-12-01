@@ -454,6 +454,9 @@ def main():
         c.report(shelf["min"] == [12, 0, 200] and shelf["max"] == [318, 250, 218], f"the shelf is 6 mm longer, into the side: {shelf['min']} to {shelf['max']}")
         c.change("housing_stopped", "housing stopped 20 mm from the front", cabinet, "housing", {**ss, "depth": 8, "stop_end": 20}, {"Shelf": 8 * 230 * 18, "Side": -8 * 230 * 18})
         c.change("housing_pick", "housing on the selection", [*cabinet, select("Shelf", "Side")], "housing", {}, {"Shelf": 6 * 250 * 18, "Side": -6 * 250 * 18})
+        # 0.18: a clearance widens the housing in the side, half on each side; the shelf keeps its 18 mm.
+        c.change("housing_clear", "housing with a 0.4 mm clearance", cabinet, "housing", {**ss, "clearance": 0.4}, {"Shelf": 6 * 250 * 18, "Side": -6 * 250 * 18.4})
+        c.refuse_entry("housing_clear_slope", "a clearance on a sliding dovetail", cabinet, "housing", {**ss, "clearance": 0.4, "slope": 6}, "square housing")
         c.refuse_entry("housing_deep", "housing through the side", cabinet, "housing", {**ss, "depth": 18}, "cut through")
         c.refuse_entry("housing_apart", "a shelf away from the side", [cabinet[0], box("Shelf", [30, 0, 200], (300, 250, 18))], "housing", ss, "does not lie on a face")
 

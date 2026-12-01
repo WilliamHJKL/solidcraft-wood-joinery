@@ -337,6 +337,7 @@ longueur.
 | Champ | Nom dans un script | Vide signifie |
 |---|---|---|
 | Profondeur | `depth` | Un tiers du côté, arrondi au millimètre |
+| Jeu autour de l'étagère | `clearance` | 0 : l'entaille fait l'épaisseur de l'étagère. Sinon, l'entaille est plus large d'autant, moitié de chaque côté de l'étagère. Entaille droite seulement |
 | Arrêt au début | `stop_start` | L'entaille débouche. Sinon, cette longueur de bois reste au bout le plus proche de l'origine |
 | Arrêt à la fin | `stop_end` | Même chose, à l'autre bout |
 | Pente en queue d'aronde 1:N | `slope` | 0 : une entaille droite. Sinon, une queue d'aronde glissée : la languette s'élargit dans le côté selon cette pente, 6 pour 1:6 |

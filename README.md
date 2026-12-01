@@ -312,6 +312,7 @@ makes the shelf longer by the depth of the housing, so it measures its true leng
 | Field | Script name | Empty means |
 |---|---|---|
 | Depth | `depth` | A third of the side, to the nearest millimetre |
+| Clearance around the shelf | `clearance` | 0: the housing is the shelf's thickness. Otherwise the housing is that much wider, half on each side of the shelf. Square housings only |
 | Stop at start | `stop_start` | The housing runs out of the side. Otherwise that much wood stays uncut at the end nearest the origin |
 | Stop at end | `stop_end` | The same, at the other end |
 | Dovetail slope 1:N | `slope` | 0: a square housing. Otherwise a sliding dovetail: the tongue widens into the side at that slope, 6 for 1:6 |

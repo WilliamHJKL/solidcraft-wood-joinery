@@ -1622,6 +1622,7 @@ fn housing(params: &str) -> Result<String, PluginError> {
         stop_start: length(&p, "stop_start")?,
         stop_end: length(&p, "stop_end")?,
         slope: number(&p, "slope")?,
+        clearance: length(&p, "clearance")?,
     };
     let plan = housing::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     match &plan.sides {

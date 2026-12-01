@@ -164,5 +164,6 @@
   "Panel that goes in (empty = none)": "Panneau qui s'y loge (vide = aucun)",
   "Clearance with the panel (empty = 0.2)": "Jeu avec le panneau (vide = 0,2)",
   "Width (empty = 6, or the panel)": "Largeur (vide = 6, ou le panneau)",
-  "Offset from the edge (empty = centred, or on the panel)": "Décalage depuis le bord (vide = centrée, ou sur le panneau)"
+  "Offset from the edge (empty = centred, or on the panel)": "Décalage depuis le bord (vide = centrée, ou sur le panneau)",
+  "Clearance around the shelf (empty = 0)": "Jeu autour de l'étagère (vide = 0)"
 }
