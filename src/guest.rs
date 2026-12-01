@@ -1422,7 +1422,7 @@ fn groove(params: &str) -> Result<String, PluginError> {
         resolved("panel", json!(panel));
         let clearance = length(&p, "clearance")?.unwrap_or(0.2);
         let (width, offset) = groove::to_panel(stock, face, options.along, bbox(&measured, panel)?, clearance)
-            .map_err(|reason| invalid("panel", format!("`{panel}`: {reason}")))?;
+            .map_err(|reason| invalid("panel", format!("the panel `{panel}`: {reason}")))?;
         options.width = Some(width);
         options.offset = options.offset.or(Some(offset));
     }

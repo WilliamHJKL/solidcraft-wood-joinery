@@ -110,18 +110,18 @@ pub fn to_panel(board: Aabb, face: Face, along: Option<usize>, panel: Aabb, clea
     let n = face.axis;
     let plane = if face.high { board.max[n] } else { board.min[n] };
     if panel.min[n] > plane + REACH || panel.max[n] < plane - REACH {
-        return Err("the panel does not reach this face: choose the face the panel goes into".into());
+        return Err("it does not reach this face: choose the face it goes into".into());
     }
     let thickness = panel.max[across] - panel.min[across];
     if !(thickness.is_finite() && thickness > FIT) {
-        return Err("the panel has no measurable thickness".into());
+        return Err("it has no measurable thickness".into());
     }
     let width = thickness + clearance;
     let offset = panel.min[across] - 0.5 * clearance - board.min[across];
     let room = board.max[across] - board.min[across];
     if offset < -FIT || offset + width > room + FIT {
         return Err(format!(
-            "the panel and its clearance ({width:.3} mm) are not all in front of the {room:.3} mm face"
+            "with its clearance ({width:.3} mm), it does not fit in front of the {room:.3} mm face"
         ));
     }
     Ok((width, offset.max(0.0)))
@@ -265,7 +265,7 @@ mod tests {
         assert!(to_panel(stile(), Face { axis: 0, high: false }, None, panel, 0.2).unwrap_err().contains("does not reach"));
         // A panel wider than the face.
         let wide = Aabb { min: [30.0, -5.0, 100.0], max: [300.0, 40.0, 700.0] };
-        assert!(to_panel(stile(), face, None, wide, 0.2).unwrap_err().contains("not all in front"));
+        assert!(to_panel(stile(), face, None, wide, 0.2).unwrap_err().contains("does not fit"));
         assert!(to_panel(stile(), face, None, panel, -0.1).unwrap_err().contains("clearance"));
         // Flush with an edge and no clearance: a rabbet, offset 0.
         let flush = Aabb { min: [30.0, 0.0, 100.0], max: [300.0, 12.0, 700.0] };
