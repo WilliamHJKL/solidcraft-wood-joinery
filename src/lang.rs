@@ -127,4 +127,15 @@ mod tests {
     fn a_name_is_not_a_number() {
         assert_eq!(french().translate("no joint matches; Rail_2.5"), "aucun assemblage ne correspond ; Rail_2.5");
     }
+
+    /// The package's own templates: a message made of a board's name and a reason is translated whole.
+    #[test]
+    fn the_package_templates_translate_a_named_reason() {
+        let templates: serde_json::Map<String, serde_json::Value> = serde_json::from_str(include_str!("../plugin/messages/fr.json")).unwrap();
+        let fr = Language::new(templates.iter().filter_map(|(e, f)| f.as_str().map(|f| Template::new(e, f))).collect(), ',');
+        assert_eq!(
+            fr.translate("the panel `Bottom`: it does not reach this face: choose the face it goes into"),
+            "le panneau `Bottom` : il n'atteint pas cette face : choisissez la face où il entre"
+        );
+    }
 }

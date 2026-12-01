@@ -13,6 +13,8 @@ cargo run --release -q -p packager -- target/wasm32-unknown-unknown/release/wood
 # The docked "Joints" panel joins the manifest here: plugin/panel.json is also what the
 # component's `describe` returns, so the two cannot differ.
 python3 tools/panel_manifest.py plugin/plugin.json plugin/panel.json target/plugin-full.json
+# Every message the plugin writes has its French template (tools/messages.py says which do not).
+python3 tools/messages.py
 # The packed manifest is compact: SolidCraft refuses one over 64 KiB (16 KiB before 0.45).
 python3 -c "
 import json, sys
