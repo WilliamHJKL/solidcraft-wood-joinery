@@ -16,6 +16,7 @@ use crate::miter;
 use crate::scarf;
 use crate::screw;
 use crate::slant::Tool;
+use crate::summary::{self, Summary};
 use crate::tongue;
 
 // The panel world (capability ui@0.1) brings the docked "Joints" panel. A panel action that opens
@@ -49,8 +50,14 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     CALLS.with(|c| c.set(0));
     NAMES.with(|n| *n.borrow_mut() = None);
     if entry == "panel-refresh" {
+        // SolidCraft 0.53 also calls this entry as the panel's design listener, with
+        // `{"design": …}`, after each change while the panel is open: with at most 1,000,000 fuel,
+        // and with no right to open the panel. It reads the summary, never the plugin's JSON.
+        if params.contains("\"design\"") {
+            return panel::listen();
+        }
         panel::show()?;
-        return panel::refresh().map(panel::reply);
+        return panel::refresh();
     }
     let out = joint_entry(entry, params)?;
     // Every entry that changes the joints shows the change in the panel at once.
@@ -80,6 +87,8 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
     match entry.as_str() {
         "update-joints" => return update_joints(&params),
         "edit-joint" => return edit_joint(&params),
+        "replace-joint" => return replace_joint(&params),
+        "delete-joint" => return delete_joint(&params),
         _ => {}
     }
     // A form opened by "Edit a joint" names, in its greyed `replaces` field, the joint it
@@ -89,13 +98,25 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
     // A design last saved by 0.14 may still hold the pending edit in its document.
     let editing = replaces.map(|folder| json!({ "folder": folder })).or(kept.take_editing());
     let at = editing.and_then(|marker| kept.edited_by(&marker, &entry, &params));
+    // The boards as the run finds them: one changed by hand since the plugin last saw it keeps
+    // the other joints on it "to update" (see summary.rs).
+    let before = prints_now()?;
+    let mut touched = Vec::new();
     if let Some(i) = at {
+        touched = kept.boards(i);
         kept.unmake(&[i])?;
     }
     let start = calls();
     let out = joint(&entry, &params)?;
     let folder = kept.keep_at(&entry, &params, at)?;
     kept.cost(at, calls() - start);
+    let mut exempt = None;
+    if folder.is_some() {
+        let i = at.unwrap_or(kept.list().len() - 1);
+        touched.extend(kept.boards(i));
+        exempt = kept.folder(i);
+    }
+    sync_summary(&mut kept, &touched, &before, exempt, false)?;
     kept.save()?;
     let mut out: Value = serde_json::from_str(&out).unwrap_or_else(|_| json!({}));
     if let (Some(out), Some(folder)) = (out.as_object_mut(), folder) {
@@ -165,7 +186,11 @@ impl Joints {
         let i = self.list().iter().position(|j| j.get("folder").and_then(Value::as_u64) == Some(folder))?;
         let joint = &self.list()[i];
         if joint.get("entry").and_then(Value::as_str) != Some(entry) {
-            return None;
+            // "Replace with…": another kind of joint, on boards of the joint it replaces. A
+            // groove names one of them only.
+            let old = boards_of_record(joint);
+            let given: Vec<&str> = PICK_FIELDS.iter().filter_map(|f| p.get(*f).and_then(one_board).map(str::trim)).collect();
+            return (!given.is_empty() && given.iter().all(|g| old.iter().any(|o| o == g))).then_some(i);
         }
         let same = joint.get("boards").and_then(Value::as_object).is_some_and(|boards| {
             !boards.is_empty()
@@ -250,6 +275,15 @@ impl Joints {
         }
     }
 
+    /// The boards joint `i` joins, in the order of its form's fields.
+    fn boards(&mut self, i: usize) -> Vec<String> {
+        boards_of_record(&self.list()[i])
+    }
+
+    fn folder(&mut self, i: usize) -> Option<u64> {
+        self.list()[i].get("folder").and_then(Value::as_u64)
+    }
+
     fn name(&mut self, i: usize) -> String {
         self.list()[i].get("name").and_then(Value::as_str).unwrap_or_default().to_owned()
     }
@@ -311,6 +345,77 @@ impl Joints {
     fn save(&self) -> Result<(), PluginError> {
         run("storage.set", json!({ "document": self.document })).map(|_| ())
     }
+}
+
+/// The boards a joint's record names (its `boards`, without the face), in the order of the form.
+fn boards_of_record(joint: &Value) -> Vec<String> {
+    let fields: Vec<(String, String)> = joint
+        .get("boards")
+        .and_then(Value::as_object)
+        .map(|b| b.iter().filter(|(f, _)| f.as_str() != "face").filter_map(|(f, v)| one_board(v).map(|n| (f.clone(), n.trim().to_owned()))).collect())
+        .unwrap_or_default();
+    summary::ordered_boards(&fields)
+}
+
+/// The panel's rows: the joints made, then those an update stopped before.
+fn rows_of(kept: &mut Joints) -> Vec<summary::Row> {
+    let row = |j: &Value, folder: Option<u64>| summary::Row {
+        folder,
+        entry: j.get("entry").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        name: j.get("name").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        boards: boards_of_record(j),
+    };
+    let mut rows: Vec<summary::Row> = kept.list().iter().map(|j| row(j, j.get("folder").and_then(Value::as_u64))).collect();
+    if let Some(Value::Array(pending)) = kept.document.get("pending") {
+        rows.extend(pending.iter().map(|j| row(j, None)));
+    }
+    rows
+}
+
+/// The text a command returns, unparsed: the summary reads it without the cost of a JSON parser.
+fn run_text(command: &str, args: &str) -> Result<String, PluginError> {
+    CALLS.with(|c| c.set(c.get() + 1));
+    commands::run(command, args)
+}
+
+/// The measure of every body, as SolidCraft writes it.
+fn measure_text() -> Result<String, PluginError> {
+    run_text("inspect.measure", "{}")
+}
+
+/// A print of every body as it is now (see `summary::body_prints`).
+fn prints_now() -> Result<Vec<(String, u64)>, PluginError> {
+    Ok(summary::body_prints(&measure_text()?))
+}
+
+/// The design's signature (see `summary::signature`), from a measure already read.
+fn signature(measure: &str) -> Result<u64, PluginError> {
+    Ok(summary::signature(measure, &run_text("parameters.list", r#"{"filter":"user"}"#)?))
+}
+
+/// The panel's summary as the last run that changed the joints left it; none in a design last
+/// changed by 0.16 or earlier.
+fn read_summary() -> Option<Summary> {
+    let bytes = craft::plugin::storage::get_blob(None, summary::FILE, 0, 1 << 20).ok()?;
+    Summary::parse(std::str::from_utf8(&bytes).ok()?)
+}
+
+/// Writes the panel's summary after a run that changed the joints: the rows, and the prints of
+/// the `touched` boards (all of them when `settle`, after an update). Part of the run's undo step.
+fn sync_summary(kept: &mut Joints, touched: &[String], before: &[(String, u64)], exempt: Option<u64>, settle: bool) -> Result<(), PluginError> {
+    let old = read_summary();
+    let fresh = old.is_none();
+    let mut s = old.unwrap_or_default();
+    s.rows = rows_of(kept);
+    let text = measure_text()?;
+    let now = summary::body_prints(&text);
+    s.sign = Some(signature(&text)?);
+    if settle || fresh {
+        s.settle(&now);
+    } else {
+        s.record(touched, before, &now, exempt);
+    }
+    craft::plugin::storage::put_blob(summary::FILE, s.to_text().as_bytes(), false, false).map(|_| ())
 }
 
 fn features_of(joint: &Value) -> Vec<u64> {
@@ -429,6 +534,9 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
         if !force && live.len() == total {
             if let (Some(settled), Some(now)) = (settled.as_ref(), fingerprint(&mut kept)) {
                 if settled.as_str() == Some(now.as_str()) {
+                    if read_summary().is_none() {
+                        sync_summary(&mut kept, &[], &[], None, true)?;
+                    }
                     craft::plugin::log::log(craft::plugin::log::Level::Info, "Nothing changed since the last update: no joint made again.");
                     return Ok(json!({ "updated": 0, "remaining": 0, "forgotten": 0, "joints": [], "unchanged": true }).to_string());
                 }
@@ -471,6 +579,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
     } else if let Some(now) = fingerprint(&mut kept) {
         kept.document["settled"] = json!(now);
     }
+    sync_summary(&mut kept, &[], &[], None, true)?;
     kept.save()?;
     if reopen && !left.is_empty() {
         // The app shows only "finished": the window coming back is what says joints are left.
@@ -491,12 +600,110 @@ fn update_budget(p: &Value) -> usize {
 fn without_replaces(params: &str) -> (String, Option<u64>) {
     let Ok(mut p) = serde_json::from_str::<Value>(params) else { return (params.to_owned(), None) };
     let Some(text) = p.as_object_mut().and_then(|o| o.remove("replaces")) else { return (params.to_owned(), None) };
-    let folder = text
-        .as_str()
-        .and_then(|t| t.trim().strip_suffix(']'))
-        .and_then(|t| t.rsplit_once('['))
-        .and_then(|(_, id)| id.trim().parse().ok());
+    let folder = text.as_str().and_then(folder_in);
     (p.to_string(), folder)
+}
+
+/// The folder a joint's tag names: "Mortise and tenon: Rail / Stile [12]" names folder 12.
+fn folder_in(text: &str) -> Option<u64> {
+    text.trim().strip_suffix(']').and_then(|t| t.rsplit_once('[')).and_then(|(_, id)| id.trim().parse().ok())
+}
+
+/// A joint's name with its folder, as the forms carry it: "Mortise and tenon: Rail / Stile [12]".
+fn tag(kept: &mut Joints, i: usize) -> String {
+    let name = kept.name(i);
+    kept.folder(i).map_or(name.clone(), |f| format!("{name} [{f}]"))
+}
+
+/// The joint an entry is about: the panel row clicked or picked (SolidCraft 0.53 sends the picked
+/// row with a button), a tag with its folder, part of its folder's name, or the selected boards.
+fn pick_joint(kept: &mut Joints, p: &Value) -> Result<usize, PluginError> {
+    let text = p.get("joint").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
+    if let Some(folder) = text.and_then(folder_in) {
+        if let Some(i) = (0..kept.list().len()).find(|&i| kept.folder(i) == Some(folder)) {
+            return Ok(i);
+        }
+    }
+    let row = if text.is_none() { panel::clicked_joint(kept)? } else { None };
+    match row {
+        Some(i) => Ok(i),
+        None => kept.find(text),
+    }
+}
+
+/// The entry of a kind of joint, by its name in English ("Dovetail") or its id ("dovetail").
+fn entry_of_kind(kind: &str) -> Option<&'static str> {
+    const ENTRIES: [&str; 13] = [
+        "mortise-tenon", "loose-tenon", "groove", "tongue-groove", "housing", "half-lap", "miter", "scarf", "box-joint", "dovetail", "dowels", "biscuits", "screws",
+    ];
+    ENTRIES.into_iter().find(|e| *e == kind || label(e).eq_ignore_ascii_case(kind))
+}
+
+/// Deletes a joint: its features and its folder leave the timeline, and the plugin forgets it.
+/// The boards are as they were before the joint. One undo brings it back.
+fn delete_joint(params: &str) -> Result<String, PluginError> {
+    let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
+    let mut kept = Joints::load()?;
+    kept.take_editing();
+    let i = pick_joint(&mut kept, &p)?;
+    let name = kept.name(i);
+    let touched = kept.boards(i);
+    let before = prints_now()?;
+    kept.unmake(&[i])?;
+    kept.list().remove(i);
+    sync_summary(&mut kept, &touched, &before, None, false)?;
+    kept.save()?;
+    Ok(json!({ "deleted": name }).to_string())
+}
+
+/// "Replace with…": another kind of joint on the same boards, in place of this one. Clicked in
+/// the panel or the ribbon, it opens its own form to pick the kind; run, it opens that kind's
+/// form, filled with the boards and carrying the joint it replaces in `replaces`, as Edit a joint
+/// does. A script gives `with` and the new joint's `settings`, and the joint is replaced at once.
+fn replace_joint(params: &str) -> Result<String, PluginError> {
+    let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
+    let mut kept = Joints::load()?;
+    kept.take_editing();
+    let i = pick_joint(&mut kept, &p)?;
+    let name = kept.name(i);
+    let tagged = tag(&mut kept, i);
+    // A panel button sends its event, not the form's fields: open the form to pick the kind.
+    let with = if p.get("event").is_some() { None } else { p.get("with").and_then(Value::as_str).map(choice).filter(|k| !k.is_empty()) };
+    let Some(kind) = with else {
+        craft::plugin::forms::open("replace-joint", &json!({ "joint": tagged }).to_string())?;
+        return Ok(json!({ "replacing": name }).to_string());
+    };
+    let entry = entry_of_kind(kind).ok_or_else(|| invalid("with", format!("unknown kind of joint `{kind}`")))?;
+    let boards = kept.boards(i);
+    let mut stored = json!({});
+    for (field, board) in summary::pick_fields(entry).iter().zip(&boards) {
+        stored[*field] = json!(board);
+    }
+    if let Some(settings) = p.get("settings") {
+        let Some(settings) = settings.as_object() else {
+            return Err(invalid("settings", "expected an object of the new joint's fields and their values"));
+        };
+        for (field, value) in settings {
+            stored[field] = value.clone();
+        }
+        let stored = stored.to_string();
+        let before = prints_now()?;
+        let mut touched = boards;
+        kept.unmake(&[i])?;
+        let start = calls();
+        joint_named(entry, &stored, &name)?;
+        let now = kept.keep_at(entry, &stored, Some(i))?;
+        kept.cost(Some(i), calls() - start);
+        touched.extend(kept.boards(i));
+        let exempt = kept.folder(i);
+        sync_summary(&mut kept, &touched, &before, exempt, false)?;
+        kept.save()?;
+        return Ok(json!({ "replaced": name, "by": now }).to_string());
+    }
+    stored["replaces"] = json!(tagged);
+    as_picks(&mut stored);
+    craft::plugin::forms::open(entry, &stored.to_string())?;
+    Ok(json!({ "replacing": name, "with": entry }).to_string())
 }
 
 /// Opens a joint's own form, filled with the settings it was made with. Run in that form, on the
@@ -525,9 +732,14 @@ fn edit_joint(params: &str) -> Result<String, PluginError> {
             stored[field] = value.clone();
         }
         let stored = stored.to_string();
+        let before = prints_now()?;
+        let mut touched = kept.boards(i);
         kept.unmake(&[i])?;
         joint_named(&entry, &stored, &name)?;
         let now = kept.keep_at(&entry, &stored, Some(i))?;
+        touched.extend(kept.boards(i));
+        let exempt = kept.folder(i);
+        sync_summary(&mut kept, &touched, &before, exempt, false)?;
         kept.save()?;
         return Ok(json!({ "edited": now }).to_string());
     }

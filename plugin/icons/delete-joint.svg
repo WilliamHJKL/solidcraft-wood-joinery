@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Delete joint</title>
+  <path d="M14.20 4.00L22.79 8.96L14.20 13.92L5.60 8.96Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M22.79 54.33L14.20 59.29L14.20 13.92L22.79 8.96Z" fill="#8e9faf" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M14.20 59.29L5.60 54.33L5.60 8.96L14.20 13.92Z" fill="#b8c3cf" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M20.34 21.72L20.35 21.73L16.66 23.86L16.65 23.85Z" fill="#b9ddf8" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M20.35 33.07L16.66 35.20L16.66 23.86L20.35 21.73Z" fill="#236ead" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M16.66 35.20L16.65 35.19L16.65 23.85L16.66 23.86Z" fill="#328bd3" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M33.84 23.85L58.40 38.03L49.80 42.99L25.25 28.81Z" fill="#e2e8ef" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M58.40 55.04L49.80 60.00L49.80 42.99L58.40 38.03Z" fill="#8e9faf" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M49.80 60.00L25.25 45.82L25.25 28.81L49.80 42.99Z" fill="#b8c3cf" stroke="#34465b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

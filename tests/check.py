@@ -10,6 +10,7 @@ plugin, and writes a picture. With --keep, the files stay in DIR.
 """
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -178,7 +179,7 @@ def main():
         # note. The dialog refuses the whole entry for any other keyword.
         notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when"}
         allowed = {"number": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
-                   "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum"},
+                   "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum", "oneOf"},
                    "array": {"minItems", "maxItems", "x-solidcraft-selection"}}
         for package in [PLUGIN, *sorted((ROOT / "dist").glob("*/wood-joinery"))]:
             manifest = json.loads((package / "plugin.json").read_text())
@@ -757,6 +758,71 @@ def main():
                  and second["updated"] == first["remaining"] and bodies_of(got[-1]) == before,
                  f"60 grooves update in two runs, within 256 host calls: {first['updated']} then {second['updated']}")
         c.report(third.get("unchanged") is True and bodies_of(got[-1]) == before, f"a third run, with nothing left or changed, takes nothing apart: {third}")
+
+        # 0.17: the Joints panel. Refresh replies with each joint's state and the status line; the
+        # design listener (panel-refresh with {"design": …}, SolidCraft 0.53) says the same.
+        refresh = c.run("panel-refresh", {})
+        listen = c.run("panel-refresh", {"design": {"document_id": "check", "revision": "0"}})
+        rail2 = [box("Rail2", [35, 0, 100], (360, 18, 45)), c.run("dowels", {"first": "Rail2", "second": "Stile"})]
+        got = c.cli("panel_states", [*parametric(45), c.joint(both), *rail2, refresh, listen, set_h(60), refresh, listen, update, refresh])
+        r0, l0, r1, l1, r2 = (got[i]["result"] for i in (-7, -6, -4, -3, -1))
+        states = lambda r: [row["state"] for row in r["rows"]]
+        c.report(states(r0) == ["made", "made"] and r0["status"] == l0["status"] == "Up to date.", f"Refresh and the listener say the joints are up to date: {states(r0)}, {l0['status']}")
+        c.report(states(r1) == ["to update", "made"] and r1["status"] == l1["status"] == "Changed: press Update joints.",
+                 f"after the rail grew, only its joint is to update: {states(r1)}, listener: {l1['status']}")
+        c.report(states(r2) == ["made", "made"] and r2["status"] == "Up to date.", f"after Update joints, every joint is made again: {states(r2)}")
+
+        # The listener gets at most 1,000,000 fuel and 100 ms: a copy of the package asks for no more.
+        small = work / "listener" / "wood-joinery"
+        shutil.rmtree(small.parent, ignore_errors=True)
+        shutil.copytree(c.package, small)
+        m = json.loads((small / "plugin.json").read_text())
+        m["runtime"]["limits"].update({"fuel": 1_000_000, "deadline_ms": 100})
+        (small / "plugin.json").write_text(json.dumps(m, ensure_ascii=False))
+        small_approval = c.cli("inspect_small", [{"command": "plugin.inspect", "params": {"path": str(small)}}])[0]["approval"]
+        tight = {"command": "plugin.run", "params": {"path": str(small), "approval": small_approval, "entry": "panel-refresh",
+                                                     "params": {"design": {"document_id": "check", "revision": "0"}}}}
+        got = c.cli("listen_60", [*many, update, tight])
+        c.report(got[-1]["result"] == {"joints": 60, "status": "Up to date."}, f"the listener reads 60 joints within 1,000,000 fuel: {got[-1]['result']}")
+        # Forty-five more bodies make the measure too long to read board by board: the listener
+        # compares the design's signature instead, and still sees a change.
+        crowd = [box(f"Spare{k}", [1000 + 40 * k, 0, 0], (20, 20, 20)) for k in range(45)]
+        got = c.cli("listen_crowd", [*parametric(45), *crowd, c.joint(both), tight, set_h(60), tight])
+        c.report(got[-3]["result"]["status"] == "Up to date." and got[-1]["result"]["status"] == "Changed: press Update joints. Refresh shows which joints.",
+                 f"on 47 bodies, the listener compares the design's signature: {got[-3]['result']['status']} then {got[-1]['result']['status']}")
+
+        # Replace with…: another kind of joint on the same boards, in place of the first.
+        dowels_both = {"first": "Rail", "second": "Stile"}
+        bare = bodies_of(c.cli("rep_bare", [*parametric(45), MEASURE])[-1])
+        with_tenon = bodies_of(c.cli("rep_tenon", [*parametric(45), c.joint(both), MEASURE])[-1])
+        fresh_dowels = bodies_of(c.cli("rep_fresh", [*parametric(45), c.run("dowels", dowels_both), MEASURE])[-1])
+        replace = c.run("replace-joint", {"joint": "Rail", "with": "dowels", "settings": {}})
+        got = c.cli("rep_script", [*parametric(45), c.joint(both), replace, MEASURE, stored, refresh, {"command": "edit.undo", "params": {}}, MEASURE])
+        kept = got[-4]["document"]["joints"]
+        c.report(bodies_of(got[-5]) == fresh_dowels and [k["entry"] for k in kept] == ["dowels"] and states(got[-3]["result"]) == ["made"],
+                 f"a script replaces the tenon by dowels on the same boards: {[k['name'] for k in kept]}")
+        c.report(bodies_of(got[-1]) == with_tenon, "one undo brings the tenon back")
+        code, output = c.cli("rep_no_form", [*parametric(45), c.joint(both), c.run("replace-joint", {"joint": "Rail", "with": "dovetail"})], expect_error=True)
+        c.report(code != 0 and "interactive" in output.lower(), f"without settings, a script is told the form needs the window: {output.strip()[-120:]}")
+        # The form Replace opens is the new kind's, filled with the boards, carrying the joint it
+        # replaces: run, it takes that joint's place.
+        folder = c.cli("rep_folder", [*parametric(45), c.joint(both), stored])[-1]["document"]["joints"][0]["folder"]
+        form = c.run("dowels", {**dowels_both, "replaces": f"Mortise and tenon: Rail / Stile [{folder}]"})
+        got = c.cli("rep_form", [*parametric(45), c.joint(both), form, MEASURE, stored])
+        c.report(bodies_of(got[-2]) == fresh_dowels and [k["entry"] for k in got[-1]["document"]["joints"]] == ["dowels"],
+                 f"the dowels form opened by Replace replaces the tenon: {[k['name'] for k in got[-1]['document']['joints']]}")
+
+        # A joint replaced on a stile that has another joint leaves that one made.
+        got = c.cli("rep_form_two", [*parametric(45), c.joint(both), *rail2, form, refresh])
+        c.report(states(got[-1]["result"]) == ["made", "made"], f"after a replacement, the other joint on the stile stays made: {states(got[-1]['result'])}")
+
+        # Delete: the joint's folder leaves the timeline, the boards are as before, and one undo
+        # brings it back.
+        delete = c.run("delete-joint", {"joint": "Rail"})
+        got = c.cli("del", [*parametric(45), c.joint(both), delete, MEASURE, stored, refresh, {"command": "edit.undo", "params": {}}, MEASURE, refresh])
+        c.report(bodies_of(got[-6]) == bare and got[-5]["document"]["joints"] == [] and got[-4]["result"]["status"] == "No joint yet.",
+                 f"Delete takes the joint away: {got[-4]['result']['status']}")
+        c.report(bodies_of(got[-2]) == with_tenon and states(got[-1]["result"]) == ["made"], "one undo brings the deleted joint back")
 
         # The joints are saved with the design.
         saved_upd = work / "update.sc"

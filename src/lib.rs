@@ -17,6 +17,7 @@ pub mod miter;
 pub mod scarf;
 pub mod screw;
 pub mod slant;
+pub mod summary;
 pub mod tongue;
 pub mod lang;
 

@@ -154,5 +154,13 @@
   "Status": "État",
   "Refresh the Joints panel": "Actualiser le panneau Assemblages",
   "Joinery": "Menuiserie",
-  "Tenons": "Tenons"
+  "Tenons": "Tenons",
+  "Replace a joint with another kind": "Remplacer un assemblage par un autre type",
+  "Replace joint": "Remplacer",
+  "Delete a joint": "Supprimer un assemblage",
+  "Delete joint": "Supprimer",
+  "Replace with": "Remplacer par",
+  "Edit": "Modifier",
+  "Replace…": "Remplacer…",
+  "Delete": "Supprimer"
 }

@@ -145,5 +145,10 @@
   "Biscuits": "Lamelles",
   "Screws": "Vis",
   "this row is not a joint made in this design: press Update joints first": "cette ligne n'est pas un assemblage fait dans cette conception : cliquez d'abord Mettre à jour les assemblages",
-  "this joint is no longer in the design: press Refresh": "cet assemblage n'est plus dans la conception : cliquez Actualiser"
+  "this joint is no longer in the design: press Refresh": "cet assemblage n'est plus dans la conception : cliquez Actualiser",
+  "Press Refresh to list the joints.": "Cliquez Actualiser pour lister les assemblages.",
+  "A joint's folder was deleted: press Update joints to forget it.": "Le dossier d'un assemblage a été supprimé : cliquez Mettre à jour les assemblages pour l'oublier.",
+  "unknown kind of joint `{}`": "type d'assemblage inconnu : `{}`",
+  "expected an object of the new joint's fields and their values": "attendu : un objet avec les champs du nouvel assemblage et leurs valeurs",
+  "Changed: press Update joints. Refresh shows which joints.": "Modifié : cliquez Mettre à jour les assemblages. Actualiser montre lesquels."
 }

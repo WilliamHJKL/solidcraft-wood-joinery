@@ -14,8 +14,10 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.51.2 ou plus récente pour tout. En 0.51.0
-et 0.51.1, tout marche sauf l'espace de travail Menuiserie (voir plus bas) ; en 0.50,
+Il faut l'application de bureau SolidCraft, en version 0.53.0 ou plus récente pour tout. En 0.51.2
+et 0.52, tout marche sauf deux choses du panneau Assemblages : il ne se met pas à jour tout seul,
+et ses boutons Modifier, Remplacer et Supprimer prennent les pièces sélectionnées, pas la ligne
+choisie (voir plus bas). En 0.51.0 et 0.51.1, l'espace de travail Menuiserie manque aussi ; en 0.50,
 l'ouverture de la fenêtre d'un assemblage depuis le panneau Assemblages ne marche pas non plus (voir
 plus bas). Depuis la 0.14.0, le plugin regroupe ses boutons sur le ruban, ce que les versions
 avant la 0.50 refusent. Avec
@@ -485,7 +487,8 @@ faits, sur les pièces telles qu'elles sont, avec leurs réglages d'origine. Un 
 partir de la sélection est refait sur les mêmes pièces, sans rien sélectionner. Le tout s'annule
 en une fois.
 
-- Pour retirer un assemblage, supprimez son dossier dans l'historique : la mise à jour l'oublie.
+- Pour retirer un assemblage, choisissez-le dans le panneau Assemblages et cliquez **Supprimer**
+  (0.17.0 et suivants), ou supprimez son dossier dans l'historique : la mise à jour l'oublie.
   Ne dégroupez pas le dossier d'un assemblage : la mise à jour s'arrêterait, faute de le trouver.
 - Un assemblage qui ne tient plus, par exemple une traverse éloignée de son montant, arrête la
   mise à jour. Le message nomme l'assemblage, et rien n'est modifié.
@@ -515,16 +518,26 @@ en une fois.
 ## Le panneau Assemblages
 
 Le panneau *Assemblages*, docké à droite, liste les assemblages du fichier ouvert : leur sorte,
-leurs pièces et leur état (*fait*, *supprimé* quand son dossier a été effacé à la main, *à mettre
-à jour* quand une mise à jour s'est arrêtée avant lui). Sa ligne d'état dit si les pièces ont
-changé depuis la dernière mise à jour.
+leurs pièces et leur état. Sa ligne d'état dit s'il faut les mettre à jour.
 
+- Un assemblage est *fait* ; *à mettre à jour* quand une de ses pièces a changé depuis qu'il a été
+  fait (un paramètre, une pièce déplacée ou recoupée), ou quand une mise à jour s'est arrêtée
+  avant lui ; *supprimé* quand son dossier a été effacé à la main.
+- Avec SolidCraft 0.53 et suivants, le panneau suit le fichier tout seul : ouvrez un fichier,
+  changez un paramètre, annulez, et la liste et les états suivent. Sur un fichier dont la mesure
+  est trop longue pour comparer pièce par pièce dans le peu de temps que SolidCraft laisse au
+  panneau (une quarantaine de corps ou plus), la ligne d'état dit seulement *Modifié : cliquez
+  Mettre à jour les assemblages. Actualiser montre lesquels.* ; cliquez **Actualiser** pour le
+  voir. Au-delà de 60 assemblages, seule la ligne d'état suit toute seule.
 - **Mettre à jour les assemblages** lance la mise à jour (voir plus haut).
-- **Actualiser** relit les assemblages. SolidCraft ne prévient pas un panneau qu'un fichier
-  s'ouvre ou change (tangency-labs/solidcraft#21824) : la liste est vide au départ, Actualiser la
-  remplit. Chaque assemblage que le plugin fait ou modifie l'actualise aussi.
-- **Un double clic sur une ligne** ouvre la fenêtre de cet assemblage, comme Modifier un
-  assemblage (SolidCraft 0.51 et suivants).
+- **Actualiser** relit les assemblages et vérifie chacun : ses pièces, et si son dossier est
+  toujours dans l'historique. Avant SolidCraft 0.53, le panneau ne suit pas le fichier tout seul
+  et sa liste est vide au départ : Actualiser la remplit. Chaque assemblage que le plugin fait ou
+  modifie l'actualise aussi.
+- Sous le tableau, **Modifier**, **Remplacer…** et **Supprimer** agissent sur la ligne choisie
+  (SolidCraft 0.53 et suivants ; avant, ils prennent les pièces sélectionnées dans la vue). **Un
+  double clic sur une ligne** ouvre la fenêtre de cet assemblage, comme Modifier (SolidCraft 0.51
+  et suivants).
 
 Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Dans le
 ruban (groupe Extensions), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
@@ -536,8 +549,9 @@ Depuis 0.16.0, avec SolidCraft 0.51.2 et suivants, le plugin ajoute un espace de
 **Menuiserie** à côté de Conception et Rendu : choisissez-le dans le sélecteur d'espaces, au bout
 gauche du ruban. Son onglet unique montre chaque assemblage par son propre bouton, en cinq groupes
 (Tenons, Rainures, Angles, Chevilles et vis, Assemblages), avec le panneau Assemblages à droite, le
-Navigateur et l'Historique. Repassez en Conception pour dessiner ou déplacer les pièces. Cliquez
-**Actualiser** dans le panneau pour lister les assemblages du fichier ouvert.
+Navigateur et l'Historique. Repassez en Conception pour dessiner ou déplacer les pièces. Avec
+SolidCraft 0.53 et suivants, le panneau liste tout seul les assemblages du fichier ouvert ; avant,
+cliquez **Actualiser**.
 
 Après une mise à jour du plugin, redémarrez SolidCraft avant de revenir dans l'espace.
 
@@ -557,6 +571,28 @@ la mise à jour garde ses nouveaux réglages.
   en un pas d'annulation.
 - Un script ne peut pas ouvrir de fenêtre. Il donne les champs à changer dans `settings`, et
   l'assemblage est refait aussitôt : `{"joint": "Rail / Stile", "settings": {"length": 20}}`.
+
+## Remplacer un assemblage par une autre sorte
+
+Depuis 0.17.0, **Remplacer…** change la sorte d'un assemblage sur les mêmes pièces : des queues
+d'aronde deviennent un tenon et mortaise, un tenon devient des tourillons. Choisissez
+l'assemblage dans le panneau Assemblages et cliquez **Remplacer…** (ou **Remplacer** dans le
+ruban, ses pièces sélectionnées ou une partie du nom de son dossier tapée). Une petite fenêtre
+demande la nouvelle sorte ; Exécuter ouvre la fenêtre de cette sorte, remplie avec les deux
+pièces. Réglez-la et cliquez Appliquer : l'ancien assemblage est retiré, les pièces reviennent
+comme avant lui, et le nouveau prend sa place dans la liste. La mise à jour refait ensuite le
+nouveau.
+
+- La fenêtre du nouvel assemblage montre, grisé en bas, l'assemblage qu'il remplace. Elle ne le
+  remplace que si ses pièces sont celles de l'ancien ; une rainure en prend une seule.
+- Les fonctions du nouvel assemblage vont à la fin de l'historique, comme après une mise à jour.
+  Le remplacement s'annule en une fois.
+- Un script donne la sorte et les réglages du nouvel assemblage, et le remplacement est fait tout
+  de suite : `{"joint": "Rail / Stile", "with": "dowels", "settings": {"count": 3}}`.
+
+**Supprimer** (panneau, ou **Supprimer** dans le ruban) retire un assemblage : son dossier quitte
+l'historique, ses pièces reviennent comme avant lui, et le plugin l'oublie. Une annulation le
+remet.
 
 ## Limites de cette version
 
@@ -594,7 +630,9 @@ la mise à jour garde ses nouveaux réglages.
 Avec `solidcraft-cli`, inspectez le plugin, puis passez la valeur `approval` qu'il renvoie à
 `plugin.run`. Les entrées sont `mortise-tenon`, `groove`, `half-lap`,
 `dowels`, `box-joint`, `loose-tenon`, `housing`, `miter`, `tongue-groove`, `scarf`, `dovetail`,
-`screws` et `biscuits`, plus `update-joints`, sans paramètre, et `edit-joint` (voir Modifier un assemblage).
+`screws` et `biscuits`, plus `update-joints`, sans paramètre, `edit-joint` (voir Modifier un assemblage),
+`replace-joint` et `delete-joint` (voir Remplacer un assemblage par une autre sorte), et `panel-refresh`,
+dont la réponse donne chaque assemblage avec son état et la ligne d'état.
 Tous les assemblages sauf les deux premiers reçoivent les deux corps dans `first` et `second`.
 Chaque corps est une liste d'un nom, `["Rail"]`, ou la référence qu'envoie un clic,
 `[{"type": "body", "name": "Rail"}]` : SolidCraft refuse un nom seul. Un script peut omettre les

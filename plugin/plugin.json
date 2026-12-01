@@ -1,13 +1,14 @@
 {
   "id": "wood-joinery",
   "name": "Wood joinery",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
     "commands@0.2",
     "storage@0.1",
     "forms@0.1",
-    "ui@0.1"
+    "ui@0.1",
+    "design@0.1"
   ],
   "runtime": {
     "module": "plugin.wasm",
@@ -1286,6 +1287,115 @@
         }
       },
       {
+        "name": "replace-joint",
+        "effect": "edit",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Replace a joint with another kind"
+          },
+          {
+            "kind": "ribbon",
+            "name": "Replace joint"
+          }
+        ],
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/replace-joint.svg",
+          "properties": {
+            "joint": {
+              "type": "string",
+              "title": "Joint (part of its folder name; empty = selection)"
+            },
+            "with": {
+              "type": "string",
+              "title": "Replace with",
+              "default": "mortise-tenon",
+              "oneOf": [
+                {
+                  "const": "mortise-tenon",
+                  "title": "Mortise and tenon"
+                },
+                {
+                  "const": "loose-tenon",
+                  "title": "Loose tenon"
+                },
+                {
+                  "const": "groove",
+                  "title": "Groove"
+                },
+                {
+                  "const": "tongue-groove",
+                  "title": "Tongue and groove"
+                },
+                {
+                  "const": "housing",
+                  "title": "Housing joint"
+                },
+                {
+                  "const": "half-lap",
+                  "title": "Half lap"
+                },
+                {
+                  "const": "miter",
+                  "title": "Miter joint"
+                },
+                {
+                  "const": "scarf",
+                  "title": "Scarf joint"
+                },
+                {
+                  "const": "box-joint",
+                  "title": "Box joints"
+                },
+                {
+                  "const": "dovetail",
+                  "title": "Dovetails"
+                },
+                {
+                  "const": "dowels",
+                  "title": "Dowels"
+                },
+                {
+                  "const": "biscuits",
+                  "title": "Biscuits"
+                },
+                {
+                  "const": "screws",
+                  "title": "Screws"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "delete-joint",
+        "effect": "edit",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Delete a joint"
+          },
+          {
+            "kind": "ribbon",
+            "name": "Delete joint"
+          }
+        ],
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/delete-joint.svg",
+          "properties": {
+            "joint": {
+              "type": "string",
+              "title": "Joint (part of its folder name; empty = selection)"
+            }
+          }
+        }
+      },
+      {
         "name": "update-joints",
         "effect": "edit",
         "slots": [
@@ -1337,6 +1447,7 @@
       "document.inspect",
       "inspect.interference",
       "inspect.measure",
+      "parameters.list",
       "selection.get",
       "solid.box",
       "solid.combine",
@@ -1388,8 +1499,18 @@
         "icon": "icons/update-joints.svg",
         "entries": [
           "edit-joint",
+          "replace-joint",
+          "delete-joint",
           "update-joints",
           "panel-refresh"
+        ]
+      }
+    ],
+    "listeners": [
+      {
+        "entry": "panel-refresh",
+        "on": [
+          "design.changed"
         ]
       }
     ]

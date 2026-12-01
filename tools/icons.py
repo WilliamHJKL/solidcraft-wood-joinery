@@ -109,6 +109,19 @@ ICONS = {
         box(4, 2, 16, 14, 5, 24, BLUE),
         box(14, 0, 14, 34, 7, 26),
     ]),
+    # Replace a joint: the post and rail of Edit joint, joined by two dowels (blue) instead.
+    "replace-joint": ("Replace joint", [
+        box(0, 0, 0, 7, 7, 32),
+        cylinder(3.5, 17, 1.6, 7, 14, axis=0),
+        cylinder(3.5, 23, 1.6, 7, 14, axis=0),
+        box(14, 0, 14, 34, 7, 26),
+    ]),
+    # Delete a joint: the rail pulled away, the empty mortise (blue) left on the post's face.
+    "delete-joint": ("Delete joint", [
+        box(0, 0, 0, 7, 7, 32),
+        box(7, 2, 16, 7.01, 5, 24, BLUE),
+        box(16, 0, 14, 36, 7, 26),
+    ]),
     # A post, and a rail ending in its tenon (blue), pulled out of the mortise.
     "mortise-tenon": ("Mortise and tenon", [
         box(0, 0, 0, 7, 7, 32),

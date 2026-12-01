@@ -10,158 +10,23 @@ use serde_json::{json, Value};
 use super::craft::plugin::types::{Datum, PluginError, Value as Cell};
 use super::craft::plugin::ui;
 use super::{invalid, Joints};
+use crate::summary::{self, State, Summary};
 
 /// The panel's id in `plugin/panel.json`.
 pub const PANEL: &str = "joints";
 
-const DECLARATIONS: &str = include_str!("../plugin/panel.json");
+// What `ui-provider.describe` returns: plugin/panel.json, turned into code by build.rs (in the
+// package's language). SolidCraft calls `describe` before every run, so it parses nothing.
+include!(concat!(env!("OUT_DIR"), "/panel_declarations.rs"));
 
-/// What `ui-provider.describe` returns: `plugin/panel.json`, in the WIT's types.
 pub fn declarations() -> ui::Declarations {
-    let d: Value = serde_json::from_str(DECLARATIONS).unwrap_or(Value::Null);
-    ui::Declarations {
-        ui_version: d["ui_version"].as_u64().unwrap_or(1) as u32,
-        panels: d["panels"].as_array().map(|p| p.iter().map(panel).collect()).unwrap_or_default(),
-        workspaces: d["workspaces"].as_array().map(|w| w.iter().map(workspace).collect()).unwrap_or_default(),
-    }
+    generated_declarations()
 }
 
-fn zone(z: &Value) -> ui::DockZone {
-    match z.as_str() {
-        Some("left") => ui::DockZone::Left,
-        Some("bottom") => ui::DockZone::Bottom,
-        _ => ui::DockZone::Right,
-    }
-}
-
-/// The "Joinery" workspace (SolidCraft 0.51.2 and later): one ribbon tab with every joint, the
-/// Joints panel on the right and the browser. Entering it fills the panel (`on_enter`).
-fn workspace(w: &Value) -> ui::WorkspaceSpec {
-    let kind = |k: &Value| match k.as_str() {
-        Some("assembly") => ui::DesignKind::Assembly,
-        Some("sketch") => ui::DesignKind::Sketch,
-        Some("drawing") => ui::DesignKind::Drawing,
-        _ => ui::DesignKind::Part,
-    };
-    let strings = |v: &Value| v.as_array().map(|a| a.iter().map(text).collect()).unwrap_or_default();
-    ui::WorkspaceSpec {
-        id: text(&w["id"]),
-        name: label(&w["name"]),
-        icon: text(&w["icon"]),
-        applies_to: w["applies_to"].as_array().map(|a| a.iter().map(kind).collect()).unwrap_or_default(),
-        ribbon: w["ribbon"]
-            .as_array()
-            .map(|tabs| {
-                tabs.iter()
-                    .map(|t| ui::RibbonTab {
-                        name: label(&t["name"]),
-                        groups: t["groups"]
-                            .as_array()
-                            .map(|g| g.iter().map(|g| ui::RibbonGroup { name: label(&g["name"]), entries: strings(&g["entries"]) }).collect())
-                            .unwrap_or_default(),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
-        panels: w["panels"].as_array().map(|p| p.iter().map(|p| (zone(&p[0]), strings(&p[1]))).collect()).unwrap_or_default(),
-        builtin_panels: strings(&w["builtin_panels"]),
-        on_enter: maybe(&w["on_enter"]),
-        on_exit: maybe(&w["on_exit"]),
-    }
-}
-
-fn text(v: &Value) -> String {
-    v.as_str().unwrap_or_default().to_owned()
-}
-
-/// A text the panel shows, in the package's language: the French package translates it from
-/// plugin/locales/fr.json, as tools/localize.py translates the manifest's copy of the panel.
-fn label(v: &Value) -> String {
-    let english = text(v);
-    #[cfg(feature = "fr")]
-    {
-        thread_local! {
-            static WORDS: serde_json::Map<String, Value> = serde_json::from_str(include_str!("../plugin/locales/fr.json")).unwrap_or_default();
-        }
-        if let Some(french) = WORDS.with(|w| w.get(&english).and_then(Value::as_str).map(str::to_owned)) {
-            return french;
-        }
-    }
-    english
-}
-
-fn maybe(v: &Value) -> Option<String> {
-    v.as_str().map(str::to_owned)
-}
-
-fn panel(p: &Value) -> ui::PanelSpec {
-    ui::PanelSpec {
-        id: text(&p["id"]),
-        title: label(&p["title"]),
-        zones: p["zones"].as_array().map(|z| z.iter().map(zone).collect()).unwrap_or_default(),
-        layout: ui::Layout {
-            root: p["layout"]["root"].as_u64().unwrap_or(0) as u32,
-            nodes: p["layout"]["nodes"].as_array().map(|n| n.iter().map(|n| ui::Node { widget: widget(&n["widget"]) }).collect()).unwrap_or_default(),
-        },
-    }
-}
-
-/// The widgets this panel uses: a group, a toolbar and a table.
-fn widget(w: &Value) -> ui::Widget {
-    let button = |b: &Value| ui::ButtonSpec { label: label(&b["label"]), icon: maybe(&b["icon"]), entry: text(&b["entry"]) };
-    if let Some(children) = w.get("group").and_then(Value::as_array) {
-        return ui::Widget::Group(children.iter().filter_map(Value::as_u64).map(|c| c as u32).collect());
-    }
-    if let Some(buttons) = w.get("toolbar").and_then(Value::as_array) {
-        return ui::Widget::Toolbar(buttons.iter().map(button).collect());
-    }
-    if let Some(t) = w.get("table") {
-        let select = match t["select"].as_str() {
-            Some("single") => ui::SelectionMode::Single,
-            Some("multi") => ui::SelectionMode::Multi,
-            _ => ui::SelectionMode::None,
-        };
-        return ui::Widget::Table(ui::TableSpec {
-            bind: text(&t["bind"]),
-            row_id: text(&t["row_id"]),
-            columns: t["columns"]
-                .as_array()
-                .map(|c| c.iter().map(|c| ui::Column { key: text(&c["key"]), label: label(&c["label"]), unit: maybe(&c["unit"]) }).collect())
-                .unwrap_or_default(),
-            select,
-            on_select: maybe(&t["on_select"]),
-            on_edit: maybe(&t["on_edit"]),
-        });
-    }
-    if let Some(f) = w.get("form") {
-        let kind = |k: &Value| match k.as_str() {
-            Some("number") => ui::FieldKind::Number,
-            Some("length") => ui::FieldKind::Length,
-            Some("angle") => ui::FieldKind::Angle,
-            Some("toggle") => ui::FieldKind::Toggle,
-            Some("choice") => ui::FieldKind::Choice,
-            Some("selection") => ui::FieldKind::Selection,
-            _ => ui::FieldKind::Text,
-        };
-        return ui::Widget::Form(ui::FormSpec {
-            bind: text(&f["bind"]),
-            fields: f["fields"]
-                .as_array()
-                .map(|fs| {
-                    fs.iter()
-                        .map(|x| ui::Field {
-                            key: text(&x["key"]),
-                            label: label(&x["label"]),
-                            kind: kind(&x["kind"]),
-                            choices: x["choices"].as_array().map(|c| c.iter().map(text).collect()).unwrap_or_default(),
-                            on_change: maybe(&x["on_change"]),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-        });
-    }
-    ui::Widget::Text(text(&w["text"]))
+/// A word of the panel in the package's language (see build.rs): the design listener cannot
+/// afford to parse the plugin's messages, as `tr` does.
+fn word(english: &str) -> String {
+    panel_word(english).unwrap_or(english).to_owned()
 }
 
 /// Shows the panel again: the user may have closed it, and SolidCraft has no menu to bring a
@@ -170,52 +35,128 @@ pub fn show() -> Result<(), PluginError> {
     ui::show_panel(PANEL, true)
 }
 
-/// Fills the table with the joints of the open design: one row per joint, in the order they were
-/// made. A joint whose folder was deleted by hand shows as gone; the joints an update stopped
-/// before, for lack of host calls, show as waiting for the next update.
-pub fn refresh() -> Result<usize, PluginError> {
+/// Fills the table from the summary the last run that changed the joints wrote (see summary.rs),
+/// with each joint's state: made, to update (its boards changed since), or gone (its folder was
+/// deleted by hand). A design last changed by 0.16 or earlier has no summary yet: its joints are
+/// read from the plugin's document, and the next run that changes them writes one.
+pub fn refresh() -> Result<String, PluginError> {
     let mut kept = Joints::load()?;
     let live = kept.live()?;
-    let mut rows: Vec<(String, String, &str)> = Vec::new();
-    for i in 0..kept.list().len() {
-        let joint = &kept.list()[i];
-        let id = joint.get("folder").and_then(Value::as_u64).map_or_else(|| format!("j{i}"), |f| f.to_string());
-        let state = if live.contains(&i) { "made" } else { "gone" };
-        let entry = joint.get("entry").and_then(Value::as_str).unwrap_or_default().to_owned();
-        rows.push((id, format!("{}: {}", super::tr(short(&entry)), boards_of(&kept.name(i))), state));
-    }
-    if let Some(Value::Array(pending)) = kept.document.get("pending") {
-        for (k, joint) in pending.iter().enumerate() {
-            let name = joint.get("name").and_then(Value::as_str).unwrap_or_default().to_owned();
-            rows.push((format!("p{k}"), name, "to update"));
+    let folders: Vec<u64> = live.iter().filter_map(|&i| kept.list()[i].get("folder").and_then(Value::as_u64)).collect();
+    let now = super::prints_now()?;
+    match super::read_summary() {
+        Some(s) => {
+            let states = s.states(&now, Some(&folders));
+            let status = summary::status(&s, &states);
+            show_rows(&s, &states, status, true)?;
+            Ok(detail(&s, &states, status))
+        }
+        None => {
+            // No summary: every joint still in the timeline counts as made, and the line under
+            // the table says whether the bodies changed since the last update.
+            let mut s = Summary { rows: super::rows_of(&mut kept), ..Default::default() };
+            s.settle(&now);
+            let states = s.states(&now, Some(&folders));
+            let status = if s.rows.is_empty() || s.rows.iter().any(|r| r.folder.is_none()) {
+                summary::status(&s, &states).to_owned()
+            } else {
+                match (kept.document.get("settled").and_then(Value::as_str).map(str::to_owned), super::fingerprint(&mut kept)) {
+                    (Some(settled), Some(now)) if now == settled => summary::status(&s, &states).to_owned(),
+                    (Some(_), Some(_)) => "Changed: press Update joints.".to_owned(),
+                    _ => "Not updated yet.".to_owned(),
+                }
+            };
+            show_rows(&s, &states, &status, true)?;
+            Ok(detail(&s, &states, &status))
         }
     }
-    // Whether the boards changed since the last update that ran to its end (the fingerprint
-    // "Update joints" keeps): the panel cannot tell which joint, only that one may be out of date.
-    let status = match (kept.document.get("settled").and_then(Value::as_str).map(str::to_owned), rows.is_empty()) {
-        (_, true) => "No joint yet.".to_owned(),
-        (_, false) if kept.document.get("pending").is_some() => "Unfinished: press Update joints.".to_owned(),
-        (Some(settled), false) => match super::fingerprint(&mut kept) {
-            Some(now) if now == settled => "Up to date.".to_owned(),
-            Some(_) => "Changed: press Update joints.".to_owned(),
-            None => String::new(),
-        },
-        (None, false) => "Not updated yet.".to_owned(),
-    };
-    let mut data = vec![Datum { path: "/status/text".into(), value: Cell::Text(super::tr(&status)) }];
-    for (r, (id, name, state)) in rows.iter().enumerate() {
-        data.push(Datum { path: format!("/joints/{r}/id"), value: Cell::Text(id.clone()) });
-        // A folder is named "Mortise and tenon: Rail / Stile": the kind, then the boards.
-        let (kind, boards) = name.split_once(": ").unwrap_or((name.as_str(), ""));
-        data.push(Datum { path: format!("/joints/{r}/kind"), value: Cell::Text(kind.to_owned()) });
-        data.push(Datum { path: format!("/joints/{r}/boards"), value: Cell::Text(boards.to_owned()) });
-        data.push(Datum { path: format!("/joints/{r}/state"), value: Cell::Text(super::tr(state)) });
-    }
-    ui::clear_data(PANEL)?;
-    if !data.is_empty() {
+}
+
+/// What the design listener does (SolidCraft 0.53): the same table from the summary and one
+/// measure of the bodies, read as text, within the 1,000,000 fuel a listener gets. It does not
+/// read the timeline: a folder deleted by hand shows on the next Refresh.
+pub fn listen() -> Result<String, PluginError> {
+    let Some(s) = super::read_summary() else {
+        // No joint of this plugin in the design (a new one, another tab): an empty table. A design
+        // last changed by 0.16 or earlier has joints but no summary yet: the table stays as it is.
+        let has_data = super::craft::plugin::storage::get_document(None, 0, 16).is_ok_and(|b| !b.is_empty());
+        let status = if has_data { "Press Refresh to list the joints." } else { "No joint yet." };
+        let mut data = vec![Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }];
+        if !has_data {
+            blank(&mut data, 0);
+        }
         ui::set_data(PANEL, &data)?;
+        return Ok(brief(0, status));
+    };
+    let text = super::measure_text()?;
+    if s.rows.len() > summary::LISTEN_ROWS {
+        let changed = s.sign.is_some_and(|was| super::signature(&text).is_ok_and(|now| now != was));
+        let status = if changed { summary::CHANGED } else { summary::status(&s, &s.stored_states()) };
+        ui::set_data(PANEL, &[Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }])?;
+        return Ok(brief(s.rows.len(), status));
     }
-    Ok(rows.len())
+    if summary::affordable(s.rows.len(), text.len()) {
+        let states = s.states(&summary::body_prints(&text), None);
+        let status = summary::status(&s, &states);
+        return Ok(brief(show_rows(&s, &states, status, false)?, status));
+    }
+    // Too large to compare board by board: the design's signature says whether anything changed.
+    let changed = s.sign.is_some_and(|was| super::signature(&text).is_ok_and(|now| now != was));
+    let states = s.stored_states();
+    let status = if changed { summary::CHANGED } else { summary::status(&s, &states) };
+    Ok(brief(show_rows(&s, &states, status, false)?, status))
+}
+
+/// The listener may not clear the table (`ui.clear-data` is refused to a listener), and the
+/// list it shows can be shorter than the last one (an undo, another tab): it empties the rows
+/// past the last one, up to this row. The longer the list, the fewer rows it empties, so that
+/// its cost stays about the same (see `summary::affordable`).
+fn blank(data: &mut Vec<Datum>, from: usize) {
+    for r in from..summary::BLANK_UNTIL {
+        for key in ["id", "kind", "boards", "state"] {
+            data.push(Datum { path: format!("/joints/{r}/{key}"), value: Cell::None });
+        }
+    }
+}
+
+/// The listener's reply, written by hand: a JSON serializer would cost it fuel it does not have.
+fn brief(rows: usize, status: &str) -> String {
+    format!("{{\"joints\":{rows},\"status\":\"{}\"}}", status.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// The reply of Refresh, for scripts and agents: each joint with its state, and the status line,
+/// in English.
+fn detail(s: &Summary, states: &[State], status: &str) -> String {
+    let rows: Vec<Value> = s.rows.iter().zip(states).map(|(r, st)| json!({ "joint": r.name, "state": st.text() })).collect();
+    json!({ "joints": s.rows.len(), "status": status, "rows": rows }).to_string()
+}
+
+/// Fills the table. A run of the plugin clears it first; the listener may not (`clear`
+/// false), so it empties the rows past the last one instead.
+fn show_rows(s: &Summary, states: &[State], status: &str, clear: bool) -> Result<usize, PluginError> {
+    let mut data = vec![Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }];
+    let mut waiting = 0;
+    for (r, (row, state)) in s.rows.iter().zip(states).enumerate() {
+        // A row's id is its joint's folder: Edit, Replace and Delete find the joint by it.
+        let id = row.folder.map_or_else(
+            || {
+                waiting += 1;
+                format!("p{}", waiting - 1)
+            },
+            |f| f.to_string(),
+        );
+        data.push(Datum { path: format!("/joints/{r}/id"), value: Cell::Text(id) });
+        data.push(Datum { path: format!("/joints/{r}/kind"), value: Cell::Text(word(short(&row.entry))) });
+        data.push(Datum { path: format!("/joints/{r}/boards"), value: Cell::Text(boards_of(&row.name).to_owned()) });
+        data.push(Datum { path: format!("/joints/{r}/state"), value: Cell::Text(word(state.text())) });
+    }
+    if clear {
+        ui::clear_data(PANEL)?;
+    } else {
+        blank(&mut data, s.rows.len());
+    }
+    ui::set_data(PANEL, &data)?;
+    Ok(s.rows.len())
 }
 
 /// The joint's short name, as on the ribbon.
@@ -264,7 +205,3 @@ pub fn clicked_joint(kept: &mut Joints) -> Result<Option<usize>, PluginError> {
     Ok(Some(i))
 }
 
-/// The reply of the panel's own entries.
-pub fn reply(rows: usize) -> String {
-    json!({ "joints": rows }).to_string()
-}

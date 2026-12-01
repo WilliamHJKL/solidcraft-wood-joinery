@@ -12,9 +12,11 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.51.2 or later for everything. On 0.51.0
-and 0.51.1 everything works but the Joinery workspace (see below); on 0.50, opening a joint's
-form from the Joints panel does not work either. From 0.14.0, the
+You need the SolidCraft desktop application, version 0.53.0 or later for everything. On 0.51.2
+and 0.52 everything works but two things of the Joints panel: it does not refresh by itself, and
+its Edit, Replace and Delete buttons take the selected boards, not the row you picked (see below).
+On 0.51.0 and 0.51.1 the Joinery workspace is missing too; on 0.50, opening a joint's form from
+the Joints panel does not work either. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
 [version 0.13.0](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.13.0).
 The web version runs no plugins. On SolidCraft 0.42 to 0.45, install
@@ -452,8 +454,9 @@ the joints again, in the order they were made, on the boards as they are now, wi
 they were made with. A joint made from the selection is made again on the same boards, with
 nothing selected. All of it is one undo step.
 
-- To remove a joint, delete its folder in the timeline. Update joints then forgets it. Do not
-  ungroup a joint's folder: Update joints would stop, as it can no longer find that folder.
+- To remove a joint, pick it in the Joints panel and click **Delete** (0.17.0 and later), or
+  delete its folder in the timeline: Update joints then forgets it. Do not ungroup a joint's
+  folder: Update joints would stop, as it can no longer find that folder.
 - A joint that no longer fits, for example a rail moved away from its stile, stops the update. The
   message names the joint, and nothing is changed.
 - A rail whose shoulder follows a sloping stile (a splayed leg, its shoulder cut on the slant)
@@ -479,16 +482,24 @@ nothing selected. All of it is one undo step.
 ## The Joints panel
 
 The *Joints* panel, docked on the right, lists the joints of the open design: their kind, their
-boards and their state (*made*, *gone* when their folder was deleted by hand, *to update* when an
-update stopped before them). Its status line says whether the boards changed since the last
-update.
+boards and their state. Its status line says whether the joints need an update.
 
+- A joint is *made*; *to update* when one of its boards changed since it was made (a parameter,
+  a board you moved or cut), or when an update stopped before it; *gone* when its folder was
+  deleted by hand.
+- On SolidCraft 0.53 and later, the panel follows the design by itself: open a design, change a
+  parameter, undo, and the list and its states follow. On a design whose measure is too long to
+  compare board by board within the little time SolidCraft gives the panel (some forty bodies or
+  more), the status line only says *Changed: press Update joints. Refresh shows which joints.*;
+  click **Refresh** to see which. Above 60 joints, only the status line follows by itself.
 - **Update joints** runs Update joints (see above).
-- **Refresh** reads the joints again. SolidCraft does not tell a panel when a design opens or
-  changes (tangency-labs/solidcraft#21824), so the list starts empty: Refresh fills it. Every
-  joint the plugin makes or edits refreshes it too.
-- **A double click on a row** opens that joint's form, as Edit a joint does (SolidCraft 0.51 and
-  later).
+- **Refresh** reads the joints again and checks each one: its boards, and whether its folder is
+  still in the timeline. Before SolidCraft 0.53 the panel does not follow the design by itself,
+  and its list starts empty: Refresh fills it. Every joint the plugin makes or edits refreshes it
+  too.
+- Under the table, **Edit**, **Replace…** and **Delete** act on the row you picked (SolidCraft
+  0.53 and later; before, they take the boards selected in the view). **A double click on a row**
+  opens that joint's form, as Edit does (SolidCraft 0.51 and later).
 
 Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
 (Extensions group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
@@ -499,7 +510,8 @@ From 0.16.0, on SolidCraft 0.51.2 and later, the plugin adds a **Joinery** works
 and Render: pick it in the workspace switcher, at the left end of the ribbon. Its one ribbon tab
 shows every joint as its own button, in five groups (Tenons, Grooves, Corners, Dowels and screws,
 Joints), with the Joints panel on the right, the browser and the timeline. Switch back to Design
-to draw or move the boards. Click **Refresh** in the panel to list the joints of the open design.
+to draw or move the boards. On SolidCraft 0.53 and later the panel lists the joints of the open
+design by itself; before, click **Refresh**.
 
 After updating the plugin, restart SolidCraft before you enter the workspace again.
 
@@ -517,6 +529,25 @@ joint is made again in its place, and Update joints keeps its new settings.
   step.
 - A script cannot open a form. It gives the fields to change in `settings`, and the joint is made
   again at once: `{"joint": "Rail / Stile", "settings": {"length": 20}}`.
+
+## Replace a joint by another kind
+
+From 0.17.0, **Replace…** changes a joint's kind on the same boards: a dovetail becomes a mortise
+and tenon, a tenon becomes dowels. Pick the joint in the Joints panel and click **Replace…** (or
+**Replace joint** in the ribbon, with the joint's boards selected or part of its folder name
+typed). A small form asks for the new kind; Run opens that kind's own form, filled with the two
+boards. Set it and click Apply: the old joint is taken away, the boards are as they were before
+it, and the new joint takes its place in the list. Update joints then makes the new one.
+
+- The new joint's form shows, greyed at its foot, the joint it replaces. It replaces that joint
+  only when its boards are the old joint's boards; a groove takes one of them.
+- The new joint's features go to the end of the timeline, as after an update. Replacing is one
+  undo step.
+- A script gives the kind and the new joint's settings, and the joint is replaced at once:
+  `{"joint": "Rail / Stile", "with": "dowels", "settings": {"count": 3}}`.
+
+**Delete** (panel, or **Delete joint** in the ribbon) takes a joint away: its folder leaves the
+timeline, its boards are as before it, and the plugin forgets it. One undo brings it back.
 
 ## Limits of this version
 
@@ -549,7 +580,9 @@ joint is made again in its place, and Update joints keeps its new settings.
 With `solidcraft-cli`, inspect the plugin, then pass the `approval` value it returns to
 `plugin.run`. The entries are `mortise-tenon`, `groove`, `half-lap`,
 `dowels`, `box-joint`, `loose-tenon`, `housing`, `miter`, `tongue-groove`, `scarf`, `dovetail`,
-`screws` and `biscuits`, `update-joints`, which takes no params, and `edit-joint` (see Edit a joint).
+`screws` and `biscuits`, `update-joints`, which takes no params, `edit-joint` (see Edit a joint),
+`replace-joint` and `delete-joint` (see Replace a joint by another kind), and `panel-refresh`, whose reply
+lists each joint with its state and the status line.
 All joints but the first two take the two bodies as `first` and `second`.
 Each body is a list of one name, `["Rail"]`, or the reference a pick sends,
 `[{"type": "body", "name": "Rail"}]`: SolidCraft refuses a plain name. A script may leave the
