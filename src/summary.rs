@@ -384,7 +384,7 @@ fn fast_prints(b: &[u8]) -> Option<Vec<(String, u64)>> {
                     p.milli(b'a', area);
                     for (k, corner) in corners.iter().enumerate() {
                         for v in corner {
-                            p.milli([b'n', b'x'][k], *v);
+                            p.milli(b"nx"[k], *v);
                         }
                     }
                     out.push((name, p.0));
@@ -656,7 +656,7 @@ impl<'a> Scan<'a> {
         p.milli(b'a', area);
         for (k, corner) in corners.iter().enumerate() {
             for v in corner {
-                p.milli([b'n', b'x'][k], *v);
+                p.milli(b"nx"[k], *v);
             }
         }
         Some((name, p.0))

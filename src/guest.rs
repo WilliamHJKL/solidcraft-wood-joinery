@@ -590,7 +590,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
 
 /// The host calls "Update joints" plans for: a job's. A script may pass a smaller `call_budget`
 /// (not in the window) to try the update in several runs, as on a host that gave it only
-/// `CALL_BUDGET`: the joints left wait in the design for the next run.
+/// an ordinary run's 256 calls: the joints left wait in the design for the next run.
 fn update_budget(p: &Value) -> usize {
     p.get("call_budget").and_then(Value::as_u64).map_or(JOB_CALL_BUDGET, |b| (b as usize).max(CALL_RESERVE + CALL_GUESS))
 }
@@ -1017,12 +1017,11 @@ thread_local! {
     static RESOLVED: std::cell::RefCell<Vec<(String, Value)>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The body names after the last command that listed them in this run.
     static NAMES: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
-    /// The commands this run has sent to SolidCraft: the host allows `CALL_BUDGET` in one run.
+    /// The commands this run has sent to SolidCraft: an ordinary run may send 256 (`MAX_CALLS` in
+    /// craft-plugin-wasm), a long job far more (`JOB_CALL_BUDGET`).
     static CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// The host calls SolidCraft allows a plugin in one run (`MAX_CALLS` in craft-plugin-wasm).
-const CALL_BUDGET: usize = 256;
 /// What a long job may call: "Update joints" is one (`"job": true` in the manifest), and SolidCraft
 /// gives a job at least 1,048,576 host calls, so it makes every joint again in one run.
 const JOB_CALL_BUDGET: usize = 1_048_576;
