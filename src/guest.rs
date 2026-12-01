@@ -13,6 +13,7 @@ use crate::joint::{plan, Aabb, Block, Options, Position, Variant};
 use crate::lap;
 use crate::loose;
 use crate::miter;
+use crate::params;
 use crate::scarf;
 use crate::screw;
 use crate::slant::Tool;
@@ -929,31 +930,20 @@ fn two(p: &Value, first: &str, second: &str) -> Result<(String, String), PluginE
     Ok((a, b))
 }
 
+fn number(p: &Value, field: &str) -> Result<Option<f64>, PluginError> {
+    params::number(p, field).map_err(|reason| invalid(field, reason))
+}
+
 fn length(p: &Value, field: &str) -> Result<Option<f64>, PluginError> {
-    match p.get(field) {
-        None | Some(Value::Null) => Ok(None),
-        Some(v) => v.as_f64().map(Some).ok_or_else(|| invalid(field, "expected a number of millimetres")),
-    }
+    params::length(p, field).map_err(|reason| invalid(field, reason))
 }
 
 fn count(p: &Value, field: &str) -> Result<Option<u32>, PluginError> {
-    match p.get(field) {
-        None | Some(Value::Null) => Ok(None),
-        // A script may send 2.0 for 2.
-        Some(v) => v
-            .as_u64()
-            .or_else(|| v.as_f64().filter(|f| *f >= 0.0 && f.fract() == 0.0 && *f <= f64::from(u32::MAX)).map(|f| f as u64))
-            .and_then(|k| u32::try_from(k).ok())
-            .map(Some)
-            .ok_or_else(|| invalid(field, "expected a whole number")),
-    }
+    params::count(p, field).map_err(|reason| invalid(field, reason))
 }
 
 fn flag(p: &Value, field: &str, default: bool) -> Result<bool, PluginError> {
-    match p.get(field) {
-        None | Some(Value::Null) => Ok(default),
-        Some(v) => v.as_bool().ok_or_else(|| invalid(field, "expected true or false")),
-    }
+    params::flag(p, field, default).map_err(|reason| invalid(field, reason))
 }
 
 /// The two boards of a joint: their names, bounding boxes and volumes, and how far the first
@@ -1606,7 +1596,7 @@ fn housing(params: &str) -> Result<String, PluginError> {
         depth: length(&p, "depth")?,
         stop_start: length(&p, "stop_start")?,
         stop_end: length(&p, "stop_end")?,
-        slope: length(&p, "slope")?,
+        slope: number(&p, "slope")?,
     };
     let plan = housing::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     match &plan.sides {
@@ -1730,7 +1720,7 @@ fn scarf(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, mut a, b, volume_a, volume_b, mut moved } = pair(&p, ("first", "second"), scarf::align)?;
     // Boards end to end that only meet: the first slides over the second by the slope's length.
-    if let Some(by) = scarf::slide(&a, &b, length(&p, "slope")?, flag(&p, "align", false)?).map_err(|reason| invalid("slope", reason))? {
+    if let Some(by) = scarf::slide(&a, &b, number(&p, "slope")?, flag(&p, "align", false)?).map_err(|reason| invalid("slope", reason))? {
         run("solid.move", json!({ "bodies": [first], "translate": by }))?;
         for i in 0..3 {
             a.min[i] += by[i];
@@ -1776,7 +1766,7 @@ fn dovetail(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_b, moved, .. } = pair(&p, ("first", "second"), finger::align)?;
     let options =
-        dovetail::Options { count: count(&p, "count")?, slope: length(&p, "slope")?, pin: length(&p, "pin")?, lap: length(&p, "lap")? };
+        dovetail::Options { count: count(&p, "count")?, slope: number(&p, "slope")?, pin: length(&p, "pin")?, lap: length(&p, "lap")? };
     let plan = dovetail::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let tools = free_names("Dovetail tool", 2)?;
     let blanks: Vec<Block> = plan.tails.iter().map(|tail| tail.blank).collect();

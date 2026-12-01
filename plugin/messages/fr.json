@@ -40,6 +40,7 @@
   "each tenon is {} mm wide, over {} times its {} mm thickness: its mortise weakens the stile and the rail cannot move; give a thicker tenon": "chaque tenon fait {} mm de large, plus de {} fois son épaisseur de {} mm : sa mortaise affaiblit le montant et la traverse ne peut pas travailler ; donnez un tenon plus épais",
   "expected +x, -x, +y, -y, +z or -z": "attendu : +x, -x, +y, -y, +z ou -z",
   "expected 0, 10 or 20": "attendu : 0, 10 ou 20",
+  "expected a number": "attendu : un nombre",
   "expected a number of millimetres": "attendu : un nombre de millimètres",
   "expected a whole number": "attendu : un nombre entier",
   "expected an object of the joint's fields and their new values": "attendu : un objet avec les champs de l'assemblage et leurs nouvelles valeurs",
