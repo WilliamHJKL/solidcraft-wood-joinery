@@ -76,6 +76,57 @@ fn size(name: &str, v: f64, zero_ok: bool) -> Result<f64, String> {
     }
 }
 
+/// The axis the groove runs along and the axis across it, for a groove in `face` of `board`:
+/// `along` if it is given, or else the longer side of the face.
+fn axes(board: Aabb, face: Face, along: Option<usize>) -> Result<(usize, usize), String> {
+    let extent = |a: usize| board.max[a] - board.min[a];
+    let n = face.axis;
+    let (p, q) = ((n + 1) % 3, (n + 2) % 3);
+    match along {
+        Some(a) if a == p => Ok((p, q)),
+        Some(a) if a == q => Ok((q, p)),
+        Some(_) => {
+            let name = ["X", "Y", "Z"];
+            Err(format!(
+                "a groove in this face cannot run along {}: that axis goes into the board. Choose {} or {}",
+                name[n], name[p.min(q)], name[p.max(q)]
+            ))
+        }
+        None if extent(p) >= extent(q) => Ok((p, q)),
+        None => Ok((q, p)),
+    }
+}
+
+/// How far a panel may stop short of the face its groove is in, and still be taken as going in.
+const REACH: f64 = 1.0;
+
+/// The width and offset of a groove made for a panel that goes in it: the panel's thickness
+/// across the groove plus `clearance`, centred on the panel. The panel must reach the face.
+pub fn to_panel(board: Aabb, face: Face, along: Option<usize>, panel: Aabb, clearance: f64) -> Result<(f64, f64), String> {
+    if !(clearance.is_finite() && clearance >= 0.0) {
+        return Err("the clearance must be zero or a positive length".into());
+    }
+    let (_, across) = axes(board, face, along)?;
+    let n = face.axis;
+    let plane = if face.high { board.max[n] } else { board.min[n] };
+    if panel.min[n] > plane + REACH || panel.max[n] < plane - REACH {
+        return Err("the panel does not reach this face: choose the face the panel goes into".into());
+    }
+    let thickness = panel.max[across] - panel.min[across];
+    if !(thickness.is_finite() && thickness > FIT) {
+        return Err("the panel has no measurable thickness".into());
+    }
+    let width = thickness + clearance;
+    let offset = panel.min[across] - 0.5 * clearance - board.min[across];
+    let room = board.max[across] - board.min[across];
+    if offset < -FIT || offset + width > room + FIT {
+        return Err(format!(
+            "the panel and its clearance ({width:.3} mm) are not all in front of the {room:.3} mm face"
+        ));
+    }
+    Ok((width, offset.max(0.0)))
+}
+
 /// Plan a groove in `face` of `board`. It runs along `along`, or along the longer side of the face.
 pub fn plan(board: Aabb, face: Face, o: &Options) -> Result<Plan, String> {
     let extent = |a: usize| board.max[a] - board.min[a];
@@ -85,21 +136,7 @@ pub fn plan(board: Aabb, face: Face, o: &Options) -> Result<Plan, String> {
         }
     }
     let n = face.axis;
-    let (p, q) = ((n + 1) % 3, (n + 2) % 3);
-    // `along` is the direction the groove runs, `across` the width of the face.
-    let (along, across) = match o.along {
-        Some(a) if a == p => (p, q),
-        Some(a) if a == q => (q, p),
-        Some(_) => {
-            let name = ["X", "Y", "Z"];
-            return Err(format!(
-                "a groove in this face cannot run along {}: that axis goes into the board. Choose {} or {}",
-                name[n], name[p.min(q)], name[p.max(q)]
-            ));
-        }
-        None if extent(p) >= extent(q) => (p, q),
-        None => (q, p),
-    };
+    let (along, across) = axes(board, face, o.along)?;
 
     let width = size("width", o.width.unwrap_or(6.0), false)?;
     let depth = size("depth", o.depth.unwrap_or(8.0), false)?;
@@ -203,5 +240,35 @@ mod tests {
         assert!(err(Options { stop_start: Some(500.0), stop_end: Some(400.0), ..Options::default() }).contains("no groove"));
         assert!(err(Options { width: Some(-1.0), ..Options::default() }).contains("positive"));
         assert!(Face::parse("up").is_none());
+    }
+
+    #[test]
+    fn a_groove_follows_the_panel_that_goes_in_it() {
+        // A 12 mm panel standing on the +X face, 10 mm in from the low Y edge, 5 mm into the stile.
+        let panel = Aabb { min: [30.0, 10.0, 100.0], max: [300.0, 22.0, 700.0] };
+        let face = Face { axis: 0, high: true };
+        let (width, offset) = to_panel(stile(), face, None, panel, 0.2).unwrap();
+        assert!((width - 12.2).abs() < 1e-9 && (offset - 9.9).abs() < 1e-9, "{width} {offset}");
+        // The same panel 11.6 mm thick: the groove narrows with it.
+        let thin = Aabb { max: [300.0, 21.6, 700.0], ..panel };
+        assert!((to_panel(stile(), face, None, thin, 0.2).unwrap().0 - 11.8).abs() < 1e-9);
+        // The plan takes them as a width and an offset.
+        let p = plan(stile(), face, &Options { width: Some(width), offset: Some(offset), ..Options::default() }).unwrap();
+        assert!((p.cut.corner[1] - 9.9).abs() < 1e-9 && (p.cut.size[1] - 12.2).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_panel_that_does_not_fit_the_face_is_refused() {
+        let face = Face { axis: 0, high: true };
+        let panel = Aabb { min: [30.0, 10.0, 100.0], max: [300.0, 22.0, 700.0] };
+        // The other face of the stile: the panel is 35 mm away from it.
+        assert!(to_panel(stile(), Face { axis: 0, high: false }, None, panel, 0.2).unwrap_err().contains("does not reach"));
+        // A panel wider than the face.
+        let wide = Aabb { min: [30.0, -5.0, 100.0], max: [300.0, 40.0, 700.0] };
+        assert!(to_panel(stile(), face, None, wide, 0.2).unwrap_err().contains("not all in front"));
+        assert!(to_panel(stile(), face, None, panel, -0.1).unwrap_err().contains("clearance"));
+        // Flush with an edge and no clearance: a rabbet, offset 0.
+        let flush = Aabb { min: [30.0, 0.0, 100.0], max: [300.0, 12.0, 700.0] };
+        assert_eq!(to_panel(stile(), face, None, flush, 0.0).unwrap(), (12.0, 0.0));
     }
 }

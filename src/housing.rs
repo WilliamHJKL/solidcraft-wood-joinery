@@ -15,6 +15,9 @@ pub struct Options {
     pub stop_end: Option<f64>,
     /// A sliding dovetail: the tongue widens into the side at 1:N. Default: 0, a square housing.
     pub slope: Option<f64>,
+    /// Added to the width of a square housing, half on each side of the shelf. Default: 0, the
+    /// housing is the shelf's thickness.
+    pub clearance: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,7 +27,7 @@ pub struct Plan {
     /// Removed from the side.
     pub socket: Block,
     pub depth: f64,
-    /// Thickness of the shelf, which is the width of the housing.
+    /// Width of the housing: the shelf's thickness, plus the clearance.
     pub width: f64,
     pub length: f64,
     /// For a sliding dovetail: the two tools that slope the sides of the tongue, and the width
@@ -69,13 +72,20 @@ pub fn plan(shelf: Aabb, side: Aabb, o: &Options) -> Result<Plan, String> {
     }
     let (near, far) = (c.plane(), c.plane() + c.dir * depth);
     (lo[n], hi[n]) = (near.min(far), near.max(far));
-    let socket = cut_block(&side, lo, hi);
+    let clearance = not_negative("clearance", o.clearance.unwrap_or(0.0))?;
+    let slope = o.slope.unwrap_or(0.0);
+    if clearance > 0.0 && slope != 0.0 {
+        return Err("a clearance needs a square housing: leave the slope empty, or the clearance".into());
+    }
+    let (mut wide_lo, mut wide_hi) = (lo, hi);
+    wide_lo[m] -= 0.5 * clearance;
+    wide_hi[m] += 0.5 * clearance;
+    let socket = cut_block(&side, wide_lo, wide_hi);
     // The tongue starts a hair inside the shelf, so the two join into one body.
     let back = c.plane() - c.dir * 0.1_f64.min(shelf.size(n) * 0.05);
     (lo[n], hi[n]) = (back.min(far), back.max(far));
     let tongue = Block { corner: lo, size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]] };
     let width = hi[m] - lo[m];
-    let slope = o.slope.unwrap_or(0.0);
     if !(slope.is_finite() && (slope == 0.0 || slope >= 1.0)) {
         return Err("slope must be 0 for a square housing, or 1 or more: 6 means a slope of 1:6".into());
     }
@@ -104,7 +114,7 @@ pub fn plan(shelf: Aabb, side: Aabb, o: &Options) -> Result<Plan, String> {
     } else {
         None
     };
-    Ok(Plan { tongue, socket, depth, width, length: hi[l] - lo[l], sides })
+    Ok(Plan { tongue, socket, depth, width: width + clearance, length: hi[l] - lo[l], sides })
 }
 
 #[cfg(test)]
@@ -166,5 +176,20 @@ mod tests {
         assert!(err(Options { depth: Some(18.0), ..Options::default() }).contains("cut through"));
         assert!(err(Options { stop_start: Some(200.0), stop_end: Some(60.0), ..Options::default() }).contains("no housing"));
         assert!(err(Options { depth: Some(-1.0), ..Options::default() }).contains("positive"));
+    }
+
+    #[test]
+    fn a_clearance_widens_the_housing_not_the_shelf() {
+        let (shelf, side) = shelf_and_side();
+        let p = plan(shelf, side, &Options { clearance: Some(0.4), ..Options::default() }).unwrap();
+        assert!((p.width - 18.4).abs() < 1e-9);
+        // The housing: 0.2 mm more on each side of the shelf; the tongue is the shelf's 18 mm.
+        assert!(near(p.socket, Block { corner: [12.0, -0.5, 199.8], size: [6.5, 251.0, 18.4] }));
+        assert!(near(p.tongue, Block { corner: [12.0, 0.0, 200.0], size: [6.1, 250.0, 18.0] }));
+        // Empty is no clearance, as before.
+        assert_eq!(plan(shelf, side, &Options { clearance: Some(0.0), ..Options::default() }).unwrap(), plan(shelf, side, &Options::default()).unwrap());
+        let err = plan(shelf, side, &Options { clearance: Some(0.4), slope: Some(6.0), ..Options::default() }).unwrap_err();
+        assert!(err.contains("square housing"));
+        assert!(plan(shelf, side, &Options { clearance: Some(-1.0), ..Options::default() }).unwrap_err().contains("clearance"));
     }
 }

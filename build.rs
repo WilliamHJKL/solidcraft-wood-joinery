@@ -33,7 +33,8 @@ fn main() {
     // package's language, without parsing plugin/messages/fr.json at run time: the design
     // listener could not afford it. Only the messages with no value in them ("{}").
     println!("cargo:rerun-if-changed=plugin/messages/fr.json");
-    out.push_str("pub fn panel_word(english: &str) -> Option<&'static str> {\n    match english {\n");
+    // The English package has no words to give, so the match keeps only its `_` arm.
+    out.push_str("#[allow(clippy::match_single_binding)]\npub fn panel_word(english: &str) -> Option<&'static str> {\n    match english {\n");
     if env::var_os("CARGO_FEATURE_FR").is_some() {
         let messages: serde_json::Map<String, Value> =
             serde_json::from_str(&fs::read_to_string("plugin/messages/fr.json").expect("plugin/messages/fr.json")).expect("messages are JSON");
