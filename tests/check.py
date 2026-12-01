@@ -36,7 +36,7 @@ MEASURE = {"command": "inspect.measure", "params": {}}
 
 # The fields that pick a board. A form sends a picked board as a list of one reference; a script
 # gives a list of one name. The scenarios below type plain names, wrapped here.
-PICK_FIELDS = ("rail", "stile", "first", "second", "body")
+PICK_FIELDS = ("rail", "stile", "first", "second", "body", "panel")
 
 
 def picks(params):
@@ -758,6 +758,30 @@ def main():
                  and second["updated"] == first["remaining"] and bodies_of(got[-1]) == before,
                  f"60 grooves update in two runs, within 256 host calls: {first['updated']} then {second['updated']}")
         c.report(third.get("unchanged") is True and bodies_of(got[-1]) == before, f"a third run, with nothing left or changed, takes nothing apart: {third}")
+
+        # 0.18: a groove sized and placed by the panel that goes in it. A 12 mm panel stands on the
+        # stile's +X face, 10 mm in from its low Y edge: the groove is 12.2 wide (clearance 0.2),
+        # centred on the panel, 8 deep, the stile's whole 830 mm.
+        def with_panel(thick="12"):
+            return [{"command": "parameters.add", "params": {"name": "T", "expression": thick}},
+                    box("Stile", [0, 0, 0], (35, 35, 830), first=True),
+                    {"command": "solid.box", "params": {"corner": [30, 10, 100], "length": 270, "width": "T", "height": 600, "body_name": "Panel", "operation": "new"}}]
+        in_panel = {"body": "Stile", "face": "+x", "panel": "Panel"}
+        c.change("groove_panel", "a groove takes the panel's thickness plus 0.2", with_panel(), "groove", in_panel, {"Stile": -12.2 * 8 * 830})
+        got = c.cli("groove_panel_place", [*with_panel(), c.run("groove", in_panel), {"command": "storage.get", "params": {"plugin": "wood-joinery"}}])
+        made, kept = got[-2]["result"], got[-1]["document"]["joints"]
+        c.report(abs(made["width_mm"] - 12.2) < 1e-6 and made["panel"] == "Panel" and kept[0]["params"].get("panel") == "Panel" and "width" not in kept[0]["params"],
+                 f"the joint keeps the panel's name, not its width: {made['width_mm']}, {kept[0]['name']}")
+        c.change("groove_panel_fit", "a clearance of 0.5", with_panel(), "groove", {**in_panel, "clearance": 0.5}, {"Stile": -12.5 * 8 * 830})
+        # Plywood measured at 11.6: the panel marks the groove to update, and Update joints makes it
+        # 11.8 wide, as a groove made on an 11.6 mm panel.
+        thin = {"command": "parameters.change", "params": {"name": "T", "expression": "11.6"}}
+        fresh_thin = bodies_of(c.cli("groove_panel_fresh", [*with_panel("11.6"), c.run("groove", in_panel), MEASURE])[-1])
+        got = c.cli("groove_panel_update", [*with_panel(), c.run("groove", in_panel), thin, c.run("panel-refresh", {}), c.run("update-joints", {}), MEASURE])
+        state, after = got[-3]["result"]["rows"][0]["state"], bodies_of(got[-1])
+        c.report(state == "to update" and after == fresh_thin, f"a thinner panel: the groove is to update, then follows it: {state}, Stile {after.get('Stile')} (made at 11.6: {fresh_thin.get('Stile')})")
+        c.refuse_entry("groove_panel_both", "a width and a panel", with_panel(), "groove", {**in_panel, "width": 8}, "not both")
+        c.refuse_entry("groove_panel_face", "a panel that does not reach the face", with_panel(), "groove", {**in_panel, "face": "-x"}, "does not reach")
 
         # 0.17: the Joints panel. Refresh replies with each joint's state and the status line; the
         # design listener (panel-refresh with {"design": …}, SolidCraft 0.53) says the same.

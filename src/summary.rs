@@ -298,7 +298,7 @@ pub fn pick_fields(entry: &str) -> &'static [&'static str] {
 
 /// The boards of a joint's record, in the order of its form's fields.
 pub fn ordered_boards(fields: &[(String, String)]) -> Vec<String> {
-    let order = ["rail", "stile", "first", "second", "body"];
+    let order = ["rail", "stile", "first", "second", "body", "panel"];
     let mut out = Vec::new();
     for want in order {
         for (field, name) in fields {

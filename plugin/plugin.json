@@ -450,9 +450,26 @@
                 "-z"
               ]
             },
+            "panel": {
+              "type": "array",
+              "title": "Panel that goes in (empty = none)",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance with the panel (empty = 0.2)",
+              "unit": "mm",
+              "minimum": 0
+            },
             "width": {
               "type": "number",
-              "title": "Width (empty = 6)",
+              "title": "Width (empty = 6, or the panel)",
               "unit": "mm",
               "exclusiveMinimum": 0
             },
@@ -464,7 +481,7 @@
             },
             "offset": {
               "type": "number",
-              "title": "Offset from the edge (empty = centred)",
+              "title": "Offset from the edge (empty = centred, or on the panel)",
               "unit": "mm",
               "minimum": 0
             },

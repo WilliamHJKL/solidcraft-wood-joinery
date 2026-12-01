@@ -184,13 +184,17 @@ face, from end to end, unless you choose another **Direction**.
 |---|---|---|
 | Face | `face` | The selected face. Otherwise `+x`, `-x`, `+y`, `-y`, `+z` or `-z` |
 | Direction | `along` | The groove runs along the longer side of the face. Otherwise the axis it runs along: `x`, `y` or `z` |
-| Width | `width` | 6 mm |
+| Panel that goes in | `panel` | No panel. Otherwise the body that sits in the groove: the width is its thickness plus the clearance, and the groove is centred on it |
+| Clearance with the panel | `clearance` | 0.2 mm |
+| Width | `width` | 6 mm, or the panel's thickness plus the clearance. Give the width or the panel, not both |
 | Depth | `depth` | 8 mm |
-| Offset | `offset` | Centred. Otherwise the distance from the edge of the face nearest the origin to the groove. Zero makes a rabbet |
+| Offset | `offset` | Centred, or on the panel. Otherwise the distance from the edge of the face nearest the origin to the groove. Zero makes a rabbet |
 | Stop at start | `stop_start` | The groove runs out of the board. Otherwise that much wood stays uncut at the end nearest the origin |
 | Stop at end | `stop_end` | The same, at the other end |
 
 On a face that is wider than it is long, the same command makes a dado.
+
+**A groove that follows its panel.** Pick the panel that goes in the groove, for example a plywood bottom. The joint keeps the panel's name, not its size: when the panel changes thickness or moves, the Joints panel shows the groove *to update*, and **Update joints** makes it again at the new thickness and place. The panel must reach the face of the groove; otherwise the command says to choose the face the panel goes into.
 
 ## Half lap
 

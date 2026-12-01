@@ -203,13 +203,17 @@ face, d'un bout à l'autre, sauf si vous choisissez une autre **Direction**.
 |---|---|---|
 | Face | `face` | La face sélectionnée. Sinon `+x`, `-x`, `+y`, `-y`, `+z` ou `-z` |
 | Direction | `along` | La rainure suit le grand côté de la face. Sinon, l'axe qu'elle suit : `x`, `y` ou `z` |
-| Largeur | `width` | 6 mm |
+| Panneau qui s'y loge | `panel` | Aucun panneau. Sinon, le corps qui se loge dans la rainure : la largeur est son épaisseur plus le jeu, et la rainure est centrée sur lui |
+| Jeu avec le panneau | `clearance` | 0,2 mm |
+| Largeur | `width` | 6 mm, ou l'épaisseur du panneau plus le jeu. Donnez la largeur ou le panneau, pas les deux |
 | Profondeur | `depth` | 8 mm |
-| Décalage | `offset` | Centrée. Sinon, la distance entre le bord de la face le plus proche de l'origine et la rainure. Zéro donne une feuillure |
+| Décalage | `offset` | Centrée, ou sur le panneau. Sinon, la distance entre le bord de la face le plus proche de l'origine et la rainure. Zéro donne une feuillure |
 | Arrêt au début | `stop_start` | La rainure débouche. Sinon, cette longueur de bois reste au bout le plus proche de l'origine |
 | Arrêt à la fin | `stop_end` | Même chose, à l'autre bout |
 
 Sur une face plus large que longue, la même commande réalise une entaille en travers.
+
+**Une rainure qui suit son panneau.** Choisissez le panneau qui se loge dans la rainure, par exemple un fond en contreplaqué. L'assemblage garde le nom du panneau, pas sa taille : quand le panneau change d'épaisseur ou de place, le panneau *Assemblages* marque la rainure *à mettre à jour*, et **Mettre à jour les assemblages** la refait à la nouvelle épaisseur et à la nouvelle place. Le panneau doit atteindre la face de la rainure ; sinon la commande demande de choisir la face où il entre.
 
 ## Mi-bois
 

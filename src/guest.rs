@@ -755,7 +755,7 @@ fn edit_joint(params: &str) -> Result<String, PluginError> {
 }
 
 /// The fields of a joint's form that pick a board in the view, as Extrude picks its profiles.
-const PICK_FIELDS: [&str; 5] = ["rail", "stile", "first", "second", "body"];
+const PICK_FIELDS: [&str; 6] = ["rail", "stile", "first", "second", "body", "panel"];
 
 /// A joint keeps its boards by name. Its form takes a picked board, so the names go back into the
 /// form as picks; a joint made before the form picked is read the same way.
@@ -1389,7 +1389,7 @@ fn groove(params: &str) -> Result<String, PluginError> {
     };
     resolved("body", json!(board));
     resolved("face", json!(format!("{}{}", if face.high { '+' } else { '-' }, ['x', 'y', 'z'][face.axis])));
-    let options = groove::Options {
+    let mut options = groove::Options {
         width: length(&p, "width")?,
         depth: length(&p, "depth")?,
         offset: length(&p, "offset")?,
@@ -1400,13 +1400,38 @@ fn groove(params: &str) -> Result<String, PluginError> {
             Some(a) => Some(a.as_str().map(choice).and_then(groove::axis).ok_or_else(|| invalid("along", "expected x, y or z"))?),
         },
     };
-    known(&[("body", &board)])?;
-    let measured = run("inspect.measure", json!({ "bodies": [board] }))?;
-    let plan = groove::plan(bbox(&measured, &board)?, face, &options).map_err(|reason| invalid("body", reason))?;
+    // A panel that goes in the groove gives its width (its thickness plus the clearance) and,
+    // unless an offset is typed, its place. Its name is kept, not the sizes: an update measures
+    // the panel again, so the groove follows a panel that changed thickness or moved.
+    let panel = named(&p, "panel")?;
+    if panel.is_some() && options.width.is_some() {
+        return Err(invalid("width", "give the width or the panel, not both: with a panel, the width is its thickness plus the clearance"));
+    }
+    if panel.as_deref() == Some(board.as_str()) {
+        return Err(invalid("panel", "the panel must be another body than the board"));
+    }
+    let mut bodies = vec![("body", board.as_str())];
+    if let Some(panel) = &panel {
+        bodies.push(("panel", panel.as_str()));
+    }
+    known(&bodies)?;
+    let names: Vec<&str> = bodies.iter().map(|(_, name)| *name).collect();
+    let measured = run("inspect.measure", json!({ "bodies": names }))?;
+    let stock = bbox(&measured, &board)?;
+    if let Some(panel) = &panel {
+        resolved("panel", json!(panel));
+        let clearance = length(&p, "clearance")?.unwrap_or(0.2);
+        let (width, offset) = groove::to_panel(stock, face, options.along, bbox(&measured, panel)?, clearance)
+            .map_err(|reason| invalid("panel", format!("`{panel}`: {reason}")))?;
+        options.width = Some(width);
+        options.offset = options.offset.or(Some(offset));
+    }
+    let plan = groove::plan(stock, face, &options).map_err(|reason| invalid("body", reason))?;
     add(&plan.cut, "cut", &board, "Groove")?;
     landed(&[(&board, Want::Cut(volume(&measured, &board)?))])?;
     Ok(json!({
         "body": board,
+        "panel": panel,
         "width_mm": plan.width,
         "depth_mm": plan.depth,
         "length_mm": plan.length,
