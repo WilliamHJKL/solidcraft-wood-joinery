@@ -1,4 +1,4 @@
-Woodworking joints for SolidCraft, as a command plugin. This version adds demo designs for every joint, with a French guide, and has every message of the French package in French.
+Woodworking joints for SolidCraft, as a command plugin. This version adds demo designs for every joint, with a guide in English and in French, and has every message of the French package in French.
 
 ## Install
 
