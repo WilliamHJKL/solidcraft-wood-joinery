@@ -14,7 +14,7 @@ Install one package only. Both have the same plugin id. Your designs keep their 
 ## New
 
 - **Demo designs.** `examples-joints.zip` below has two designs for each of the 13 joints. `<joint>-start.sc` has the boards of every variant in place, with no joint: make the joints yourself with the forms. `<joint>.sc` has every variant made: a haunched, through, bridle, double, pegged and wedged tenon, a groove sized by its panel, a sliding dovetail housing, half blind dovetails, and more. The sizes of the boards are design parameters: change one, then Update joints. The same files are in the `examples` folder of the repository, with the script that builds and checks them.
-- **A French guide.** `fiches-assemblages-bois.pdf` below takes each joint step by step with the demo designs: when to use it, how to fill its form, what each variant gives, and what the common messages mean.
+- **A guide, in English and in French.** `joint-sheets-wood-joinery.pdf` (English) and `fiches-assemblages-bois.pdf` (French) below take each joint step by step with the demo designs: when to use it, how to fill its form, what each variant gives, and what the common messages mean. Each is made from captures of the app in its language.
 
 ## Changed
 

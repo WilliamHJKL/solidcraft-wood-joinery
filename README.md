@@ -74,7 +74,7 @@ You can also build the packages yourself (see [Build](#build)); they are then in
 
 The `examples` folder (and `examples-joints.zip` on the releases page) has two designs for each joint. `<joint>-start.sc` has the boards of every variant in place, with no joint: make the joints yourself with the forms. `<joint>.sc` has every variant made. The board sizes are design parameters: change one, then **Update joints**. `examples/build.py` makes them again and checks them: `python3 examples/build.py <solidcraft-cli>`.
 
-A French guide, `fiches-assemblages-bois.pdf` on the releases page, takes each joint step by step with these designs.
+A guide on the releases page, `joint-sheets-wood-joinery.pdf` in English and `fiches-assemblages-bois.pdf` in French, takes each joint step by step with these designs.
 
 ## Choose the boards
 

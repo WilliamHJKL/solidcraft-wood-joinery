@@ -85,7 +85,7 @@ alors dans `dist/`.
 
 Le dossier `examples` (et `examples-joints.zip` sur la page des versions) contient deux conceptions par assemblage. `<assemblage>-start.sc` a les pièces de chaque variante en place, sans assemblage : faites les assemblages vous-même avec les fenêtres. `<assemblage>.sc` a toutes les variantes faites. Les cotes des pièces sont des paramètres de la conception : changez-en une, puis **Mettre à jour les assemblages**. `examples/build.py` les refait et les vérifie : `python3 examples/build.py <solidcraft-cli>`.
 
-Le guide `fiches-assemblages-bois.pdf`, sur la page des versions, prend chaque assemblage pas à pas avec ces fichiers.
+Le guide `fiches-assemblages-bois.pdf` (en anglais : `joint-sheets-wood-joinery.pdf`), sur la page des versions, prend chaque assemblage pas à pas avec ces fichiers.
 
 ## Choisir les pièces
 

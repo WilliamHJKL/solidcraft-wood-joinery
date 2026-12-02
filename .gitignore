@@ -2,3 +2,4 @@ target/
 dist/
 examples/*.bak
 examples/.~*
+examples/__pycache__/
