@@ -513,7 +513,7 @@ boards and their state. Its status line says whether the joints need an update.
   opens that joint's form, as Edit does (SolidCraft 0.51 and later).
 
 Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
-(Extensions group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
+(Plugins group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
 
 ## The Joinery workspace
 

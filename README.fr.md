@@ -551,7 +551,7 @@ leurs pièces et leur état. Sa ligne d'état dit s'il faut les mettre à jour.
   et suivants).
 
 Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Dans le
-ruban (groupe Extensions), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
+ruban (groupe Plugins), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
 suivants).
 
 ## L'espace de travail Menuiserie
