@@ -14,12 +14,11 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.53.0 ou plus récente pour tout. En 0.51.2
-et 0.52, tout marche sauf deux choses du panneau Assemblages : il ne se met pas à jour tout seul,
-et ses boutons Modifier, Remplacer et Supprimer prennent les pièces sélectionnées, pas la ligne
-choisie (voir plus bas). En 0.51.0 et 0.51.1, l'espace de travail Menuiserie manque aussi ; en 0.50,
-l'ouverture de la fenêtre d'un assemblage depuis le panneau Assemblages ne marche pas non plus (voir
-plus bas). Depuis la 0.14.0, le plugin regroupe ses boutons sur le ruban, ce que les versions
+Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente. Avec SolidCraft 0.50
+à 0.54, installez la
+[version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) : elle a
+les mêmes assemblages, et ses notes disent ce qui manque à son panneau Assemblages avant la 0.53.
+Depuis la 0.14.0, le plugin regroupe ses boutons sur le ruban, ce que les versions
 avant la 0.50 refusent. Avec
 SolidCraft 0.46 à 0.49, installez la
 [version 0.13.0](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.13.0).

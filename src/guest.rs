@@ -57,13 +57,14 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
         if params.contains("\"design\"") {
             return panel::listen();
         }
+        // The Joinery workspace's on_enter hook (SolidCraft 0.55 and later) calls it too, with
+        // `{"workspace": …}`: 1,000,000 fuel like a listener, but it may clear the table, so stale
+        // rows of another design go away. The same entry, so no extra button on the ribbon.
+        if params.contains("\"workspace\"") {
+            return panel::enter();
+        }
         panel::show()?;
         return panel::refresh();
-    }
-    if entry == "panel-enter" {
-        // The Joinery workspace's on_enter hook (SolidCraft 0.55 and later): 1,000,000 fuel like a
-        // listener, but it may clear the table, so stale rows of another design go away.
-        return panel::enter();
     }
     let out = joint_entry(entry, params)?;
     // Every entry that changes the joints shows the change in the panel at once.

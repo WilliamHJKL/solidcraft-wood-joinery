@@ -12,11 +12,9 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.53.0 or later for everything. On 0.51.2
-and 0.52 everything works but two things of the Joints panel: it does not refresh by itself, and
-its Edit, Replace and Delete buttons take the selected boards, not the row you picked (see below).
-On 0.51.0 and 0.51.1 the Joinery workspace is missing too; on 0.50, opening a joint's form from
-the Joints panel does not work either. From 0.14.0, the
+You need the SolidCraft desktop application, version 0.55.0 or later. On SolidCraft 0.50 to 0.54,
+install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
+it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
 [version 0.13.0](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.13.0).
 The web version runs no plugins. On SolidCraft 0.42 to 0.45, install
