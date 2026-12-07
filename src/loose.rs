@@ -70,6 +70,10 @@ pub enum Shape {
 
 /// The most tenons one call makes: see `boards::too_many`.
 pub const MAX: u32 = 40;
+/// The most Dominos one call makes with their bodies: each takes 9 host calls (3 per mortise, 3 for
+/// the body), and SolidCraft's default ceiling of 256 cannot be raised at install
+/// (`24 * 9 + 30 = 246`). Without bodies the limit stays `MAX`, as before.
+pub const MAX_DOMINO: u32 = 24;
 
 /// What the user may set. `None` means the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -88,6 +92,8 @@ pub struct Options {
     pub domino: Option<Domino>,
     /// The second mortise's width setting, for a Domino.
     pub fit: Fit,
+    /// The tenons are made as bodies too (they cost host calls: see `MAX_DOMINO`).
+    pub bodies: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -131,11 +137,12 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             "a {thickness:.3} mm tenon leaves no cheek beside it: the boards touch over {short:.3} mm only"
         ));
     }
+    let (max, what) = if o.domino.is_some() && o.bodies { (MAX_DOMINO, "Dominos") } else { (MAX, "tenons") };
     let count = match o.count {
         Some(0) => return Err("count must be at least 1".into()),
-        Some(k) if k > MAX => return Err(too_many(k, MAX, "tenons")),
+        Some(k) if k > max => return Err(too_many(k, max, what)),
         Some(k) => k,
-        None => ((long / 120.0).ceil().max(1.0) as u32).min(MAX),
+        None => ((long / 120.0).ceil().max(1.0) as u32).min(max),
     };
     let pitch = long / f64::from(count);
     let width = match (o.domino, o.width) {
@@ -343,5 +350,17 @@ mod tests {
         let (a, b) = (bx([0.0, 0.0, 0.0], [40.0, 200.0, 60.0]), bx([40.0, 0.0, 0.0], [40.0, 200.0, 60.0]));
         assert!(plan(a, b, &with("14x140")).unwrap_err().contains("Domino is too long"));
         assert!(domino("9x99").is_none());
+    }
+
+    #[test]
+    fn dominos_with_bodies_stay_within_the_host_call_ceiling() {
+        let (a, b) = (bx([0.0, 0.0, 0.0], [6000.0, 100.0, 18.0]), bx([0.0, 100.0, 0.0], [6000.0, 100.0, 18.0]));
+        let d = domino("6x40");
+        let with = Options { domino: d, bodies: true, ..Options::default() };
+        assert_eq!(plan(a, b, &with).unwrap().tenons.len() as u32, MAX_DOMINO);
+        assert!(plan(a, b, &Options { count: Some(MAX_DOMINO + 1), ..with }).unwrap_err().contains(&format!("{MAX_DOMINO} or fewer")));
+        // Without bodies, a saved design with more Dominos still updates.
+        assert!(plan(a, b, &Options { domino: d, count: Some(30), ..Options::default() }).is_ok());
+        assert!(u64::from(MAX_DOMINO) * 9 + 30 <= 256);
     }
 }

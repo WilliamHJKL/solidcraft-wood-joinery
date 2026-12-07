@@ -2,4 +2,5 @@ target/
 dist/
 examples/*.bak
 examples/.~*
-examples/__pycache__/
+__pycache__/
+*.pyc

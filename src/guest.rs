@@ -60,6 +60,11 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
         panel::show()?;
         return panel::refresh();
     }
+    if entry == "panel-enter" {
+        // The Joinery workspace's on_enter hook (SolidCraft 0.55 and later): 1,000,000 fuel like a
+        // listener, but it may clear the table, so stale rows of another design go away.
+        return panel::enter();
+    }
     let out = joint_entry(entry, params)?;
     // Every entry that changes the joints shows the change in the panel at once.
     panel::refresh()?;
@@ -395,16 +400,20 @@ fn signature(measure: &str) -> Result<u64, PluginError> {
 }
 
 /// The panel's summary as the last run that changed the joints left it; none in a design last
-/// changed by 0.16 or earlier.
-fn read_summary() -> Option<Summary> {
-    let bytes = craft::plugin::storage::get_blob(None, summary::FILE, 0, 1 << 20).ok()?;
-    Summary::parse(std::str::from_utf8(&bytes).ok()?)
+/// changed by 0.16 or earlier. Only a missing blob (`InvalidInput`) means none: any other storage
+/// error fails the run, rather than being taken for a design without a summary.
+fn read_summary() -> Result<Option<Summary>, PluginError> {
+    match craft::plugin::storage::get_blob(None, summary::FILE, 0, 1 << 20) {
+        Ok(bytes) => Ok(std::str::from_utf8(&bytes).ok().and_then(Summary::parse)),
+        Err(PluginError::InvalidInput(_)) => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// Writes the panel's summary after a run that changed the joints: the rows, and the prints of
 /// the `touched` boards (all of them when `settle`, after an update). Part of the run's undo step.
 fn sync_summary(kept: &mut Joints, touched: &[String], before: &[(String, u64)], exempt: Option<u64>, settle: bool) -> Result<(), PluginError> {
-    let old = read_summary();
+    let old = read_summary()?;
     let fresh = old.is_none();
     let mut s = old.unwrap_or_default();
     s.rows = rows_of(kept);
@@ -535,7 +544,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
         if !force && live.len() == total {
             if let (Some(settled), Some(now)) = (settled.as_ref(), fingerprint(&mut kept)) {
                 if settled.as_str() == Some(now.as_str()) {
-                    if read_summary().is_none() {
+                    if read_summary()?.is_none() {
                         sync_summary(&mut kept, &[], &[], None, true)?;
                     }
                     craft::plugin::log::log(craft::plugin::log::Level::Info, "Nothing changed since the last update: no joint made again.");
@@ -1016,7 +1025,7 @@ thread_local! {
 /// gives a job at least 1,048,576 host calls, so it makes every joint again in one run.
 const JOB_CALL_BUDGET: usize = 1_048_576;
 /// Calls kept back for what "Update joints" does after the last joint: saving the list, the log.
-const CALL_RESERVE: usize = 8;
+const CALL_RESERVE: usize = 24;
 /// What a joint is taken to cost when its record does not say: more than any entry uses.
 const CALL_GUESS: usize = 40;
 
@@ -1565,6 +1574,7 @@ fn loose_tenon(params: &str) -> Result<String, PluginError> {
         Some("wide") => loose::Fit::Wide,
         Some(other) => return Err(invalid("domino_fit", format!("`{other}` is not a width: tight, medium or wide"))),
     };
+    let with_bodies = flag(&p, "tenon_bodies", true)?;
     let options = loose::Options {
         thickness: length(&p, "thickness")?,
         width: length(&p, "width")?,
@@ -1573,8 +1583,8 @@ fn loose_tenon(params: &str) -> Result<String, PluginError> {
         glue_relief: length(&p, "glue_relief")?,
         domino,
         fit,
+        bodies: with_bodies,
     };
-    let with_bodies = flag(&p, "tenon_bodies", true)?;
     let plan = loose::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let (label, body) = if domino.is_some() { ("Domino mortise", "Domino") } else { ("Loose tenon mortise", "Loose tenon") };
     for mortise in &plan.mortises_first {

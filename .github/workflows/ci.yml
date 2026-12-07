@@ -24,6 +24,9 @@ jobs:
       - name: Tests
         run: cargo test --workspace --locked
 
+      - name: Tests, French feature
+        run: cargo test -p wood-joinery --features fr --locked
+
       - name: Clippy, native
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 

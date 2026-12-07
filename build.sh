@@ -28,11 +28,18 @@ cp -r plugin/icons dist/wood-joinery/icons
 pack() { # pack <folder> <zip>
     python3 -c "
 import os, sys, zipfile
+# Fixed dates and modes: two builds of the same sources give the same zip, byte for byte.
+def add(z, src, arc):
+    info = zipfile.ZipInfo(arc, date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o644 << 16
+    with open(src, 'rb') as f:
+        z.writestr(info, f.read())
 with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
     for name in ('plugin.json', 'plugin.wasm'):
-        z.write(sys.argv[1] + '/' + name, 'wood-joinery/' + name)
+        add(z, sys.argv[1] + '/' + name, 'wood-joinery/' + name)
     for name in sorted(os.listdir(sys.argv[1] + '/icons')):
-        z.write(sys.argv[1] + '/icons/' + name, 'wood-joinery/icons/' + name)
+        add(z, sys.argv[1] + '/icons/' + name, 'wood-joinery/icons/' + name)
 " "$1" "$2"
 }
 pack dist/wood-joinery dist/wood-joinery-en.zip
@@ -46,7 +53,8 @@ for locale in plugin/locales/*.json; do
         cargo build --release --target wasm32-unknown-unknown -p wood-joinery --features "$lang"
         cargo run --release -q -p packager -- target/wasm32-unknown-unknown/release/wood_joinery.wasm "dist/$lang/wood-joinery/plugin.wasm"
     else
-        cp dist/wood-joinery/plugin.wasm "dist/$lang/wood-joinery/plugin.wasm"
+        echo "error: locale $lang has no feature of its own in Cargo.toml" >&2
+        exit 1
     fi
     cp -r plugin/icons "dist/$lang/wood-joinery/icons"
     pack "dist/$lang/wood-joinery" "dist/wood-joinery-$lang.zip"

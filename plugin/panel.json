@@ -178,7 +178,7 @@
         "browser",
         "history"
       ],
-      "on_enter": null,
+      "on_enter": "panel-enter",
       "on_exit": null
     }
   ]

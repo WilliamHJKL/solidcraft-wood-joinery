@@ -44,7 +44,7 @@ pub fn refresh() -> Result<String, PluginError> {
     let live = kept.live()?;
     let folders: Vec<u64> = live.iter().filter_map(|&i| kept.list()[i].get("folder").and_then(Value::as_u64)).collect();
     let now = super::prints_now()?;
-    match super::read_summary() {
+    match super::read_summary()? {
         Some(s) => {
             let states = s.states(&now, Some(&folders));
             let status = summary::status(&s, &states);
@@ -76,13 +76,29 @@ pub fn refresh() -> Result<String, PluginError> {
 /// measure of the bodies, read as text, within the 1,000,000 fuel a listener gets. It does not
 /// read the timeline: a folder deleted by hand shows on the next Refresh.
 pub fn listen() -> Result<String, PluginError> {
-    let Some(s) = super::read_summary() else {
+    listen_inner(false)
+}
+
+/// The Joinery workspace's `on_enter` hook: the listener's work, within the same 1,000,000 fuel, but
+/// a hook may clear the table (a listener may not), so no row of another design stays.
+pub fn enter() -> Result<String, PluginError> {
+    listen_inner(true)
+}
+
+fn listen_inner(can_clear: bool) -> Result<String, PluginError> {
+    let Some(s) = super::read_summary()? else {
         // No joint of this plugin in the design (a new one, another tab): an empty table. A design
         // last changed by 0.16 or earlier has joints but no summary yet: the table stays as it is.
-        let has_data = super::craft::plugin::storage::get_document(None, 0, 16).is_ok_and(|b| !b.is_empty());
+        let has_data = match super::craft::plugin::storage::get_document(None, 0, 16) {
+            Ok(bytes) => !bytes.is_empty(),
+            Err(PluginError::InvalidInput(_)) => false,
+            Err(e) => return Err(e),
+        };
         let status = if has_data { "Press Refresh to list the joints." } else { "No joint yet." };
         let mut data = vec![Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }];
-        if !has_data {
+        if can_clear {
+            ui::clear_data(PANEL)?;
+        } else if !has_data {
             blank(&mut data, 0);
         }
         ui::set_data(PANEL, &data)?;
@@ -98,13 +114,13 @@ pub fn listen() -> Result<String, PluginError> {
     if summary::affordable(s.rows.len(), text.len()) {
         let states = s.states(&summary::body_prints(&text), None);
         let status = summary::status(&s, &states);
-        return Ok(brief(show_rows(&s, &states, status, false)?, status));
+        return Ok(brief(show_rows(&s, &states, status, can_clear)?, status));
     }
     // Too large to compare board by board: the design's signature says whether anything changed.
     let changed = s.sign.is_some_and(|was| super::signature(&text).is_ok_and(|now| now != was));
     let states = s.stored_states();
     let status = if changed { summary::CHANGED } else { summary::status(&s, &states) };
-    Ok(brief(show_rows(&s, &states, status, false)?, status))
+    Ok(brief(show_rows(&s, &states, status, can_clear)?, status))
 }
 
 /// The listener may not clear the table (`ui.clear-data` is refused to a listener), and the
