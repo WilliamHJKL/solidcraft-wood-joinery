@@ -11,7 +11,7 @@ You need the SolidCraft desktop application, **version 0.55.0 or later**. On Sol
 
 Install one package only. Both have the same plugin id. Your designs keep their joints.
 
-The demo designs and the guides of 0.18.1 are attached again: `examples-joints.zip`, `joint-sheets-wood-joinery.pdf` and `fiches-assemblages-bois.pdf`.
+The demo designs of 0.18.1 are attached again (`examples-joints.zip`). The guides are updated: `joint-sheets-wood-joinery.pdf` and `fiches-assemblages-bois.pdf` now open with a chapter on joints and links (the four ways boards meet, the reference faces, which joint for which meeting), and each sheet shows its variants as close-up thumbnails.
 
 ## Fixed
 
