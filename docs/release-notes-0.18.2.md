@@ -2,7 +2,7 @@ Woodworking joints for SolidCraft, as a command plugin. This version fixes the J
 
 ## Install
 
-You need the SolidCraft desktop application, **version 0.55.0 or later**. On SolidCraft 0.50 to 0.54, install [v0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) instead.
+You need the SolidCraft desktop application, **version 0.55.0 or later**. Checked again on SolidCraft 0.59.0 (December 9): all tests pass, and the Joinery workspace, the Joints panel and Update joints work. On SolidCraft 0.50 to 0.54, install [v0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) instead.
 
 1. Download `wood-joinery-en.zip` (English) or `wood-joinery-fr.zip` (French) below. Do not take the "Source code" archives, and do not unzip the file.
 2. In SolidCraft, open Preferences › Extensions. If an older version is installed, click Remove on its card first.
