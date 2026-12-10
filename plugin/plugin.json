@@ -1490,29 +1490,25 @@
     },
     "ribbon_groups": [
       {
-        "label": "Grooves",
-        "icon": "icons/groove.svg",
+        "label": "Tenons and grooves",
+        "icon": "icons/mortise-tenon.svg",
         "entries": [
+          "mortise-tenon",
+          "loose-tenon",
           "groove",
           "tongue-groove",
           "housing"
         ]
       },
       {
-        "label": "Corners",
+        "label": "Corners, dowels and screws",
         "icon": "icons/dovetail.svg",
         "entries": [
           "miter",
           "half-lap",
           "scarf",
           "box-joint",
-          "dovetail"
-        ]
-      },
-      {
-        "label": "Dowels and screws",
-        "icon": "icons/dowels.svg",
-        "entries": [
+          "dovetail",
           "dowels",
           "biscuits",
           "screws"

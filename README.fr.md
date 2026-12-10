@@ -48,12 +48,12 @@ pas dessiner un tel formulaire.
    assemblage remplie avec ses réglages, et la capacité `ui` ajoute le panneau *Assemblages*.
    Il ne demande aucun accès aux fichiers, à l'horloge ou
    au réseau. Acceptez. Une nouvelle version du plugin redemande cet accord.
-4. **Trouver les commandes.** Elles sont dans le groupe *Plugins* de l'onglet *Modèle* : quatre
-   boutons à liste déroulante, *Rainures* (rainure, rainure et languette, entaille d'étagère),
-   *Angles* (coupe d'onglet, mi-bois, enture, queues droites, queues d'aronde), *Chevilles et vis*
-   (tourillons, lamelles, vis) et *Assemblages* (modifier un assemblage, mettre à jour les
-   assemblages, actualiser le panneau Assemblages), puis les deux plus utilisés, seuls : *Tenon et mortaise* et *Faux tenon*. Ouvrez
-   un fichier, sélectionnez deux pièces, puis choisissez une commande.
+4. **Trouver les commandes.** Elles sont dans le groupe *Plugins* de l'onglet *Modèle* : trois
+   boutons à liste déroulante, *Tenons et rainures* (tenon et mortaise, faux tenon, rainure,
+   rainure et languette, entaille d'étagère), *Angles, chevilles et vis* (coupe d'onglet, mi-bois,
+   enture, queues droites, queues d'aronde, tourillons, lamelles, vis) et *Assemblages* (modifier,
+   remplacer ou supprimer un assemblage, mettre à jour les assemblages, actualiser le panneau
+   Assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
 
 À partir de SolidCraft 0.49.1, chaque formulaire montre d'abord les pièces, puis les cotes, puis
 les options, avec *Aligner d'abord les pièces* en dernier. Les versions plus anciennes montrent

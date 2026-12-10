@@ -40,11 +40,11 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
    (`storage.get`, `storage.set`, with the `storage` capability). The `forms` capability lets
    *Edit a joint* open a joint's form filled with its settings, and the `ui` capability adds the
    docked *Joints* panel. It asks for no file, clock or network access. Accept. A new version of the plugin asks again.
-4. **Find the commands.** They are in the *Plugins* group of the *Model* tab: four buttons with a
-   drop-down, *Grooves* (groove, tongue and groove, housing), *Corners* (miter, half lap, scarf,
-   box joint, dovetails), *Dowels and screws* (dowels, biscuits, screws) and *Joints* (edit a
-   joint, update joints, refresh the Joints panel), then the two most used ones on their own, *Mortise and tenon* and
-   *Loose tenon*. Open a design, select two boards, then choose a command.
+4. **Find the commands.** They are in the *Plugins* group of the *Model* tab: three buttons with a
+   drop-down, *Tenons and grooves* (mortise and tenon, loose tenon, groove, tongue and groove,
+   housing), *Corners, dowels and screws* (miter, half lap, scarf, box joint, dovetails, dowels,
+   biscuits, screws) and *Joints* (edit, replace or delete a joint, update joints, refresh the
+   Joints panel). Open a design, select two boards, then choose a command.
 
 From SolidCraft 0.49.1, each form shows the boards first, then the sizes, then the options, with
 *Align the boards first* last. Earlier versions sort the same fields by their internal name.
