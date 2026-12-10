@@ -1061,7 +1061,9 @@ fn whole<'a>(boards: impl Iterator<Item = &'a str>) -> Result<(), PluginError> {
                 "boards",
                 format!(
                     "the joint would cut `{board}` in two pieces, so nothing was changed. The boards are \
-                     not placed as this joint needs: check which board is first and how they meet"
+                     not placed as this joint needs: check which board is first and how they meet. If a \
+                     board is in a component that was turned or moved, activate the top component, or turn \
+                     the body itself and not its component"
                 ),
             ));
         }

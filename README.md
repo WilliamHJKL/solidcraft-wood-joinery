@@ -12,7 +12,7 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.59.0). On SolidCraft 0.50 to 0.54,
+You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.60.2). On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
 it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install

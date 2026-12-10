@@ -14,7 +14,7 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.59.0). Avec SolidCraft 0.50
+Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.60.2). Avec SolidCraft 0.50
 à 0.54, installez la
 [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) : elle a
 les mêmes assemblages, et ses notes disent ce qui manque à son panneau Assemblages avant la 0.53.

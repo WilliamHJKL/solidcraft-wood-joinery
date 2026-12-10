@@ -426,7 +426,9 @@ def main():
         # A board in a component that was turned: the plugin cannot place the joint, and says so.
         turned = [box("Back", [-18, 0, 0], (350, 18, 400), first=True), {"command": "component.create", "params": {"name": "SideC", "grounded": False}},
                   box("Side", [100, -100, 30], (300, 18, 400)), {"command": "occurrence.move", "params": {"occurrence": 3, "angle": "90 deg", "axis": [0, 0, 1]}}]
-        c.refuse_entry("component", "a board in a turned component", turned, "box-joint", sb, "did not land")
+        # Before SolidCraft 0.60 the joint landed beside the board ("did not land"); from 0.60 it cuts the board in
+        # two ("in two pieces"). Both refusals now name the component as a cause.
+        c.refuse_entry("component", "a board in a turned component", turned, "box-joint", sb, "component that was turned or moved")
 
         # A loose tenon in the rail end: 6 x 33 x 30, 15 mm in each board, mortises 1 mm deeper.
         slot, key = 6 * 33 * 16, 6 * 33 * 30
