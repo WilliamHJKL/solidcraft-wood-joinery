@@ -247,9 +247,11 @@ def main():
         made = c.cli("sizes", [*mid, c.joint({**both, "variant": "haunched"})])[-1]["result"]
         want = {"tenon_thickness_mm": 6, "tenon_length_mm": 25, "tenon_width_mm": 33, "shoulder_mm": 6, "glue_relief_mm": 2, "mortise_depth_mm": 27, "haunch_width_mm": 6, "haunch_depth_mm": 6}
         c.report(all(abs(made.get(k, -1) - v) < 1e-9 for k, v in want.items()), f"the reply lists the sizes used: {({k: made.get(k) for k in want})}")
-        # The rail is flush with a face of the 35 mm stile: a 6 mm cheek, under the usual 8, is
-        # warned of in the reply, and the joint is still made.
-        c.report(any("6.0 mm cheek" in w for w in made.get("warnings", [])), f"a thin cheek is warned of: {made.get('warnings')}")
+        # The rail is flush with a face of the 35 mm stile: the 6 mm tenon leaves a 6 mm cheek, as thick
+        # as the tenon, so no warning. A 10 mm tenon leaves 4 mm: warned of, and still made.
+        c.report(not any("cheek" in w for w in made.get("warnings", [])), f"a cheek as thick as the tenon is not warned of: {made.get('warnings')}")
+        thick = c.cli("thin_cheek", [*mid, c.joint({**both, "thickness": 10})])[-1]["result"]
+        c.report(any("4.0 mm cheek" in w for w in thick.get("warnings", [])), f"a thin cheek is warned of: {thick.get('warnings')}")
         # A 120 mm rail 20 mm under the top: a 6 mm haunch, a 6 mm shoulder, and twin tenons of
         # (120 - 12) / 3 = 36 mm with a 36 mm stub between them, 6 deep. The rail stays one body.
         twins = c.change("twins", "twin haunched tenons in a 120 mm rail", boards([35, 0, 690], (360, 18, 120)), "mortise-tenon",
@@ -547,20 +549,29 @@ def main():
         c.change("scarf_gap", "scarf of boards 20 mm apart", [ends[0], box("B", [420, 0, 0], (400, 45, 18))], "scarf", two, {"A": -slope, "B": -slope})
         c.refuse_entry("scarf_apart", "boards that are not in line", [ends[0], box("B", [420, 60, 0], (400, 45, 18))], "scarf", two, "do not overlap")
 
-        # Dovetails at a drawer corner: two tails at 1:6, 41 mm wide at the end and 35 at the base.
-        tail = (41 + 35) / 2 * 18 * 18
-        got = c.change("dovetail", "two dovetails", drawer, "dovetail", sf, {"Side": 2 * tail, "Front": -2 * tail})
+        # Dovetails at a drawer corner, laid out as a cabinetmaker: a = 18 / 5 = 3.6, so 4 tails at
+        # 1:5, 18.7 mm wide at the end and 11.5 at the base, between pins of 3.6 and edge pins of 7.2.
+        tail = (18.7 + 11.5) / 2 * 18 * 18
+        got = c.change("dovetail", "cabinetmaker's dovetails", drawer, "dovetail", sf, {"Side": 4 * tail, "Front": -4 * tail})
         c.report(len(got[-1]["bodies"]) == 2, f"no tool or blank body is left: {[b['name'] for b in got[-1]['bodies']]}")
-        one = (91 + 91 - 2 * 18 / 6) / 2 * 18 * 18
+        made = c.cli("dovetail_reply", [*drawer, c.run("dovetail", sf)])[-1]["result"]
+        c.report(made.get("style") == "cabinetmaker" and abs(made.get("edge_pin_mm", 0) - 7.2) < 1e-9, f"the reply gives the layout: {made}")
+        # As a joiner: 100 / 18 = 5.6, so 6 divisions and 3 tails at 1:6, as wide as the pins at
+        # mid-length (100 / 6 mm): the tails take half the width, 50 x 18 x 18 mm in all.
+        c.change("dovetail_joiner", "joiner's dovetails", drawer, "dovetail", {**sf, "style": "joiner"}, {"Side": 50 * 18 * 18, "Front": -50 * 18 * 18})
+        c.refuse_entry("dovetail_style", "an unknown layout", drawer, "dovetail", {**sf, "style": "carpenter"}, '"cabinetmaker", "joiner"' if c.conditions else "cabinetmaker or joiner")
+        # One tail at 1:6 between the 7.2 mm edge pins: 85.6 mm wide at the end.
+        one = (85.6 + 85.6 - 2 * 18 / 6) / 2 * 18 * 18
         c.change("dovetail_one", "one tail at 1:6", drawer, "dovetail", {**sf, "count": 1, "slope": 6}, {"Side": one, "Front": -one})
         c.refuse_entry("dovetail_many", "too many tails", drawer, "dovetail", {**sf, "count": 9}, "under 3 mm")
         undone = c.cli("dovetail_undo", [*drawer, c.run("dovetail", sf), {"command": "edit.undo", "params": {}}, MEASURE])
         back = {b["name"]: round(b["volume_mm3"]) for b in undone[-1]["bodies"]}
         c.report(back == {"Side": 540000, "Front": 540000}, f"one undo removes the dovetails: {back}")
 
-        # Half-blind dovetails: a 5 mm lap leaves the face of the front whole. Tails 13 mm long.
-        blind = (41 + 41 - 2 * 13 / 6) / 2 * 13 * 18
-        got = c.change("dovetail_blind", "half-blind dovetails", drawer, "dovetail", {**sf, "lap": 5}, {"Side": 2 * blind, "Front": -2 * blind})
+        # Half-blind dovetails: a 5 mm lap leaves the face of the front whole. Tails 13 mm long, so
+        # a = 2.6: 4 tails 20.45 mm wide at the end, 15.25 at the base.
+        blind = (20.45 + 15.25) / 2 * 13 * 18
+        got = c.change("dovetail_blind", "half-blind dovetails", drawer, "dovetail", {**sf, "lap": 5}, {"Side": 4 * blind, "Front": -4 * blind})
         side = next(b for b in got[-1]["bodies"] if b["name"] == "Side")["bbox"]
         c.report(abs(side["min"][0] - 5) < 1e-3, f"the tails stop 5 mm short of the face: the side starts at X = {side['min'][0]:.3f}")
 

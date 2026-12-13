@@ -159,8 +159,8 @@ gets twin tenons, each a third of the width left, with a stub as deep as a haunc
 the mortises stay short and the rail can move. Every variant but `bridle` does this, and pegs and
 wedges go in each tenon. The reply then gives `twin_tenons: 2`.
 
-The reply warns, without refusing, of three things common practice avoids: a mortise cheek under
-8 mm, a mortise across the grain of the stile (a rail lying flat), and twin tenons still over 6
+The reply warns, without refusing, of three things common practice avoids: a mortise cheek thinner
+than the tenon (or than a quarter of the stile, when that is less), a mortise across the grain of the stile (a rail lying flat), and twin tenons still over 6
 times as wide as they are thick. SolidCraft's plugin log shows the warnings too.
 
 Example: an 18 x 45 mm rail against a 35 x 35 mm stile gets a 6 x 33 x 25 mm tenon in a
@@ -247,7 +247,7 @@ along the longer side of the contact, and adds each dowel as a new body named `D
 
 | Field | Script name | Empty means |
 |---|---|---|
-| Diameter | `diameter` | 6, 8, 10 or 12 mm: the largest that is at most half the thinner side of the contact |
+| Diameter | `diameter` | 5, 6, 8, 10 or 12 mm: the largest that is at most half the thinner side of the contact |
 | Dowel length | `length` | Five diameters. Half goes in each board. A thin board keeps 3 mm under the hole, and the other board takes the rest |
 | Number of dowels | `count` | Two when there is room, then one every 96 mm or so |
 | Glue relief | `glue_relief` | 1 mm at the bottom of each hole |
@@ -411,21 +411,37 @@ three thicknesses or more. The ends are cut square, not squinted.
 
 ## Dovetails
 
-![Two dovetails at a corner, the pin board drawn see-through](docs/dovetail.png)
+![Four dovetails laid out as a cabinetmaker, the pin board drawn see-through](docs/dovetail.png)
 
 Select, or type the name of the tail board, whose end touches the other board, then the name of
 the pin board. The tail board gets tails that go through the pin board, and the pin board gets
-the matching sockets, with a half pin at each edge. Give a **Lap** for half-blind dovetails.
+the matching sockets. Give a **Lap** for half-blind dovetails.
+
+The **Layout** follows one of two French practices:
+
+- **Cabinetmaker** (*ébéniste*), the default. The module `a` is a fifth of the tail length: the
+  thickness of the pin board, less the lap. Pins are `a` wide at their narrow end and `3a` at
+  their base, so the slope is 1:5 (about 79°); the edge pins are `2a` and `3a`, square on the
+  outside. The number of tails is `(L - 3a) / (e + a)`, rounded down, `L` being the width of the
+  joint and `e` the thickness of the pin board; the tails share what the pins leave.
+- **Joiner** (*menuisier*). The cube rule: the width is divided into an even number of divisions
+  about one thickness of the tail board wide. At mid-length, tails and pins are each one division
+  wide, with a half pin at each edge. The slope is 1:6.
+
+![Three dovetails laid out as a joiner, on the same boards](docs/dovetail-joiner.png)
 
 | Field | Script name | Empty means |
 |---|---|---|
-| Number of tails | `count` | One every two and a half thicknesses or so |
-| Slope 1:N | `slope` | 6, about 80°. French practice uses 5 (about 78°); 8 is a fine hardwood slope |
-| Pin width | `pin` | Half the thickness of the tail board, at the narrow end of a pin |
+| Layout | `style` | `cabinetmaker`; or `joiner` |
+| Number of tails | `count` | By the layout, from the width |
+| Slope 1:N | `slope` | 5 for a cabinetmaker, 6 for a joiner. 1:5 to 1:8 is usual; 8 is a fine hardwood slope |
+| Pin width at its narrow end | `pin` | `a` for a cabinetmaker; for a joiner, one division less the lean of one side. Edge pins are twice as wide for a cabinetmaker, half as wide for a joiner |
 | Lap | `lap` | 0: through dovetails. Otherwise the wood left in front of the tails, for half-blind dovetails: 4 or 5 mm on a drawer front |
 
-Example: two 18 x 100 mm boards get two tails, 41 mm wide at the end and 35 mm at the base,
-between pins 9 mm wide at their narrow end.
+Example: two 18 x 100 mm boards. As a cabinetmaker, `a` = 3.6 mm: four tails 18.7 mm wide at
+the end and 11.5 mm at the base, between pins of 3.6 mm and edge pins of 7.2 mm at their narrow
+end. As a joiner: six divisions of 16.7 mm, three tails 19.7 mm wide at the end and 13.7 mm at
+the base, pins of 13.7 mm.
 
 Each tail adds nine features to the timeline: the tail is first made as a body of its own, its
 two sides are cut at the slope, then it cuts its socket and joins the tail board.

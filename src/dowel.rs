@@ -12,7 +12,7 @@ pub const MAX: u32 = 30;
 /// What the user may set. `None` means the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
-    /// Default: the largest of 6, 8, 10 and 12 mm that is at most half the thinner side.
+    /// Default: the largest of 5, 6, 8, 10 and 12 mm that is at most half the thinner side.
     pub diameter: Option<f64>,
     /// Length of one dowel. Default: five diameters.
     pub length: Option<f64>,
@@ -65,7 +65,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
 
     let diameter = match o.diameter {
         Some(d) => d,
-        None => [12.0, 10.0, 8.0, 6.0].into_iter().find(|d| *d <= 0.5 * short + FIT).unwrap_or(short / 3.0),
+        None => [12.0, 10.0, 8.0, 6.0, 5.0].into_iter().find(|d| *d <= 0.5 * short + FIT).unwrap_or(short / 3.0),
     };
     if !(diameter.is_finite() && diameter > FIT) {
         return Err("diameter must be a positive length".into());
@@ -162,6 +162,14 @@ mod tests {
         // The side is 18 mm thick: 14 mm in it at most, so 26 mm in the shelf.
         assert_eq!((p.in_first, p.in_second), (26.0, 14.0));
         assert_eq!(p.dowels[0].base, [44.0, 37.5, 9.0]);
+    }
+
+    #[test]
+    fn an_11_mm_board_gets_5_mm_dowels() {
+        // 11 mm is the thinnest board taken: a 5 mm dowel leaves 3 mm of wood on each side.
+        let shelf = bx([11.0, 0.0, 0.0], [360.0, 300.0, 11.0]);
+        let side = bx([0.0, 0.0, -100.0], [11.0, 300.0, 400.0]);
+        assert_eq!(plan(shelf, side, &Options::default()).unwrap().diameter, 5.0);
     }
 
     #[test]

@@ -178,8 +178,8 @@ eux un renfort aussi profond qu'un renfort de bout : les mortaises restent court
 peut travailler. Toutes les variantes sauf `bridle` le font, et chevilles et coins vont dans chaque
 tenon. La réponse indique alors `twin_tenons: 2`.
 
-La réponse signale, sans refuser, trois choses que l'usage évite : une joue de mortaise de moins
-de 8 mm, une mortaise en travers du fil du montant (traverse posée à plat), et des tenons jumelés
+La réponse signale, sans refuser, trois choses que l'usage évite : une joue de mortaise plus mince
+que le tenon (ou que le quart du montant, si c'est moins), une mortaise en travers du fil du montant (traverse posée à plat), et des tenons jumelés
 encore plus larges que 6 fois leur épaisseur. Le journal des
 plugins de SolidCraft les affiche aussi.
 
@@ -270,7 +270,7 @@ corps nommé `Dowel 1`, `Dowel 2`, etc.
 
 | Champ | Nom dans un script | Vide signifie |
 |---|---|---|
-| Diamètre | `diameter` | 6, 8, 10 ou 12 mm : le plus grand qui ne dépasse pas la moitié du petit côté du contact |
+| Diamètre | `diameter` | 5, 6, 8, 10 ou 12 mm : le plus grand qui ne dépasse pas la moitié du petit côté du contact |
 | Longueur du tourillon | `length` | Cinq diamètres. Une moitié dans chaque pièce. Une pièce mince garde 3 mm sous le trou, et l'autre pièce reçoit le reste |
 | Nombre de tourillons | `count` | Deux s'il y a la place, puis un tous les 96 mm environ |
 | Réserve de colle | `glue_relief` | 1 mm au fond de chaque trou |
@@ -443,22 +443,39 @@ d'équerre, sans sifflet.
 
 ## Queues d'aronde
 
-![Deux queues d'aronde à un angle, la pièce à tenons dessinée en transparence](docs/dovetail.png)
+![Quatre queues d'aronde tracées en ébéniste, la pièce à tenons dessinée en transparence](docs/dovetail.png)
 
 Sélectionnez, ou saisissez le nom de la pièce à queues, dont le bout touche l'autre pièce, puis
 le nom de la pièce à tenons. La première reçoit des queues qui traversent la deuxième, et la
-deuxième reçoit les entailles correspondantes, avec un demi-tenon à chaque bord. Donnez un
-**Recouvrement** pour des queues semi-cachées.
+deuxième reçoit les entailles correspondantes. Donnez un **Recouvrement** pour des queues
+semi-cachées.
+
+Le **Tracé** suit l'un des deux usages :
+
+- **Ébéniste**, par défaut. Le module `a` vaut un cinquième de la longueur de queue :
+  l'épaisseur de la pièce à tenons, moins le recouvrement. Les tenons font `a` au petit bout et
+  `3a` à la base, d'où une pente de 1:5 (environ 79°) ; les tenons de rive font `2a` et `3a`,
+  d'équerre côté extérieur. Le nombre de queues vaut `(L - 3a) / (e + a)`, arrondi à l'entier
+  inférieur, `L` étant la largeur de l'assemblage et `e` l'épaisseur de la pièce à tenons ; les
+  queues se partagent ce que laissent les tenons.
+- **Menuisier**. La règle du cube : la largeur est divisée en un nombre pair de divisions d'environ
+  une épaisseur de la pièce à queues. À mi-longueur, queues et tenons font chacun une division,
+  avec un demi-tenon à chaque rive. La pente est de 1:6.
+
+![Trois queues d'aronde tracées en menuisier, sur les mêmes pièces](docs/dovetail-joiner.png)
 
 | Champ | Nom dans un script | Vide signifie |
 |---|---|---|
-| Nombre de queues | `count` | Une toutes les deux épaisseurs et demie environ |
-| Pente 1:N | `slope` | 6, environ 80°. L'usage français prend 5 (environ 78°) ; 8 donne une pente fine pour bois dur |
-| Largeur d'un tenon d'aronde | `pin` | La moitié de l'épaisseur de la pièce à queues, au bout étroit du tenon |
+| Tracé | `style` | `cabinetmaker` (ébéniste) ; ou `joiner` (menuisier) |
+| Nombre de queues | `count` | Selon le tracé, d'après la largeur |
+| Pente 1:N | `slope` | 5 en ébéniste, 6 en menuisier. L'usage va de 1:5 à 1:8 ; 8 donne une pente fine pour bois dur |
+| Largeur d'un tenon au petit bout | `pin` | `a` en ébéniste ; en menuisier, une division moins le fruit d'un flanc. Les tenons de rive font le double en ébéniste, la moitié en menuisier |
 | Recouvrement | `lap` | 0 : queues traversantes. Sinon, le bois laissé devant les queues, pour des queues semi-cachées : 4 ou 5 mm sur une devanture de tiroir |
 
-Exemple : deux pièces de 18 × 100 mm reçoivent deux queues, larges de 41 mm au bout et de
-35 mm à la base, entre des tenons de 9 mm à leur bout étroit.
+Exemple : deux pièces de 18 × 100 mm. En ébéniste, `a` = 3,6 mm : quatre queues larges de
+18,7 mm au bout et de 11,5 mm à la base, entre des tenons de 3,6 mm et des tenons de rive de
+7,2 mm au petit bout. En menuisier : six divisions de 16,7 mm, trois queues larges de 19,7 mm au
+bout et de 13,7 mm à la base, des tenons de 13,7 mm.
 
 Chaque queue ajoute neuf fonctions dans la timeline : la queue est d'abord réalisée comme un
 corps à part, ses deux flancs sont coupés à la pente, puis elle creuse son entaille et rejoint

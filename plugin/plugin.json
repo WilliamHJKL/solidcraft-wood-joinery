@@ -1,7 +1,7 @@
 {
   "id": "wood-joinery",
   "name": "Wood joinery",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "min_host_version": "0.55.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
@@ -1009,6 +1009,13 @@
                 ]
               }
             },
+            "style": {
+              "type": "string",
+              "title": "Layout",
+              "default": "cabinetmaker",
+              "enum": ["cabinetmaker", "joiner"],
+              "description": "cabinetmaker: a module of a fifth of the tail length, slope 1:5, narrow pins. joiner: tails and pins as wide at mid-length, about one board thickness, slope 1:6."
+            },
             "count": {
               "type": "integer",
               "title": "Number of tails (empty = by width)",
@@ -1017,13 +1024,12 @@
             },
             "slope": {
               "type": "number",
-              "title": "Slope 1:N (6 = about 80°; 5 to 8)",
-              "minimum": 1,
-              "default": 6
+              "title": "Slope 1:N (empty = 5 for a cabinetmaker, 6 for a joiner; 5 to 8)",
+              "minimum": 1
             },
             "pin": {
               "type": "number",
-              "title": "Pin width (empty = 1/2 of the board)",
+              "title": "Pin width at its narrow end (empty = by the layout)",
               "unit": "mm",
               "minimum": 2
             },

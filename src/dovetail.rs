@@ -10,14 +10,47 @@ use crate::slant::{beyond, Tool};
 /// The most tails one call makes: see `boards::too_many`.
 pub const MAX: u32 = 20;
 
+/// How the tails and pins are laid out across the joint.
+///
+/// - `Cabinetmaker` (ébéniste): a module `a` of a fifth of the tail length, so a slope of 1:5;
+///   pins `a` wide at their narrow end and `3a` at their base, the edge pins `2a` and `3a`; as many
+///   tails as `(L - 3a) / (e + a)` allows, `L` the width and `e` the pin board, rounded down.
+/// - `Joiner` (menuisier): the cube rule, an even number of divisions about one board thickness
+///   wide, tails and pins as wide as each other at mid-length, half pins at the edges; 1:6.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Style {
+    #[default]
+    Cabinetmaker,
+    Joiner,
+}
+
+impl Style {
+    pub fn parse(text: &str) -> Option<Style> {
+        match text.trim().to_lowercase().as_str() {
+            "cabinetmaker" | "ébéniste" | "ebeniste" => Some(Style::Cabinetmaker),
+            "joiner" | "menuisier" => Some(Style::Joiner),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Style::Cabinetmaker => "cabinetmaker",
+            Style::Joiner => "joiner",
+        }
+    }
+}
+
 /// What the user may set. `None` means the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
-    /// Number of tails. Default: one every two and a half thicknesses or so.
+    pub style: Style,
+    /// Number of tails. Default: by the style, from the width.
     pub count: Option<u32>,
-    /// The slope as 1:N. Default: 6, about 80 degrees (French practice: about 78, 1:5).
+    /// The slope as 1:N. Default: 5 for a cabinetmaker (about 79 degrees), 6 for a joiner.
     pub slope: Option<f64>,
-    /// Width of a pin at its narrow end. Default: half the thickness of the tail board.
+    /// Width of a pin at its narrow end. Default: by the style. The edge pins are twice as wide
+    /// for a cabinetmaker, half as wide for a joiner.
     pub pin: Option<f64>,
     /// Wood left in front of the tails, for half-blind dovetails. Default: 0, through dovetails.
     pub lap: Option<f64>,
@@ -33,8 +66,11 @@ pub struct Tail {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plan {
     pub tails: Vec<Tail>,
+    pub style: Style,
     pub slope: f64,
     pub pin: f64,
+    /// Width of each edge pin at its narrow end.
+    pub edge_pin: f64,
     /// Width of a tail at its end, where it is widest, and at its base.
     pub tail_wide: f64,
     pub tail_narrow: f64,
@@ -71,23 +107,50 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         return Err(format!("a lap of {lap:.3} mm leaves no room for the tails in the {:.3} mm board", second.size(n)));
     }
 
-    let slope = o.slope.unwrap_or(6.0);
+    let slope = o.slope.unwrap_or(match o.style {
+        Style::Cabinetmaker => 5.0,
+        Style::Joiner => 6.0,
+    });
     if !(slope.is_finite() && slope >= 1.0) {
         return Err("slope must be 1 or more: 6 means a slope of 1:6".into());
     }
+    if let Some(pin) = o.pin {
+        if !(pin.is_finite() && pin >= 2.0 - FIT) {
+            return Err("pin must be at least 2 mm".into());
+        }
+    }
+    let lean = tail_length / slope;
+    // The module of the cabinetmaker: a fifth of the tail length.
+    let module = tail_length / 5.0;
     let count = match o.count {
         Some(0) => return Err("count must be at least 1".into()),
         Some(k) if k > MAX => return Err(too_many(k, MAX, "tails")),
         Some(k) => k,
-        None => ((width / (2.5 * thickness)).round().max(1.0) as u32).min(MAX),
+        None => {
+            let k = match o.style {
+                Style::Cabinetmaker => ((width - 3.0 * module) / (second.size(n) + module)).floor(),
+                // Two divisions a tail, each about the thickness of the tail board.
+                Style::Joiner => (width / (2.0 * thickness)).round(),
+            };
+            (k.max(1.0) as u32).min(MAX)
+        }
     };
-    let pin = o.pin.unwrap_or(0.5 * thickness);
-    if !(pin.is_finite() && pin >= 2.0 - FIT) {
-        return Err("pin must be at least 2 mm".into());
+    let pin = match (o.pin, o.style) {
+        (Some(pin), _) => pin,
+        (None, Style::Cabinetmaker) => module,
+        // Tails and pins as wide at mid-length: a division less the lean of one side.
+        (None, Style::Joiner) => width / (2.0 * f64::from(count)) - lean,
+    };
+    if pin < 2.0 - FIT {
+        return Err(format!(
+            "{count} tails across {width:.3} mm leave pins under 2 mm at their narrow end; give fewer tails or a steeper slope"
+        ));
     }
-    let pitch = width / f64::from(count);
-    let lean = tail_length / slope;
-    let tail_wide = pitch - pin;
+    let edge_pin = match o.style {
+        Style::Cabinetmaker => 2.0 * pin,
+        Style::Joiner => 0.5 * pin,
+    };
+    let tail_wide = (width - 2.0 * edge_pin - f64::from(count - 1) * pin) / f64::from(count);
     let tail_narrow = tail_wide - 2.0 * lean;
     if tail_narrow < 3.0 - FIT {
         return Err(format!(
@@ -100,7 +163,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     let run = (tail_length * tail_length + lean * lean).sqrt();
     let mut tails = Vec::new();
     for i in 0..count {
-        let middle = c.lo[l] + pitch * (f64::from(i) + 0.5);
+        let middle = c.lo[l] + edge_pin + 0.5 * tail_wide + f64::from(i) * (tail_wide + pin);
         let mut corner = c.lo;
         let mut size = [0.0; 3];
         corner[l] = middle - 0.5 * tail_wide;
@@ -125,8 +188,10 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     }
     Ok(Plan {
         tails,
+        style: o.style,
         slope,
         pin,
+        edge_pin,
         tail_wide,
         tail_narrow,
         tail_length,
@@ -144,10 +209,58 @@ mod tests {
         (bx([18.0, 0.0, 0.0], [300.0, 18.0, 100.0]), bx([0.0, 0.0, 0.0], [18.0, 300.0, 100.0]))
     }
 
+    /// Two tails and 9 mm pins, set by hand on the joiner's layout: half pins at the edges.
+    fn two_tails() -> Options {
+        Options { style: Style::Joiner, count: Some(2), pin: Some(9.0), ..Options::default() }
+    }
+
+    fn near(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-9
+    }
+
+    #[test]
+    fn a_cabinetmaker_lays_out_from_a_fifth_of_the_tail() {
+        let (side, front) = corner();
+        let p = plan(side, front, &Options::default()).unwrap();
+        // a = 18 / 5 = 3.6; (100 - 3a) / (18 + a) = 4.13, so 4 tails; slope 1:5, 3.6 mm each side.
+        assert_eq!((p.style, p.tails.len(), p.slope), (Style::Cabinetmaker, 4, 5.0));
+        assert!(near(p.pin, 3.6) && near(p.edge_pin, 7.2), "{} {}", p.pin, p.edge_pin);
+        // Pins a / 3a, edge pins 2a / 3a: the four tails share the rest, 18.7 mm at their end.
+        assert!(near(p.tail_wide, 18.7) && near(p.tail_narrow, 11.5), "{} {}", p.tail_wide, p.tail_narrow);
+        assert!(near(p.tail_narrow + 2.0 * 3.6 - p.tail_wide, 0.0));
+        // The first tail starts after the 7.2 mm edge pin, the next one 3.6 mm after it.
+        assert!(near(p.tails[0].blank.corner[2], 7.2) && near(p.tails[1].blank.corner[2], 7.2 + 18.7 + 3.6));
+        // The last one leaves 7.2 mm too.
+        let last = p.tails[3].blank;
+        assert!(near(100.0 - last.corner[2] - last.size[2], 7.2));
+    }
+
+    #[test]
+    fn the_course_example_gets_four_tails() {
+        // A 120 x 20 drawer front with a 5 mm lap: a = 15 / 5 = 3, (120 - 9) / 23 = 4.83, so 4.
+        let side = bx([20.0, 0.0, 0.0], [300.0, 15.0, 120.0]);
+        let front = bx([0.0, 0.0, 0.0], [20.0, 300.0, 120.0]);
+        let p = plan(side, front, &Options { lap: Some(5.0), ..Options::default() }).unwrap();
+        assert_eq!(p.tails.len(), 4);
+        assert!(near(p.pin, 3.0) && near(p.edge_pin, 6.0) && near(p.tail_length, 15.0));
+    }
+
+    #[test]
+    fn a_joiner_divides_by_the_cube_rule() {
+        let (side, front) = corner();
+        let p = plan(side, front, &Options { style: Style::Joiner, ..Options::default() }).unwrap();
+        // 100 / 18 = 5.6 divisions, so 6: three tails, slope 1:6, 3 mm each side.
+        assert_eq!((p.tails.len(), p.slope), (3, 6.0));
+        let d = 100.0 / 6.0;
+        // At mid-length, tails and pins are one division wide; half pins at the edges.
+        assert!(near(p.pin + 3.0, d) && near(p.tail_wide - 3.0, d), "{} {}", p.pin, p.tail_wide);
+        assert!(near(p.edge_pin, 0.5 * p.pin));
+    }
+
     #[test]
     fn defaults_for_a_drawer_side() {
         let (side, front) = corner();
-        let p = plan(side, front, &Options::default()).unwrap();
+        let p = plan(side, front, &two_tails()).unwrap();
         // Two tails, pins 9 mm at their narrow end, slope 1:6 over 18 mm: 3 mm each side.
         assert_eq!((p.tails.len(), p.slope, p.pin, p.tail_wide, p.tail_narrow, p.tail_length), (2, 6.0, 9.0, 41.0, 35.0, 18.0));
         assert_eq!(p.tail_volume, 0.5 * (41.0 + 35.0) * 18.0 * 18.0);
@@ -168,6 +281,7 @@ mod tests {
         let apart = bx([30.0, 0.0, 0.0], [300.0, 18.0, 100.0]);
         assert!(plan(apart, front, &Options::default()).unwrap_err().contains("does not lie on a face"));
         assert!(err(Options { count: Some(9), ..Options::default() }).contains("under 3 mm"));
+        assert!(err(Options { style: Style::Joiner, count: Some(12), ..Options::default() }).contains("pins under 2 mm"));
         assert!(err(Options { slope: Some(0.5), ..Options::default() }).contains("1 or more"));
         assert!(err(Options { pin: Some(1.0), ..Options::default() }).contains("at least 2"));
         assert!(err(Options { count: Some(0), ..Options::default() }).contains("at least 1"));
@@ -185,7 +299,7 @@ mod tests {
     #[test]
     fn a_lap_makes_half_blind_dovetails() {
         let (side, front) = corner();
-        let p = plan(side, front, &Options { lap: Some(5.0), ..Options::default() }).unwrap();
+        let p = plan(side, front, &Options { lap: Some(5.0), ..two_tails() }).unwrap();
         // The tails stop 5 mm short of the face of the front: 13 mm long, leaning 13 / 6 mm.
         assert_eq!((p.tail_length, p.tail_wide), (13.0, 41.0));
         assert!((p.tail_narrow - (41.0 - 2.0 * 13.0 / 6.0)).abs() < 1e-9, "{}", p.tail_narrow);

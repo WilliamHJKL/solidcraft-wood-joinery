@@ -1841,8 +1841,21 @@ fn scarf(params: &str) -> Result<String, PluginError> {
 fn dovetail(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_b, moved, .. } = pair(&p, ("first", "second"), finger::align)?;
-    let options =
-        dovetail::Options { count: count(&p, "count")?, slope: number(&p, "slope")?, pin: length(&p, "pin")?, lap: length(&p, "lap")? };
+    let style = match p.get("style") {
+        None | Some(Value::Null) => dovetail::Style::default(),
+        Some(v) => v
+            .as_str()
+            .map(choice)
+            .and_then(dovetail::Style::parse)
+            .ok_or_else(|| invalid("style", "expected cabinetmaker or joiner"))?,
+    };
+    let options = dovetail::Options {
+        style,
+        count: count(&p, "count")?,
+        slope: number(&p, "slope")?,
+        pin: length(&p, "pin")?,
+        lap: length(&p, "lap")?,
+    };
     let plan = dovetail::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let tools = free_names("Dovetail tool", 2)?;
     let blanks: Vec<Block> = plan.tails.iter().map(|tail| tail.blank).collect();
@@ -1861,8 +1874,10 @@ fn dovetail(params: &str) -> Result<String, PluginError> {
         "first": first,
         "second": second,
         "tails": plan.tails.len(),
+        "style": plan.style.name(),
         "slope": plan.slope,
         "pin_mm": plan.pin,
+        "edge_pin_mm": plan.edge_pin,
         "tail_wide_mm": plan.tail_wide,
         "tail_narrow_mm": plan.tail_narrow,
         "tail_length_mm": plan.tail_length,

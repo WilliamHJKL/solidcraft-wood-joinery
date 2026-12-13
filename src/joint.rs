@@ -694,12 +694,16 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
         }
     }
 
-    // Common practice, checked but not enforced: a mortise cheek of 8 mm at least, and a mortise
+    // Common practice, checked but not enforced: a mortise cheek as thick as the tenon, or a quarter
+    // of the stile when that is less (a tenon at a third leaves cheeks of a third), and a mortise
     // that runs along the grain of the stile (its length), whatever the rail.
     let mut warnings = Vec::new();
     let cheek = (e_lo - clr - stile.min[e]).min(stile.max[e] - e_hi - clr);
-    if cheek < 8.0 - FIT {
-        warnings.push(format!("the mortise leaves a {cheek:.1} mm cheek in the stile, under the usual 8 mm; offset the tenon or use a thinner one"));
+    let least = t.min(0.25 * stile.size(e));
+    if cheek < least - FIT {
+        warnings.push(format!(
+            "the mortise leaves a {cheek:.1} mm cheek in the stile, under {least:.1} mm (the tenon, or a quarter of the stile); centre the tenon or use a thinner one"
+        ));
     }
     if o.variant != Variant::Bridle && width > WIDEST * 2.0 * half + FIT {
         warnings.push(format!(
@@ -806,18 +810,26 @@ mod tests {
 
     #[test]
     fn thin_cheeks_and_mortises_across_the_grain_are_warned_of() {
-        // The rail is flush with a face of the 35 mm stile: the cheek on that side is (18 - 6) / 2 = 6 mm.
+        // The rail is flush with a face of the 35 mm stile. A 6 mm tenon leaves a 6 mm cheek on that
+        // side, as thick as the tenon: right. A 10 mm one leaves 4 mm, under the tenon and 8.75 mm.
         let (rail, stile) = cabinet(400.0);
-        let p = plan(rail, stile, &Options::default()).unwrap();
+        assert!(plan(rail, stile, &Options::default()).unwrap().warnings.is_empty());
+        let p = plan(rail, stile, &Options { thickness: Some(10.0), ..Options::default() }).unwrap();
         assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
-        assert!(p.warnings[0].contains("6.0 mm cheek"));
+        assert!(p.warnings[0].contains("4.0 mm cheek"));
         // A rail lying flat: its tenon lies across the stile, so the mortise crosses the grain.
         let flat = bx([35.0, 0.0, 400.0], [360.0, 35.0, 18.0]);
         let p = plan(flat, stile, &Options::default()).unwrap();
         assert!(p.warnings.iter().any(|w| w.contains("across the grain")), "{:?}", p.warnings);
-        // Centred in a 45 mm stile, an 18 mm rail leaves 19.5 mm cheeks, on edge: no warning.
+        // In a 45 mm stile, 5 mm in from its face, the 6 mm tenon keeps 11 mm cheeks, on edge: no warning.
         let wide = bx([0.0, -5.0, 0.0], [35.0, 45.0, 830.0]);
-        assert!(plan(rail, wide, &Options::default()).unwrap().warnings.is_empty());
+        let w = plan(rail, wide, &Options::default()).unwrap().warnings;
+        assert!(w.is_empty(), "{w:?}");
+        // A tenon at a third of a 20 mm leg leaves cheeks of a third: right by the rule, no warning.
+        let leg = bx([0.0, 0.0, 0.0], [35.0, 20.0, 830.0]);
+        let rail20 = bx([35.0, 0.0, 400.0], [360.0, 20.0, 45.0]);
+        let p = plan(rail20, leg, &Options { thickness: Some(8.0), ..Options::default() }).unwrap();
+        assert!(p.warnings.is_empty(), "{:?}", p.warnings);
     }
 
     #[test]
