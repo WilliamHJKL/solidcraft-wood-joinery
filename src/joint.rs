@@ -158,7 +158,42 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// Volume of one wedge, in mm3.
     pub wedge_volume: f64,
+    /// How far the face of the stile slopes away from square to the rail, in degrees.
+    pub slope: f64,
+    /// When the end of the rail does not follow the face of the stile: what to add to the rail
+    /// before the tenon, and the rail's box once that is done.
+    pub fit: Option<Fit>,
 }
+
+/// The shoulder made to follow a sloping stile: `block` is joined to the rail, then the stile is
+/// cut from the rail. The gap under a square end is filled, and an end that runs into the stile
+/// is trimmed back to its face.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fit {
+    pub block: Block,
+    pub rail: Aabb,
+}
+
+/// A flat face of a board: a point on it and the normal pointing out of the board.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flat {
+    pub point: [f64; 3],
+    pub normal: [f64; 3],
+}
+
+/// The flat faces of the rail and of the stile. Empty, the joint goes by the boxes alone: the
+/// tenon starts on the face of the stile's box.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Faces {
+    pub rail: Vec<Flat>,
+    pub stile: Vec<Flat>,
+}
+
+/// A face this close to square to the rail is read as the face the joint is on: the normal is
+/// within 45 degrees of the rail's length.
+const FACING: f64 = std::f64::consts::FRAC_1_SQRT_2;
+/// Gaps between the end of the rail and the face of the stile up to this, in mm, are left alone.
+const SNUG: f64 = 0.05;
 
 const TOUCH: f64 = 1e-2;
 const FIT: f64 = 1e-6;
@@ -196,8 +231,35 @@ fn not_negative(name: &str, v: f64) -> Result<f64, String> {
     }
 }
 
-/// Plan a mortise and tenon between the end of `rail` and a face of `stile`.
+/// Plan a mortise and tenon between the end of `rail` and a face of `stile`, from their boxes.
 pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
+    plan_on(rail, stile, &Faces::default(), o)
+}
+
+/// Where the plane of `f` crosses the line along axis `a` through `pw` on `w` and `pe` on `e`.
+fn level(f: &Flat, a: usize, w: usize, e: usize, pw: f64, pe: f64) -> f64 {
+    f.point[a] - (f.normal[w] * (pw - f.point[w]) + f.normal[e] * (pe - f.point[e])) / f.normal[a]
+}
+
+/// Of the faces whose normal points along `sign` on axis `a` and whose plane crosses the line
+/// through `at` inside `within` on that axis, the one that `key` ranks lowest.
+fn crossing(faces: &[Flat], a: usize, w: usize, e: usize, at: (f64, f64), sign: f64, within: &Aabb, key: impl Fn(f64) -> f64) -> Option<Flat> {
+    faces
+        .iter()
+        .filter(|f| f.normal[a] * sign >= FACING)
+        .filter_map(|f| {
+            let s = level(f, a, w, e, at.0, at.1);
+            (s >= within.min[a] - TOUCH && s <= within.max[a] + TOUCH).then(|| (key(s), *f))
+        })
+        .min_by(|x, y| x.0.total_cmp(&y.0))
+        .map(|(_, f)| f)
+}
+
+/// Plan a mortise and tenon between the end of `rail` and a face of `stile`. With `faces`, the
+/// face of the stile may slope across the rail (a splayed leg): the tenon still runs along the
+/// rail, its length is measured from that face in the middle of the rail end, and the shoulder
+/// is made to follow it.
+pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Plan, String> {
     for b in [&rail, &stile] {
         for a in 0..3 {
             if !(b.min[a].is_finite() && b.max[a].is_finite() && b.size(a) > FIT) {
@@ -271,7 +333,79 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
     // overhangs its end, gets a tenon over the part that lies on the stile.
     let (c_lo, c_hi) = (rail.min[w].max(stile.min[w]), rail.max[w].min(stile.max[w]));
     let (w_rail, e_rail) = (c_hi - c_lo, rail.size(e));
-    let stile_depth = stile.size(a);
+
+    // The faces the joint is on, found in the middle of the rail end: the face of the stile the
+    // rail meets, the face behind it, and the end of the rail. Each one missing is the face of the
+    // box, as without `faces`.
+    let middle = (0.5 * (c_lo + c_hi), 0.5 * (rail.min[e] + rail.max[e]));
+    let box_face = contact;
+    let near = crossing(&faces.stile, a, w, e, middle, -dir, &stile, |s| dir * s);
+    let contact = near.map_or(box_face, |f| level(&f, a, w, e, middle.0, middle.1));
+    let far = crossing(&faces.stile, a, w, e, middle, dir, &stile, |s| if dir * (s - contact) > FIT { dir * s } else { f64::INFINITY });
+    let end = crossing(&faces.rail, a, w, e, middle, dir, &rail, |s| -dir * s);
+    // Each face, on the line through `pw`, `pe`, as a distance from `contact` into the stile.
+    let into = |f: Option<Flat>, fallback: f64| move |pw: f64, pe: f64| dir * (f.map_or(fallback, |f| level(&f, a, w, e, pw, pe)) - contact);
+    let near_at = into(near, box_face);
+    let far_at = into(far, if dir > 0.0 { stile.max[a] } else { stile.min[a] });
+    let end_at = into(end, box_face);
+    // The lowest and highest of `at` over the corners of a rectangle across the rail end.
+    let corners = |at: &dyn Fn(f64, f64) -> f64, (w_lo, w_hi): (f64, f64), (e_lo, e_hi): (f64, f64)| {
+        let v = [at(w_lo, e_lo), at(w_lo, e_hi), at(w_hi, e_lo), at(w_hi, e_hi)];
+        (v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+    };
+    let slope = near.map_or(0.0, |f| f.normal[a].abs().min(1.0).acos().to_degrees());
+    let sloped = slope > 0.01;
+    // Across the rail end where it lies on the stile.
+    let (s_lo, s_hi) = (rail.min[e].max(stile.min[e]), rail.max[e].min(stile.max[e]));
+    let section = ((c_lo, c_hi), (s_lo, s_hi));
+    let stile_depth = corners(&far_at, section.0, section.1).0;
+    if stile_depth <= FIT {
+        return Err("the stile has no depth behind the face the rail meets".into());
+    }
+    if sloped && !o.variant.blind() {
+        return Err(format!(
+            "the face of the stile slopes by {slope:.1} degrees: a through tenon or a bridle needs a face square to the rail; \
+             use the classic or haunched variant"
+        ));
+    }
+
+    // The shoulder: when the end of the rail leaves a gap to the face of the stile, or runs into
+    // it, a block from inside the rail to past the face is joined to the rail, and the stile is
+    // then cut from it.
+    let gaps = corners(&|pw, pe| near_at(pw, pe) - end_at(pw, pe), section.0, section.1);
+    let fit = if gaps.0 < -SNUG || gaps.1 > SNUG {
+        let from = corners(&end_at, section.0, section.1).0.min(corners(&near_at, section.0, section.1).0) - 0.1;
+        let deepest = corners(&near_at, section.0, section.1).1;
+        let to = deepest + OVERCUT;
+        let (a0, a1) = (contact + dir * from, contact + dir * to);
+        let mut corner = [0.0; 3];
+        let mut size = [0.0; 3];
+        corner[a] = a0.min(a1);
+        size[a] = (a1 - a0).abs();
+        corner[w] = c_lo;
+        size[w] = c_hi - c_lo;
+        corner[e] = s_lo;
+        size[e] = s_hi - s_lo;
+        // Once fitted, the end of the rail is the face of the stile, but where the rail runs past
+        // the stile across its end, which keeps its own end.
+        let overhang = rail.min[w] < c_lo - FIT || rail.max[w] > c_hi + FIT || rail.min[e] < s_lo - FIT || rail.max[e] > s_hi + FIT;
+        let own_end = if dir > 0.0 { rail.max[a] } else { rail.min[a] };
+        let mut reach = contact + dir * deepest;
+        if overhang {
+            reach = if dir > 0.0 { reach.max(own_end) } else { reach.min(own_end) };
+        }
+        let mut fitted = rail;
+        if dir > 0.0 {
+            fitted.max[a] = reach;
+        } else {
+            fitted.min[a] = reach;
+        }
+        Some(Fit { block: Block { corner, size }, rail: fitted })
+    } else {
+        None
+    };
+    // Where the tenon starts: a hair inside the rail end, the fitted one when there is one.
+    let root_at = |pw: f64, pe: f64| if fit.is_some() { near_at(pw, pe) } else { end_at(pw, pe) };
 
     // A double tenon: two tenons a fifth of the rail thick, with as much wood between them.
     let t = positive("thickness", o.thickness.unwrap_or(e_rail / if o.double { 5.0 } else { 3.0 }))?;
@@ -350,6 +484,12 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
         Ok(())
     };
 
+    // The tenon starts a hair inside the rail, so the two join into one body.
+    let back = -0.1_f64.min(e_rail * 0.05);
+    // A tenon block starts a hair inside the rail, and a mortise block a little before the face
+    // of the stile, all across the block: with a sloping face, from its nearest corner.
+    let t_from = |w_lo: f64, w_hi: f64, e_lo: f64, e_hi: f64| corners(&root_at, (w_lo, w_hi), (e_lo, e_hi)).0 + back;
+    let m_from = |w_lo: f64, w_hi: f64, e_lo: f64, e_hi: f64| corners(&near_at, (w_lo, w_hi), (e_lo, e_hi)).0 - OVERCUT;
     let block = |from: f64, to: f64, w_lo: f64, w_hi: f64, e_lo: f64, e_hi: f64| {
         let (a0, a1) = (contact + dir * from, contact + dir * to);
         let mut corner = [0.0; 3];
@@ -362,8 +502,6 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
         size[e] = e_hi - e_lo;
         Block { corner, size }
     };
-    // The tenon starts a hair inside the rail, so the two join into one body.
-    let back = -0.1_f64.min(e_rail * 0.05);
     let mortise_depth = if o.variant.blind() { length + relief } else { length.max(stile_depth) + OVERCUT };
 
     // Tenons over `lo..hi` across the rail and their mortises: one, or twins with a stub `depth`
@@ -371,13 +509,13 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
     let twin = |lo: f64, hi: f64, depth: f64, e_lo: f64, e_hi: f64, tenon: &mut Vec<Block>, mortise: &mut Vec<Block>| {
         let parts = tenons_across(lo, hi, 2.0 * half);
         for &(p_lo, p_hi) in &parts {
-            tenon.push(block(back, length, p_lo, p_hi, e_lo, e_hi));
-            mortise.push(block(-OVERCUT, mortise_depth, p_lo - clr, p_hi + clr, e_lo - clr, e_hi + clr));
+            tenon.push(block(t_from(p_lo, p_hi, e_lo, e_hi), length, p_lo, p_hi, e_lo, e_hi));
+            mortise.push(block(m_from(p_lo - clr, p_hi + clr, e_lo - clr, e_hi + clr), mortise_depth, p_lo - clr, p_hi + clr, e_lo - clr, e_hi + clr));
         }
         if let [(_, g_lo), (g_hi, _)] = parts[..] {
             let lap = 0.1_f64.min((g_hi - g_lo) * 0.1);
-            tenon.push(block(back, depth, g_lo - lap, g_hi + lap, e_lo, e_hi));
-            mortise.push(block(-OVERCUT, depth + clr, g_lo - clr, g_hi + clr, e_lo - clr, e_hi + clr));
+            tenon.push(block(t_from(g_lo - lap, g_hi + lap, e_lo, e_hi), depth, g_lo - lap, g_hi + lap, e_lo, e_hi));
+            mortise.push(block(m_from(g_lo - clr, g_hi + clr, e_lo - clr, e_hi + clr), depth + clr, g_lo - clr, g_hi + clr, e_lo - clr, e_hi + clr));
         }
         parts
     };
@@ -407,8 +545,8 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
         let (hj_lo, hj_hi) = if at_low { (h_lo, h_hi + lap) } else { (h_lo - lap, h_hi) };
         let (mut tenon, mut mortise) = (Vec::new(), Vec::new());
         let parts = twin(main_lo, main_hi, hd, e_lo, e_hi, &mut tenon, &mut mortise);
-        tenon.push(block(back, hd, hj_lo, hj_hi, e_lo, e_hi));
-        mortise.push(block(-OVERCUT, hd + clr, h_lo - clr, h_hi + clr, e_lo - clr, e_hi + clr));
+        tenon.push(block(t_from(hj_lo, hj_hi, e_lo, e_hi), hd, hj_lo, hj_hi, e_lo, e_hi));
+        mortise.push(block(m_from(h_lo - clr, h_hi + clr, e_lo - clr, e_hi + clr), hd + clr, h_lo - clr, h_hi + clr, e_lo - clr, e_hi + clr));
         (tenon, mortise, Some((hw, hd)), parts)
     } else {
         if 2.0 * shoulder >= w_rail - FIT {
@@ -435,8 +573,8 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
             let m_lo = lo - clr - if open_lo { OVERCUT } else { 0.0 };
             let m_hi = hi + clr + if open_hi { OVERCUT } else { 0.0 };
             (
-                vec![block(back, length, lo, hi, e_lo, e_hi)],
-                vec![block(-OVERCUT, mortise_depth, m_lo, m_hi, e_lo - clr, e_hi + clr)],
+                vec![block(t_from(lo, hi, e_lo, e_hi), length, lo, hi, e_lo, e_hi)],
+                vec![block(m_from(m_lo, m_hi, e_lo - clr, e_hi + clr), mortise_depth, m_lo, m_hi, e_lo - clr, e_hi + clr)],
                 None,
                 vec![(lo, hi)],
             )
@@ -589,6 +727,8 @@ pub fn plan(rail: Aabb, stile: Aabb, o: &Options) -> Result<Plan, String> {
         wedges,
         wedge_volume,
         warnings,
+        slope,
+        fit,
     })
 }
 
@@ -844,5 +984,108 @@ mod tests {
             &Options { thickness: Some(34.9), clearance: Some(0.1), ..Options::default() },
         );
         assert!(fat.unwrap_err().contains("no cheek"));
+    }
+
+    /// The bedside leg of the course: a 20 x 75 x 400 box whose inner edge slopes from Y = -98 at
+    /// the top to -143 at the floor, its outer edge from -150 to -173. The rail runs along Y.
+    fn splayed_leg() -> (Aabb, Vec<Flat>) {
+        let slope = |y_top: f64, y_floor: f64, out: f64| {
+            // Along the edge: (0, y_top - y_floor, 400); square to it in YZ, pointing `out` on Y.
+            let (dy, dz) = (y_top - y_floor, 400.0);
+            let n = (dy * dy + dz * dz).sqrt();
+            Flat { point: [10.0, y_floor, 0.0], normal: [0.0, out * dz / n, -out * dy / n] }
+        };
+        let faces = vec![
+            slope(-98.0, -143.0, 1.0),
+            slope(-150.0, -173.0, -1.0),
+            Flat { point: [0.0, -120.0, 200.0], normal: [-1.0, 0.0, 0.0] },
+            Flat { point: [20.0, -120.0, 200.0], normal: [1.0, 0.0, 0.0] },
+            Flat { point: [10.0, -120.0, 400.0], normal: [0.0, 0.0, 1.0] },
+            Flat { point: [10.0, -160.0, 0.0], normal: [0.0, 0.0, -1.0] },
+        ];
+        (bx([0.0, -173.0, 0.0], [20.0, 75.0, 400.0]), faces)
+    }
+
+    /// Y of the inner edge of the splayed leg at height `z`.
+    fn inner(z: f64) -> f64 {
+        -143.0 + 45.0 * z / 400.0
+    }
+
+    fn square_end(y: f64) -> Flat {
+        Flat { point: [10.0, y, 350.0], normal: [0.0, -1.0, 0.0] }
+    }
+
+    fn sloped_options() -> Options {
+        Options { thickness: Some(10.0), length: Some(34.0), shoulder: Some(20.0), ..Options::default() }
+    }
+
+    #[test]
+    fn square_rail_end_on_a_splayed_leg_is_fitted() {
+        let (stile, stile_faces) = splayed_leg();
+        let rail = bx([0.0, -98.0, 300.0], [20.0, 196.0, 100.0]);
+        let faces = Faces { rail: vec![square_end(-98.0)], stile: stile_faces };
+        let p = plan_on(rail, stile, &faces, &sloped_options()).unwrap();
+        assert!((p.slope - (45.0_f64 / 400.0).atan().to_degrees()).abs() < 1e-9);
+        // The length is measured from the edge in the middle of the rail end, at Z = 350.
+        let t = p.tenon[0];
+        assert!((t.corner[1] - (inner(350.0) - 34.0)).abs() < 1e-9, "{t:?}");
+        // The tenon starts a hair inside the rail at its upper corner, where the edge is nearest.
+        assert!((t.corner[1] + t.size[1] - (inner(380.0) + 0.1)).abs() < 1e-9, "{t:?}");
+        // The mortise opens before the edge all across, and is 34 + 2 deep from the middle.
+        let m = p.mortise[0];
+        assert!((m.corner[1] + m.size[1] - (inner(380.0) + 0.5)).abs() < 1e-9, "{m:?}");
+        assert!((m.corner[1] - (inner(350.0) - 36.0)).abs() < 1e-9, "{m:?}");
+        // The square end leaves a gap under the rail: the shoulder is fitted down to the edge.
+        let fit = p.fit.expect("a fitted shoulder");
+        assert!((fit.rail.min[1] - inner(300.0)).abs() < 1e-9 && fit.rail.max == rail.max, "{fit:?}");
+        assert!(fit.block.corner[1] < inner(300.0) && fit.block.corner[1] + fit.block.size[1] > -98.0, "{fit:?}");
+        assert_eq!((fit.block.corner[2], fit.block.size[2]), (300.0, 100.0));
+    }
+
+    #[test]
+    fn rail_end_cut_to_the_slope_needs_no_fit() {
+        let (stile, stile_faces) = splayed_leg();
+        let rail = bx([0.0, inner(300.0), 300.0], [20.0, -2.0 * inner(300.0), 100.0]);
+        // The end of the rail lies on the edge of the leg: the same plane, facing the other way.
+        let mut end = stile_faces[0];
+        end.normal = end.normal.map(|v| -v);
+        let faces = Faces { rail: vec![end], stile: stile_faces };
+        let p = plan_on(rail, stile, &faces, &sloped_options()).unwrap();
+        assert!(p.fit.is_none());
+        assert!((p.tenon[0].corner[1] - (inner(350.0) - 34.0)).abs() < 1e-9);
+        // The boxes alone measure from Y = -98, the top of the edge: the tenon reached 6.4 mm less.
+        let by_box = plan(rail, stile, &sloped_options()).unwrap();
+        assert!((by_box.tenon[0].corner[1] - (-98.0 - 34.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn low_rail_on_a_splayed_leg() {
+        let (stile, stile_faces) = splayed_leg();
+        // A rail half way down, its square end on the edge at its upper corner.
+        let rail = bx([0.0, inner(250.0), 150.0], [20.0, -2.0 * inner(250.0), 100.0]);
+        let faces = Faces { rail: vec![square_end(inner(250.0))], stile: stile_faces };
+        let p = plan_on(rail, stile, &faces, &sloped_options()).unwrap();
+        assert!((p.tenon[0].corner[1] - (inner(200.0) - 34.0)).abs() < 1e-9);
+        let fit = p.fit.expect("a fitted shoulder");
+        assert!((fit.rail.min[1] - inner(150.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn through_tenon_refused_on_a_sloping_face() {
+        let (stile, stile_faces) = splayed_leg();
+        let rail = bx([0.0, -98.0, 300.0], [20.0, 196.0, 100.0]);
+        let faces = Faces { rail: vec![square_end(-98.0)], stile: stile_faces };
+        let o = Options { variant: Variant::Through, thickness: Some(10.0), ..Options::default() };
+        assert!(plan_on(rail, stile, &faces, &o).unwrap_err().contains("slopes by 6.4 degrees"));
+    }
+
+    #[test]
+    fn square_faces_change_nothing() {
+        let (rail, stile) = cabinet(400.0);
+        let faces = Faces {
+            rail: vec![Flat { point: [35.0, 9.0, 420.0], normal: [-1.0, 0.0, 0.0] }],
+            stile: vec![Flat { point: [35.0, 17.0, 400.0], normal: [1.0, 0.0, 0.0] }],
+        };
+        assert_eq!(plan_on(rail, stile, &faces, &Options::default()).unwrap(), plan(rail, stile, &Options::default()).unwrap());
     }
 }

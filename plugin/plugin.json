@@ -1471,6 +1471,7 @@
       "document.inspect",
       "inspect.interference",
       "inspect.measure",
+      "model.faces",
       "parameters.list",
       "selection.get",
       "solid.box",

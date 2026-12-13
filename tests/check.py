@@ -430,6 +430,28 @@ def main():
         # two ("in two pieces"). Both refusals now name the component as a cause.
         c.refuse_entry("component", "a board in a turned component", turned, "box-joint", sb, "component that was turned or moved")
 
+        # A splayed leg: its inner edge slopes from Y = -98 at the top to -143 at the floor (6.4
+        # degrees). The rail ends square at Y = -98, so it touches the edge only at its top corner.
+        # The tenon runs along the rail, 34 mm from the edge in the middle of the rail end; the
+        # shoulder is fitted down to the edge (a 11.25 x 100 triangle, 20 thick).
+        splayed = [box("Leg", [0, -173, 0], (20, 75, 400), first=True),
+                   {"command": "sketch.create", "params": {"plane": "YZ", "offset": 0, "name": "Slope"}},
+                   {"command": "sketch.line", "params": {"points": [[-98, 400], [-143, 0], [-98, 0], [-98, 400]]}},
+                   {"command": "sketch.finish", "params": {}},
+                   {"command": "solid.extrude", "params": {"sketch": "Slope", "distance": 20, "operation": "cut", "targets": ["Leg"], "name": "Slope"}},
+                   box("Rail", [0, -98, 300], (20, 196, 100))]
+        lr = {"rail": "Rail", "stile": "Leg", "thickness": 10, "length": 34, "shoulder": 20}
+        got = c.cli("splayed", [*splayed, c.joint(lr), MEASURE, {"command": "inspect.interference", "params": {}}])
+        made, vol = got[-3]["result"], {b["name"]: b["volume_mm3"] for b in got[-2]["bodies"]}
+        leg, rail = 20 * (75 * 400 - 0.5 * 45 * 400) - 10 * 60 * 36, 20 * 196 * 100 + 20 * 0.5 * 11.25 * 100 + 10 * 60 * 34
+        c.report(abs(vol["Leg"] - leg) < 0.5 and abs(vol["Rail"] - rail) < 0.5 and not got[-1].get("interferences"),
+                 f"tenon on a splayed leg: leg {vol['Leg']:.1f} (expected {leg:.1f}), rail {vol['Rail']:.1f} (expected {rail:.1f}), "
+                 f"{len(got[-1].get('interferences', []))} overlaps")
+        c.report(made.get("shoulder_fitted") is True and abs(made.get("stile_slope_deg", 0) - 6.42) < 0.01,
+                 f"the slope is read and the shoulder fitted: {made.get('stile_slope_deg')} degrees, fitted {made.get('shoulder_fitted')}")
+        c.refuse_entry("splayed_through", "a through tenon on a sloping face", splayed, "mortise-tenon",
+                       {"rail": "Rail", "stile": "Leg", "thickness": 10, "variant": "through"}, "slopes by 6.4 degrees")
+
         # A loose tenon in the rail end: 6 x 33 x 30, 15 mm in each board, mortises 1 mm deeper.
         slot, key = 6 * 33 * 16, 6 * 33 * 30
         c.change("loose", "one loose tenon", mid, "loose-tenon", rs, {"Rail": -slot, "Stile": -slot, "Loose tenon 1": key})
@@ -687,6 +709,17 @@ def main():
                  f"a second update with nothing changed makes no joint again: {a['updated']} then {b}")
         c.report(d["updated"] == 1 and bodies_of(got[-3]) == fresh, f"after a change, the next update makes the joint again: {d['updated']}")
         c.report(e["updated"] == 1 and not e.get("unchanged") and bodies_of(got[-1]) == fresh, f"force makes the joint again with nothing changed: {e['updated']}")
+        # On the splayed leg, a rail made lower after its joint: the update fits the shoulder and
+        # the tenon again, as a joint made on the lower rail does.
+        def splayed_h(h):
+            return [{"command": "parameters.add", "params": {"name": "H", "expression": str(h)}},
+                    *[s for s in splayed if s["params"].get("body_name") != "Rail"],
+                    {"command": "solid.box", "params": {"corner": [0, -98, 300], "length": 20, "width": 196, "height": "H", "body_name": "Rail", "operation": "new"}}]
+        lr60 = {**lr, "shoulder": 10}
+        fresh_splayed = bodies_of(c.cli("upd_splayed_fresh", [*splayed_h(60), c.joint(lr60), MEASURE])[-1])
+        got = c.cli("upd_splayed", [*splayed_h(100), c.joint(lr60), set_h(60), update, MEASURE])
+        c.report(got[-2]["result"]["updated"] == 1 and bodies_of(got[-1]) == fresh_splayed,
+                 f"Update joints on the splayed leg matches a joint made on the lower rail: {bodies_of(got[-1])} (made at 60 mm: {fresh_splayed})")
         got = c.cli("upd_undo", [*parametric(45), c.joint(both), set_h(60), MEASURE, update, {"command": "edit.undo", "params": {}}, MEASURE])
         c.report(bodies_of(got[-1]) == bodies_of(got[-4]), "one undo takes Update joints back whole")
 

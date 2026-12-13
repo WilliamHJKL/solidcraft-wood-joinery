@@ -9,7 +9,7 @@ use crate::dowel::{self, Bore};
 use crate::finger;
 use crate::groove;
 use crate::housing;
-use crate::joint::{plan, Aabb, Block, Options, Position, Variant};
+use crate::joint::{plan_on, Aabb, Block, Faces, Flat, Options, Position, Variant};
 use crate::lap;
 use crate::loose;
 use crate::miter;
@@ -1133,6 +1133,29 @@ fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 
     Ok(Pair { first, second, a, b, volume_a, volume_b, moved })
 }
 
+/// The flat faces of a body, as `model.faces` gives them. None when the app cannot list them:
+/// the joint then goes by the boxes alone.
+fn flats(body: &str) -> Vec<Flat> {
+    let Ok(listed) = run("model.faces", json!({ "body": body })) else {
+        return Vec::new();
+    };
+    let three = |v: Option<&Value>| -> Option<[f64; 3]> {
+        let v = v?.as_array()?;
+        Some([v.first()?.as_f64()?, v.get(1)?.as_f64()?, v.get(2)?.as_f64()?])
+    };
+    listed
+        .get("faces")
+        .and_then(Value::as_array)
+        .map(|faces| {
+            faces
+                .iter()
+                .filter(|f| f.get("surface_type").and_then(Value::as_str) == Some("plane"))
+                .filter_map(|f| Some(Flat { point: three(f.get("point"))?, normal: three(f.get("plane_normal"))? }))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn run(command: &str, args: Value) -> Result<Value, PluginError> {
     CALLS.with(|c| c.set(c.get() + 1));
     let out = commands::run(command, &args.to_string())?;
@@ -1304,7 +1327,8 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
         wedge_thickness: length(&p, "wedge_thickness")?,
     };
 
-    let plan = plan(rail_box, stile_box, &options).map_err(|reason| invalid("rail", reason))?;
+    let faces = Faces { rail: flats(&rail), stile: flats(&stile) };
+    let plan = plan_on(rail_box, stile_box, &faces, &options).map_err(|reason| invalid("rail", reason))?;
 
     let mut sizes = json!({
         "variant": variant.name(),
@@ -1324,6 +1348,18 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
         sizes["haunch_width_mm"] = json!(width);
         sizes["haunch_depth_mm"] = json!(depth);
     }
+    if plan.slope > 0.01 {
+        sizes["stile_slope_deg"] = json!((plan.slope * 100.0).round() / 100.0);
+    }
+    sizes["shoulder_fitted"] = json!(plan.fit.is_some());
+    // A shoulder made to follow the stile: the gap filled, then the stile cut from the rail.
+    if let Some(fit) = &plan.fit {
+        add(&fit.block, "join", &rail, "Shoulder fit")?;
+        run(
+            "solid.combine",
+            json!({ "target": rail, "tools": [stile], "operation": "cut", "keep_tools": true, "name": "Shoulder fit trim" }),
+        )?;
+    }
     // A haunch, or the stub between twin tenons, is named a haunch.
     let haunch = |i: usize| plan.short[i];
     for (i, block) in plan.tenon.iter().enumerate() {
@@ -1332,7 +1368,8 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
     for (i, block) in plan.mortise.iter().enumerate() {
         add(block, "cut", &stile, if haunch(i) { "Haunch mortise" } else { "Mortise" })?;
     }
-    landed(&[(&rail, Want::Bounds(grown(&rail_box, &plan.tenon))), (&stile, Want::Cut(stile_volume))])?;
+    let rail_before = plan.fit.map_or(rail_box, |fit| fit.rail);
+    landed(&[(&rail, Want::Bounds(grown(&rail_before, &plan.tenon))), (&stile, Want::Cut(stile_volume))])?;
     // Each peg: a hole through the stile and the tenon, then the peg itself.
     for (peg, name) in plan.pegs.iter().zip(free_names("Peg", plan.pegs.len())?) {
         let mut out = peg.base;
