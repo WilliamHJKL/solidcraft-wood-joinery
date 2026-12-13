@@ -121,7 +121,7 @@ JOINTS = {
         "params": {"T": "18", "H": "100"},
         "spacing": 450,
         "boards": {"first": ("Side", ["T", 0, 0], [300, "T", "H"]), "second": ("Front", [0, 0, 0], ["T", 300, "H"])},
-        "variants": [("Through", {}), ("Half blind", {"lap": 5}), ("Four tails", {"count": 4})],
+        "variants": [("Through", {}), ("Half blind", {"lap": 5}), ("Joiner", {"style": "joiner"})],
     },
     "dowels": {
         "try": ("Rail_W", "90"),

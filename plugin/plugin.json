@@ -1096,7 +1096,7 @@
             },
             "diameter": {
               "type": "number",
-              "title": "Diameter (empty = 6 to 12, by thickness)",
+              "title": "Diameter (empty = 5 to 12, by thickness)",
               "unit": "mm",
               "exclusiveMinimum": 0
             },

@@ -24,7 +24,7 @@
   "Depth (empty = 1/3 of the side)": "Profondeur (vide = 1/3 du côté)",
   "Depth (empty = 8)": "Profondeur (vide = 8)",
   "Depth in the first board (empty = 1/2)": "Profondeur dans la première pièce (vide = 1/2)",
-  "Diameter (empty = 6 to 12, by thickness)": "Diamètre (vide = 6 à 12, selon l'épaisseur)",
+  "Diameter (empty = 5 to 12, by thickness)": "Diamètre (vide = 5 à 12, selon l'épaisseur)",
   "Direction (empty = the long side)": "Direction (vide = le grand côté)",
   "Double tenon": "Tenon double",
   "Dovetail": "Q. d'aronde",

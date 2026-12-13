@@ -11,7 +11,7 @@ You need the SolidCraft desktop application, **version 0.55.0 or later**. Checke
 
 Install one package only. Both have the same plugin id. Your designs keep their joints.
 
-The demo designs (`examples-joints.zip`) and the guides (`joint-sheets-wood-joinery.pdf`, `fiches-assemblages-bois.pdf`) of 0.19.0 are attached again. The guides still show the ribbon of 0.18, with a separate Tenon button, and the dovetails of 0.19.
+The demo designs (`examples-joints.zip`) are made again: `dovetail.sc` shows a cabinetmaker's layout, a half-blind one, and a joiner's layout in place of the four tails. The guides (`joint-sheets-wood-joinery.pdf`, `fiches-assemblages-bois.pdf`) are made again on SolidCraft 0.63.0: the ribbon in three lists, the Layout field of the dovetails, and new screenshots.
 
 ## New
 
