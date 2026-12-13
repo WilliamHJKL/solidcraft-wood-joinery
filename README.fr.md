@@ -14,7 +14,7 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.60.2). Avec SolidCraft 0.50
+Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.62.0). Avec SolidCraft 0.50
 à 0.54, installez la
 [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) : elle a
 les mêmes assemblages, et ses notes disent ce qui manque à son panneau Assemblages avant la 0.53.
@@ -196,6 +196,21 @@ bout du tenon, si bien que les volumes restent justes. La mortaise n'est pas év
 Le plugin refuse un assemblage impossible et dit pourquoi : un tenon borgne qui traverserait le
 montant, un tenon aussi épais que la traverse, une traverse qui ne touche pas le montant, un
 enfourchement loin du bout du montant.
+
+### Un montant incliné (un pied qui penche)
+
+La face du montant peut être inclinée par rapport à la traverse, comme le chant intérieur d'un
+pied qui penche : chantournez d'abord le pied, puis faites l'assemblage. Le plugin lit les faces
+des deux pièces. Le tenon reste dans l'axe de la traverse ; sa longueur et la profondeur de la
+mortaise se mesurent depuis le chant du pied, au milieu du bout de la traverse. Si le bout de la
+traverse ne suit pas le chant, le plugin ajuste l'épaulement : il comble le vide sous un bout
+coupé d'équerre, ou retaille un bout qui entre dans le pied, pour que l'épaulement porte sur
+tout le chant. La réponse donne `stile_slope_deg` et `shoulder_fitted`. **Mettre à jour les
+assemblages** ajuste de nouveau l'épaulement après un changement.
+
+Un tenon traversant ou un enfourchement demande toujours une face d'équerre à la traverse, et
+il est refusé sur une face inclinée. La face peut pencher jusqu'à 45 degrés ; la traverse
+elle-même doit rester alignée sur un axe.
 
 ## Rainure
 
@@ -608,7 +623,9 @@ remet.
 
 - Les pièces doivent être alignées sur les axes X, Y ou Z. Le plugin lit la boîte englobante de
   chaque corps : une pièce en biais n'est pas prise en charge. Une face cliquée pour
-  une rainure doit aussi être d'équerre avec un axe.
+  une rainure doit aussi être d'équerre avec un axe. Pour un tenon et mortaise, la face du
+  montant peut être inclinée (voir *Un montant incliné*) ; les autres assemblages demandent
+  toujours des faces d'équerre.
 - La profondeur du montant est celle de sa boîte englobante dans l'axe de l'assemblage. Un
   montant avec un pied ou un retour est donc mesuré trop profond : fixez alors vous-même la
   longueur du tenon.

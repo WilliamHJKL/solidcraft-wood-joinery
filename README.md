@@ -12,7 +12,7 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.60.2). On SolidCraft 0.50 to 0.54,
+You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.62.0). On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
 it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
@@ -176,6 +176,19 @@ the tenon, so the volumes stay true. The mortise is not flared.
 The plugin refuses a joint it cannot make, and says why: a blind tenon that would come through
 the stile, a tenon as thick as the rail, a rail that does not touch the stile, a bridle away
 from the end of the stile.
+
+### A sloping stile (a splayed leg)
+
+The face of the stile may slope across the rail, as the inner edge of a splayed leg does: shape
+the leg first, then make the joint. The plugin reads the faces of the two boards. The tenon still
+runs along the rail; its length, and the depth of the mortise, are measured from the edge of the
+leg in the middle of the rail end. When the end of the rail does not follow the edge, the plugin
+fits the shoulder: it fills the gap under a square end, or trims an end that runs into the leg,
+so the shoulder lies on the edge all along. The reply gives `stile_slope_deg` and
+`shoulder_fitted`. **Update joints** fits the shoulder again after a change.
+
+A through tenon or a bridle still needs a face square to the rail, and is refused on a sloping
+one. The face may slope by up to 45 degrees; the rail itself must lie along an axis.
 
 ## Groove
 
@@ -562,6 +575,8 @@ timeline, its boards are as before it, and the plugin forgets it. One undo bring
 
 - Boards must lie along the X, Y or Z axis. The plugin reads each body's bounding box, so a
   board at an angle is not supported. A face picked for a groove must be square to an axis too.
+  The face of a stile may slope for a mortise and tenon (see *A sloping stile*); the other
+  joints still need square faces.
 - The stile depth is its bounding box along the joint, so a stile with a foot or a return is
   measured too deep. Set the tenon length yourself in that case.
 - Sizes are numbers. They do not follow a parameter by themselves: after a change, click
