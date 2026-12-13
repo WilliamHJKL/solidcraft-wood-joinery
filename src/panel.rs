@@ -80,8 +80,10 @@ pub fn listen() -> Result<String, PluginError> {
 }
 
 /// The Joinery workspace's `on_enter` hook: the listener's work, within the same 1,000,000 fuel, but
-/// a hook may clear the table (a listener may not), so no row of another design stays.
+/// a hook may clear the table (a listener may not), so no row of another design stays. Since
+/// SolidCraft 0.63 the workspace no longer opens the panels its layout names: the hook shows it.
 pub fn enter() -> Result<String, PluginError> {
+    show()?;
     listen_inner(true)
 }
 

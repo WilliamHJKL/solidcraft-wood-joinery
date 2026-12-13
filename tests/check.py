@@ -190,9 +190,19 @@ def main():
                    if prop.get("type") not in allowed or set(prop) - notes - allowed[prop["type"]]]
             # At the top of a schema, 0.42.0 to 0.49.0 refuse only $ref, oneOf, anyOf, allOf, if and
             # not; they ignore the icon that 0.44.0 draws and the field order that 0.49.1 follows.
-            top = {"type", "properties", "required", "x-solidcraft-icon", "x-solidcraft-field-order"}
+            # `additionalProperties` (documented since 0.55) lets an entry take inputs its form does
+            # not show: the workspace hook's {"workspace": …}.
+            top = {"type", "properties", "required", "additionalProperties", "x-solidcraft-icon", "x-solidcraft-field-order"}
             bad += [e["name"] for e in manifest["runtime"]["entries"] if set(e["input_schema"]) - top]
             c.report(not bad, f"every form of {package.parent.name}/{package.name} can be drawn by its dialog" + (f": not {bad}" if bad else ""))
+            # 0.19.1: SolidCraft calls the workspace's on_enter entry with {"workspace": <id>} and
+            # checks it against the entry's schema; declared properties without
+            # `additionalProperties` refuse it, and the Joinery workspace then opens without its panel.
+            entries = {e["name"]: e for e in json.loads((package / "plugin.json").read_text())["runtime"]["entries"]}
+            hooks = [w["on_enter"] for w in json.loads((package / "plugin.json").read_text())["runtime"].get("ui", {}).get("workspaces", []) if w.get("on_enter")]
+            refused = [h for h in hooks if "workspace" not in entries[h]["input_schema"].get("properties", {})
+                       and entries[h]["input_schema"].get("additionalProperties") is not True]
+            c.report(bool(hooks) and not refused, f"the workspace hook of {package.parent.name}/{package.name} accepts {{\"workspace\": …}}: {hooks}" + (f", refused by {refused}" if refused else ""))
             # From 0.49.1, a form shows its fields in the order the manifest lists them: the boards,
             # then the sizes, then the options, and "Align the boards first" last in every form.
             unordered = [e["name"] for e in manifest["runtime"]["entries"]
