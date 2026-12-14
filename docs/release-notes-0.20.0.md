@@ -2,7 +2,7 @@ Woodworking joints for SolidCraft, as a command plugin. This version brings thre
 
 ## Install
 
-You need the SolidCraft desktop application, **version 0.55.0 or later**. Checked on SolidCraft 0.62.0 and 0.63.0. On SolidCraft 0.50 to 0.54, install [v0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) instead.
+You need the SolidCraft desktop application, **version 0.55.0 or later**. Checked on SolidCraft 0.62.0, 0.63.0 and 0.64.0. On SolidCraft 0.50 to 0.54, install [v0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) instead.
 
 1. Download `wood-joinery-en.zip` (English) or `wood-joinery-fr.zip` (French) below. Do not take the "Source code" archives, and do not unzip the file.
 2. In SolidCraft, open Preferences › Extensions. If an older version is installed, click Remove on its card first.
@@ -31,4 +31,4 @@ Other joints, sizes, forms and results are the same as in 0.19.1.
 
 ## Tested
 
-129 unit tests, among them the worked example of the course (a 120 x 20 mm drawer front with a 5 mm lap: a = 3 mm, four tails), and the end-to-end checks from the command line on SolidCraft 0.62.0 and 0.63.0 (239 checks), with new checks of both layouts, of an unknown layout refused, and of a thin cheek still warned of. `plugin check` passes on both packages.
+129 unit tests, among them the worked example of the course (a 120 x 20 mm drawer front with a 5 mm lap: a = 3 mm, four tails), and the end-to-end checks from the command line on SolidCraft 0.62.0, 0.63.0 and 0.64.0 (239 checks), with new checks of both layouts, of an unknown layout refused, and of a thin cheek still warned of. `plugin check` passes on both packages.
