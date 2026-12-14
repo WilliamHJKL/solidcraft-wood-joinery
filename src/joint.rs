@@ -243,7 +243,9 @@ fn level(f: &Flat, a: usize, w: usize, e: usize, pw: f64, pe: f64) -> f64 {
 
 /// Of the faces whose normal points along `sign` on axis `a` and whose plane crosses the line
 /// through `at` inside `within` on that axis, the one that `key` ranks lowest.
-fn crossing(faces: &[Flat], a: usize, w: usize, e: usize, at: (f64, f64), sign: f64, within: &Aabb, key: impl Fn(f64) -> f64) -> Option<Flat> {
+/// `axes` is (`a`, `w`, `e`): the axis the line runs along, then the two that place it.
+fn crossing(faces: &[Flat], axes: (usize, usize, usize), at: (f64, f64), sign: f64, within: &Aabb, key: impl Fn(f64) -> f64) -> Option<Flat> {
+    let (a, w, e) = axes;
     faces
         .iter()
         .filter(|f| f.normal[a] * sign >= FACING)
@@ -339,10 +341,10 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     // box, as without `faces`.
     let middle = (0.5 * (c_lo + c_hi), 0.5 * (rail.min[e] + rail.max[e]));
     let box_face = contact;
-    let near = crossing(&faces.stile, a, w, e, middle, -dir, &stile, |s| dir * s);
+    let near = crossing(&faces.stile, (a, w, e), middle, -dir, &stile, |s| dir * s);
     let contact = near.map_or(box_face, |f| level(&f, a, w, e, middle.0, middle.1));
-    let far = crossing(&faces.stile, a, w, e, middle, dir, &stile, |s| if dir * (s - contact) > FIT { dir * s } else { f64::INFINITY });
-    let end = crossing(&faces.rail, a, w, e, middle, dir, &rail, |s| -dir * s);
+    let far = crossing(&faces.stile, (a, w, e), middle, dir, &stile, |s| if dir * (s - contact) > FIT { dir * s } else { f64::INFINITY });
+    let end = crossing(&faces.rail, (a, w, e), middle, dir, &rail, |s| -dir * s);
     // Each face, on the line through `pw`, `pe`, as a distance from `contact` into the stile.
     let into = |f: Option<Flat>, fallback: f64| move |pw: f64, pe: f64| dir * (f.map_or(fallback, |f| level(&f, a, w, e, pw, pe)) - contact);
     let near_at = into(near, box_face);
