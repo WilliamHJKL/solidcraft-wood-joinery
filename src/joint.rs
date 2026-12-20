@@ -3,6 +3,8 @@
 //! Pure arithmetic on bounding boxes: no CAD calls, so it is tested natively. All lengths are
 //! millimetres.
 
+use crate::boards::{not_negative, positive, FIT, OVERCUT, TOUCH};
+
 /// Axis-aligned bounding box of a body.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aabb {
@@ -80,6 +82,8 @@ pub struct Options {
     pub wedges: u32,
     /// Thickness of a wedge at the end of the tenon. Default: 4 mm.
     pub wedge_thickness: Option<f64>,
+    /// The stile is a panel without grain (plywood, MDF): no warning of a mortise across it.
+    pub no_grain: bool,
 }
 
 /// A wedge: the block it is cut from, and the two tools that slope its sides to a point.
@@ -195,10 +199,6 @@ const FACING: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// Gaps between the end of the rail and the face of the stile up to this, in mm, are left alone.
 const SNUG: f64 = 0.05;
 
-const TOUCH: f64 = 1e-2;
-const FIT: f64 = 1e-6;
-/// How far a cutting block runs past the face it enters, so no skin is left on that face.
-const OVERCUT: f64 = 0.5;
 /// A tenon is at most this many times as wide as it is thick. A wider one is split into twin
 /// tenons with a short haunch between them, so each mortise stays short and the rail can move.
 pub const WIDEST: f64 = 6.0;
@@ -215,22 +215,6 @@ fn tenons_across(lo: f64, hi: f64, thick: f64) -> Vec<(f64, f64)> {
     }
     let third = span / 3.0;
     vec![(lo, lo + third), (hi - third, hi)]
-}
-
-fn positive(name: &str, v: f64) -> Result<f64, String> {
-    if v.is_finite() && v > 0.0 {
-        Ok(v)
-    } else {
-        Err(format!("{name} must be a positive length"))
-    }
-}
-
-fn not_negative(name: &str, v: f64) -> Result<f64, String> {
-    if v.is_finite() && v >= 0.0 {
-        Ok(v)
-    } else {
-        Err(format!("{name} must be zero or a positive length"))
-    }
 }
 
 /// Plan a mortise and tenon between the end of `rail` and a face of `stile`, from their boxes.
@@ -259,6 +243,48 @@ fn crossing(faces: &[Flat], axes: (usize, usize, usize), at: (f64, f64), sign: f
         .map(|(_, f)| f)
 }
 
+/// Where an end of `rail` lies on a face of `stile`: the axis along the rail, the side the stile
+/// is on (+1 or -1) and the plane of that face. When more than one axis fits, the rail's longest
+/// one is its length. A rail whose end reaches a little into the stile's box (a shoulder cut to a
+/// splayed leg) is on the face it enters, of several the one it enters least.
+fn find_joint(rail: &Aabb, stile: &Aabb) -> Option<(usize, f64, f64)> {
+    let overlaps = |x: usize| rail.min[x].max(stile.min[x]) < rail.max[x].min(stile.max[x]) - FIT;
+    let across = |a: usize| overlaps((a + 1) % 3) && overlaps((a + 2) % 3);
+    let mut joint: Option<(usize, f64, f64)> = None;
+    for a in (0..3).filter(|&a| across(a)) {
+        let dir = if (rail.max[a] - stile.min[a]).abs() <= TOUCH {
+            1.0
+        } else if (rail.min[a] - stile.max[a]).abs() <= TOUCH {
+            -1.0
+        } else {
+            continue;
+        };
+        let contact = if dir > 0.0 { stile.min[a] } else { stile.max[a] };
+        if joint.is_none_or(|(b, _, _)| rail.size(a) > rail.size(b)) {
+            joint = Some((a, dir, contact));
+        }
+    }
+    if joint.is_some() {
+        return joint;
+    }
+    let mut least: Option<f64> = None;
+    for a in (0..3).filter(|&a| across(a)) {
+        let (dir, contact, depth) = if rail.min[a] < stile.min[a] - FIT && rail.max[a] > stile.min[a] + TOUCH && rail.max[a] <= stile.max[a] + FIT {
+            (1.0, stile.min[a], rail.max[a] - stile.min[a])
+        } else if rail.max[a] > stile.max[a] + FIT && rail.min[a] < stile.max[a] - TOUCH && rail.min[a] >= stile.min[a] - FIT {
+            (-1.0, stile.max[a], stile.max[a] - rail.min[a])
+        } else {
+            continue;
+        };
+        // Only a shallow entry: a rail that runs most of the way through is not a shoulder.
+        if depth < 0.5 * stile.size(a) && least.is_none_or(|d| depth < d) {
+            least = Some(depth);
+            joint = Some((a, dir, contact));
+        }
+    }
+    joint
+}
+
 /// Plan a mortise and tenon between the end of `rail` and a face of `stile`. With `faces`, the
 /// face of the stile may slope across the rail (a splayed leg): the tenon still runs along the
 /// rail, its length is measured from that face in the middle of the rail end, and the shoulder
@@ -272,61 +298,7 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
         }
     }
 
-    // The joint axis: where an end of the rail lies on a face of the stile. When more than one
-    // axis fits, the rail's longest one is its length.
-    let mut joint: Option<(usize, f64, f64)> = None;
-    for a in 0..3 {
-        let (p, q) = ((a + 1) % 3, (a + 2) % 3);
-        let overlaps =
-            |x: usize| rail.min[x].max(stile.min[x]) < rail.max[x].min(stile.max[x]) - FIT;
-        if !(overlaps(p) && overlaps(q)) {
-            continue;
-        }
-        let dir = if (rail.max[a] - stile.min[a]).abs() <= TOUCH {
-            1.0
-        } else if (rail.min[a] - stile.max[a]).abs() <= TOUCH {
-            -1.0
-        } else {
-            continue;
-        };
-        let contact = if dir > 0.0 { stile.min[a] } else { stile.max[a] };
-        if joint.is_none_or(|(b, _, _)| rail.size(a) > rail.size(b)) {
-            joint = Some((a, dir, contact));
-        }
-    }
-    // A rail whose end reaches a little into the stile's box: a shoulder cut to a sloping stile
-    // (a splayed leg) makes the rail's box run past the face the tenon starts from. The joint
-    // is on the face of the stile that the rail enters; of several, the one it enters least.
-    if joint.is_none() {
-        let mut least: Option<f64> = None;
-        for a in 0..3 {
-            let (p, q) = ((a + 1) % 3, (a + 2) % 3);
-            let overlaps =
-                |x: usize| rail.min[x].max(stile.min[x]) < rail.max[x].min(stile.max[x]) - FIT;
-            if !(overlaps(p) && overlaps(q)) {
-                continue;
-            }
-            let (dir, contact, depth) = if rail.min[a] < stile.min[a] - FIT
-                && rail.max[a] > stile.min[a] + TOUCH
-                && rail.max[a] <= stile.max[a] + FIT
-            {
-                (1.0, stile.min[a], rail.max[a] - stile.min[a])
-            } else if rail.max[a] > stile.max[a] + FIT
-                && rail.min[a] < stile.max[a] - TOUCH
-                && rail.min[a] >= stile.min[a] - FIT
-            {
-                (-1.0, stile.max[a], stile.max[a] - rail.min[a])
-            } else {
-                continue;
-            };
-            // Only a shallow entry: a rail that runs most of the way through is not a shoulder.
-            if depth < 0.5 * stile.size(a) && least.is_none_or(|d| depth < d) {
-                least = Some(depth);
-                joint = Some((a, dir, contact));
-            }
-        }
-    }
-    let (a, dir, contact) = joint.ok_or(
+    let (a, dir, contact) = find_joint(&rail, &stile).ok_or(
         "the end of the rail does not lie on a face of the stile; move the rail against the stile first",
     )?;
 
@@ -602,6 +574,59 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     // Every tenon across the rail is as wide as the others.
     let width = parts[0].1 - parts[0].0;
 
+    let laid = Laid { o, a, w, e, dir, contact, stile: &stile, length, stile_depth, t, half, clr, cheeks: &cheeks, parts: &parts, width, e_lo, e_hi };
+    let (wedges, wedge_volume) = wedges(&laid)?;
+    let pegs = pegs(&laid)?;
+    let warnings = warnings(&laid);
+
+    Ok(Plan {
+        tenon,
+        mortise,
+        thickness: t,
+        length,
+        width,
+        twins: parts.len() as u32,
+        short,
+        mortise_depth: if o.variant.blind() { length + relief } else { stile_depth },
+        shoulder,
+        glue_relief: if o.variant.blind() { relief } else { 0.0 },
+        haunch,
+        pegs,
+        wedges,
+        wedge_volume,
+        warnings,
+        slope,
+        fit,
+    })
+}
+
+/// A joint once laid out across the rail: what the wedges, the pegs and the warnings are worked
+/// out from. `a` runs along the rail into the stile, `w` across its width, `e` across its
+/// thickness; `dir` is the side the stile is on and `contact` the plane of its face.
+#[derive(Clone, Copy)]
+struct Laid<'a> {
+    o: &'a Options,
+    a: usize,
+    w: usize,
+    e: usize,
+    dir: f64,
+    contact: f64,
+    stile: &'a Aabb,
+    length: f64,
+    stile_depth: f64,
+    t: f64,
+    half: f64,
+    clr: f64,
+    cheeks: &'a [(f64, f64)],
+    parts: &'a [(f64, f64)],
+    width: f64,
+    e_lo: f64,
+    e_hi: f64,
+}
+
+/// Wedges in the end of a through tenon, and the volume of one.
+fn wedges(l: &Laid) -> Result<(Vec<Wedge>, f64), String> {
+    let Laid { o, a, w, e, dir, contact, length, t, cheeks, parts, width, .. } = *l;
     // Wedges: in the end of a through tenon, three quarters of its length deep. The wood is not
     // spread: each wedge fills a slot of its own shape, so the volumes stay true.
     let mut wedges = Vec::new();
@@ -651,6 +676,12 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
         wedge_volume = 0.5 * thick * deep * t;
     }
 
+    Ok((wedges, wedge_volume))
+}
+
+/// Pegs through the stile and the tenon.
+fn pegs(l: &Laid) -> Result<Vec<Peg>, String> {
+    let Laid { o, a, w, e, dir, contact, stile, length, stile_depth, parts, width, .. } = *l;
     // Pegs: through the stile and the tenon. One sits half way along the tenon; two sit on a
     // diagonal, at a third and two thirds of it, so they do not split the stile along one line.
     let mut pegs = Vec::new();
@@ -698,6 +729,12 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
         }
     }
 
+    Ok(pegs)
+}
+
+/// What is made but against common practice.
+fn warnings(l: &Laid) -> Vec<String> {
+    let Laid { o, w, e, stile, t, half, clr, parts, width, e_lo, e_hi, .. } = *l;
     // Common practice, checked but not enforced: a mortise cheek as thick as the tenon, or a quarter
     // of the stile when that is less (a tenon at a third leaves cheeks of a third), and a mortise
     // that runs along the grain of the stile (its length), whatever the rail.
@@ -718,7 +755,7 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     // A mortise near the end of the stile, along its grain, leaves short grain that breaks out
     // when the joint is wedged, pegged or clamped: twice the tenon, 12 mm at least. A haunch is
     // the cure, and a bridle is open there by design.
-    if matches!(o.variant, Variant::Classic | Variant::Through) && crate::boards::long_axis(&stile) == Some(w) {
+    if matches!(o.variant, Variant::Classic | Variant::Through) && crate::boards::long_axis(stile) == Some(w) {
         let lo = parts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min) - clr;
         let hi = parts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max) + clr;
         let end = (lo - stile.min[w]).min(stile.max[w] - hi);
@@ -730,29 +767,11 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
             ));
         }
     }
-    if crate::boards::long_axis(&stile) == Some(e) {
+    if !o.no_grain && crate::boards::long_axis(stile) == Some(e) {
         warnings.push("the mortise runs across the grain of the stile and may split it; a rail lying flat would rather have its tenon on edge, or dowels".into());
     }
 
-    Ok(Plan {
-        tenon,
-        mortise,
-        thickness: t,
-        length,
-        width,
-        twins: parts.len() as u32,
-        short,
-        mortise_depth: if o.variant.blind() { length + relief } else { stile_depth },
-        shoulder,
-        glue_relief: if o.variant.blind() { relief } else { 0.0 },
-        haunch,
-        pegs,
-        wedges,
-        wedge_volume,
-        warnings,
-        slope,
-        fit,
-    })
+    warnings
 }
 
 #[cfg(test)]
@@ -825,6 +844,17 @@ mod tests {
         assert!(plan(rail, stile, &through).unwrap_err().contains("runs through the whole"));
         let double = Options { double: true, clearance: Some(2.0), ..Options::default() };
         assert!(plan(rail, stile, &double).unwrap_err().contains("into one"));
+    }
+
+    #[test]
+    fn a_panel_without_grain_is_not_warned_of_a_mortise_across_it() {
+        // A 35 x 830 x 35 stile lying along Y, and a rail whose thickness runs along it: its
+        // mortise crosses the grain of the stile.
+        let rail = bx([35.0, 400.0, 2.0], [360.0, 18.0, 30.0]);
+        let stile = bx([0.0, 0.0, 0.0], [35.0, 830.0, 35.0]);
+        let across = |o: &Options| plan(rail, stile, o).unwrap().warnings.iter().any(|w| w.contains("across the grain"));
+        assert!(across(&Options::default()));
+        assert!(!across(&Options { no_grain: true, ..Options::default() }));
     }
 
     #[test]

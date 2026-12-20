@@ -71,8 +71,6 @@
   "select the boards of the joint, or type part of its folder name; {}": "sélectionnez les pièces de l'assemblage, ou tapez une partie du nom de son dossier ; {}",
   "select two bodies, the {} one first, or type both names ({} selected)": "sélectionnez deux pièces, la pièce {} d'abord, ou choisissez-les dans la fenêtre ({} sélectionnée(s))",
   "size must be 0, 10 or 20": "la taille doit être 0, 10 ou 20",
-  "slope must be 0 for a square housing, or 1 or more: 6 means a slope of 1:6": "la pente doit être 0 pour une entaille d'équerre, ou 1 ou plus : 6 veut dire une pente de 1:6",
-  "slope must be 1 or more: 6 means a slope of 1:6": "la pente doit être de 1 ou plus : 6 veut dire une pente de 1:6",
   "slope must be 1 or more: 8 means a slope of 1:8": "la pente doit être de 1 ou plus : 8 veut dire une pente de 1:8",
   "spline must be zero or a positive thickness": "la languette doit être zéro ou une épaisseur positive",
   "spline_depth must be more than zero and at most {} mm for these boards": "la profondeur de la languette doit être plus grande que zéro et d'au plus {} mm pour ces pièces",
@@ -185,5 +183,11 @@
   "the stile has no depth behind the face the rail meets": "le montant n'a pas d'épaisseur derrière la face où arrive la traverse",
   "the face of the stile slopes by {} degrees: a through tenon or a bridle needs a face square to the rail; use the classic or haunched variant": "la face du montant est inclinée de {} degrés : un tenon traversant ou un enfourchement demande une face d'équerre à la traverse ; choisissez le tenon classique ou à renfort",
   "`{}` is turned by an angle, not square to X, Y and Z: the joint is planned from boards that lie along the axes. Make the joint before turning the boards, then turn them together": "`{}` est tournée d'un angle, pas d'équerre avec X, Y et Z : l'assemblage se calcule sur des pièces alignées sur les axes. Faites l'assemblage avant de tourner les pièces, puis tournez-les ensemble",
-  "the mortise is {} mm from the end of the stile, under {} mm: the short grain there may break out. Leave a horn (a longer stile, cut off after glue-up), take a wider shoulder, or use the haunched variant": "la mortaise est à {} mm du bout du montant, sous {} mm : le bois de fil court peut y éclater. Laissez une corne (un montant plus long, recoupé après collage), prenez un épaulement plus large, ou la variante à renfort"
+  "the mortise is {} mm from the end of the stile, under {} mm: the short grain there may break out. Leave a horn (a longer stile, cut off after glue-up), take a wider shoulder, or use the haunched variant": "la mortaise est à {} mm du bout du montant, sous {} mm : le bois de fil court peut y éclater. Laissez une corne (un montant plus long, recoupé après collage), prenez un épaulement plus large, ou la variante à renfort",
+  "slope must be from {} to {}: 6 means a slope of 1:6": "la pente doit aller de {} à {} : 6 veut dire une pente de 1:6",
+  "slope must be 0 for a square housing, or from {} to {} for a sliding dovetail: 6 means a slope of 1:6": "la pente doit être 0 pour un logement droit, ou aller de {} à {} pour une queue d'aronde glissante : 6 veut dire une pente de 1:6",
+  "a slope of 1:{} is outside the usual 1:{} to 1:{}: steeper tails break at their tips, flatter ones hold less": "une pente de 1:{} sort de l'usage, de 1:{} à 1:{} : des queues plus pentues cassent à la pointe, plus plates elles tiennent moins",
+  "expected any, softwood or hardwood": "attendu : any, softwood ou hardwood",
+  "a clearance of {} mm leaves fingers under half their {} mm; give less": "un jeu de {} mm laisse des doigts de moins de la moitié de leurs {} mm ; donnez-en moins",
+  "clearance must be zero or a positive length": "le jeu doit être zéro ou une longueur positive"
 }

@@ -382,6 +382,9 @@ def main():
         c.refuse_entry("dovetail_flat", "dovetails on boards lying flat", flat, "dovetail", sf, "box joint or a half lap")
         c.change("box_swap", "box joint starting with a finger", drawer, "box-joint", {**sf, "swap": True}, {"Side": 3 * 20 * 18 * 18, "Front": -3 * 20 * 18 * 18})
         c.change("box_four", "box joint in four divisions", drawer, "box-joint", {**sf, "count": 4}, {"Side": 2 * 25 * 18 * 18, "Front": -2 * 25 * 18 * 18})
+        # A clearance of 0.2 widens the two sockets of the front, each between two of its fingers.
+        c.change("box_clearance", "box joint with a 0.2 mm clearance", drawer, "box-joint", {**sf, "clearance": 0.2}, {"Side": 2 * 20 * 18 * 18, "Front": -2 * 20.2 * 18 * 18})
+        c.refuse_entry("box_clearance_big", "a clearance as wide as a finger", drawer, "box-joint", {**sf, "clearance": 12}, "give less")
         c.refuse_entry("box_apart", "boards that do not touch", [drawer[0], box("Front", [-20, 0, 0], (18, 300, 100))], "box-joint", sf, "does not lie on a face")
 
         # Boards picked in SolidCraft instead of typed: the first one picked is the first board.
@@ -574,6 +577,14 @@ def main():
         one = (85.6 + 85.6 - 2 * 18 / 6) / 2 * 18 * 18
         c.change("dovetail_one", "one tail at 1:6", drawer, "dovetail", {**sf, "count": 1, "slope": 6}, {"Side": one, "Front": -one})
         c.refuse_entry("dovetail_many", "too many tails", drawer, "dovetail", {**sf, "count": 9}, "under 3 mm")
+        # The slope stays from 1:4 to 1:10; outside 1:5 to 1:8 the joint is made with a warning.
+        c.refuse_entry("dovetail_steep", "a slope of 1:3", drawer, "dovetail", {**sf, "slope": 3}, "at least 4")
+        made = c.cli("dovetail_unusual", [*drawer, c.run("dovetail", {**sf, "count": 1, "slope": 4})])[-1]["result"]
+        c.report(any("outside the usual" in w for w in made.get("warnings", [])), f"a slope of 1:4 is warned of: {made.get('warnings')}")
+        # In hardwood, the slope left empty is 1:8.
+        made = c.cli("dovetail_hardwood", [*drawer, c.run("dovetail", {**sf, "wood": "hardwood"})])[-1]["result"]
+        c.report(made.get("slope") == 8 and not made.get("warnings"), f"hardwood dovetails at 1:8, no warning: {made.get('slope')}, {made.get('warnings')}")
+        c.refuse_entry("dovetail_wood", "an unknown wood", drawer, "dovetail", {**sf, "wood": "oak"}, '"any", "softwood", "hardwood"' if c.conditions else "any, softwood or hardwood")
         undone = c.cli("dovetail_undo", [*drawer, c.run("dovetail", sf), {"command": "edit.undo", "params": {}}, MEASURE])
         back = {b["name"]: round(b["volume_mm3"]) for b in undone[-1]["bodies"]}
         c.report(back == {"Side": 540000, "Front": 540000}, f"one undo removes the dovetails: {back}")
@@ -594,6 +605,9 @@ def main():
         plain = {**fixed, "diameter": 5, "length": 50, "count": 3, "countersink": False}
         c.change("screws_plain", "three 5 x 50 screws, no countersink", cabinet, "screws", plain, {"Side": -3 * math.pi * 2.75 ** 2 * 18, "Shelf": -3 * math.pi * 1.75 ** 2 * 32})
         c.refuse_entry("screws_wrong_way", "screws through the long board", cabinet, "screws", {"first": "Shelf", "second": "Side", "length": 45}, "the long way")
+        # In softwood the pilot hole is 0.55 of the screw, 2 mm for a 4 mm screw.
+        made = c.cli("screws_softwood", [*cabinet, c.run("screws", {**fixed, "wood": "softwood"})])[-1]["result"]
+        c.report(made.get("pilot_diameter_mm") == 2, f"a 2 mm pilot hole in softwood: {made.get('pilot_diameter_mm')}")
         # Two 220 x 1360 x 22 planks lying flat, drawn in one plane, overlapping by 205 mm: the
         # first is laid on the second, and the default screw is 40 mm (2 x 22 - 3, to 5 mm), not 55.
         flat = [box("Bottom", [843, 0, 0], (220, 1360, 22), first=True), box("Top", [858, 0, 0], (220, 1360, 22))]
@@ -940,6 +954,14 @@ def main():
         got = c.cli("end_wood_haunch", [*top, c.joint({"rail": "Rail", "stile": "Stile", "variant": "haunched"})])
         said = got[-1]["result"].get("warnings", [])
         c.report(not any("end of the stile" in w for w in said), f"the haunched variant there is not: {said}")
+
+        # A stile lying along Y with a rail whose thickness runs along it: the mortise crosses
+        # the grain and is warned of, unless the stile is a panel without grain.
+        across = [box("Rail", [35, 400, 2], (360, 18, 30), first=True), box("Stile", [0, 0, 0], (35, 830, 35))]
+        said = c.cli("across_grain", [*across, c.joint({"rail": "Rail", "stile": "Stile"})])[-1]["result"].get("warnings", [])
+        c.report(any("across the grain" in w for w in said), f"a mortise across the grain is warned of: {said}")
+        said = c.cli("no_grain", [*across, c.joint({"rail": "Rail", "stile": "Stile", "no_grain": True})])[-1]["result"].get("warnings", [])
+        c.report(not any("across the grain" in w for w in said), f"not in a stile without grain: {said}")
 
         # Preview marks. A joint hidden in the wood shows nothing in a preview, which draws the
         # boards opaque; in a preview it adds thin orange plates through the boards, one for each

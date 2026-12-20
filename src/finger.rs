@@ -14,6 +14,8 @@ pub struct Options {
     pub count: Option<u32>,
     /// The first board gets the second, fourth... fingers. `true` gives it the first, third...
     pub swap: bool,
+    /// Added to the width of each socket, half on each side between two fingers. Default: 0.
+    pub clearance: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,7 +37,7 @@ pub struct Plan {
 pub fn align(first: &Aabb, second: &Aabb) -> Result<[f64; 3], String> {
     measurable(first)?;
     measurable(second)?;
-    let thin = |b: &Aabb| (0..3).min_by(|&x, &y| b.size(x).total_cmp(&b.size(y))).unwrap_or(0);
+    let thin = crate::boards::thinnest;
     // `n` is square to the face of the second board, `m` runs along that board towards its
     // end, and `l` is the width the two boards share.
     let (m, n) = (thin(first), thin(second));
@@ -86,6 +88,13 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if finger_width < 2.0 - FIT {
         return Err(format!("{count} fingers across {width:.3} mm are under 2 mm wide; give a smaller count"));
     }
+    let clearance = o.clearance.unwrap_or(0.0);
+    if !(clearance.is_finite() && clearance >= 0.0) {
+        return Err("clearance must be zero or a positive length".into());
+    }
+    if clearance >= 0.5 * finger_width - FIT {
+        return Err(format!("a clearance of {clearance:.3} mm leaves fingers under half their {finger_width:.3} mm; give less"));
+    }
     // The fingers go through the whole second board.
     let finger_length = second.size(n);
     let far = c.plane() + c.dir * finger_length;
@@ -101,7 +110,15 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         hi[l] = c.lo[l] + finger_width * f64::from(i + 1);
         lo[n] = c.plane().min(far);
         hi[n] = c.plane().max(far);
-        sockets.push(cut_block(&second, lo, hi));
+        // The clearance widens a socket where it meets a finger of the second board, not at its ends.
+        let (mut s_lo, mut s_hi) = (lo, hi);
+        if i > 0 {
+            s_lo[l] -= 0.5 * clearance;
+        }
+        if i + 1 < count {
+            s_hi[l] += 0.5 * clearance;
+        }
+        sockets.push(cut_block(&second, s_lo, s_hi));
         lo[n] = back.min(far);
         hi[n] = back.max(far);
         fingers.push(Block { corner: lo, size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]] });
@@ -117,6 +134,20 @@ mod tests {
     /// A drawer corner: the end of an 18 x 100 side on the face of an 18 x 100 front, at its end.
     fn corner() -> (Aabb, Aabb) {
         (bx([18.0, 0.0, 0.0], [300.0, 18.0, 100.0]), bx([0.0, 0.0, 0.0], [18.0, 300.0, 100.0]))
+    }
+
+    #[test]
+    fn a_clearance_widens_the_sockets_between_fingers_only() {
+        let (side, front) = corner();
+        let tight = plan(side, front, &Options { count: Some(5), ..Options::default() }).unwrap();
+        let loose = plan(side, front, &Options { count: Some(5), clearance: Some(0.2), ..Options::default() }).unwrap();
+        // Two sockets, each between two fingers of the front: 0.2 mm wider, the fingers unchanged.
+        for (t, l) in tight.sockets.iter().zip(&loose.sockets) {
+            assert!((l.size[2] - t.size[2] - 0.2).abs() < 1e-9 && (l.corner[2] - t.corner[2] + 0.1).abs() < 1e-9);
+        }
+        assert_eq!(tight.fingers, loose.fingers);
+        assert!(plan(side, front, &Options { count: Some(5), clearance: Some(10.0), ..Options::default() }).unwrap_err().contains("give less"));
+        assert!(plan(side, front, &Options { clearance: Some(-1.0), ..Options::default() }).unwrap_err().contains("zero or a positive"));
     }
 
     #[test]
@@ -145,7 +176,7 @@ mod tests {
         // An L of two 100 x 18 boards lying flat: the side's end against the front's edge.
         let side = bx([100.0, 0.0, 0.0], [300.0, 100.0, 18.0]);
         let front = bx([0.0, 0.0, 0.0], [100.0, 300.0, 18.0]);
-        let p = plan(side, front, &Options { count: None, swap: false }).unwrap();
+        let p = plan(side, front, &Options { count: None, swap: false, ..Options::default() }).unwrap();
         // Three layers of 6 mm across the thickness, each the front's 100 mm width long.
         assert_eq!((p.count, p.finger_width, p.finger_length), (3, 6.0, 100.0));
         assert!(p.sockets.iter().all(|s| s.size[2] < 18.0), "{:?}", p.sockets);
@@ -154,7 +185,7 @@ mod tests {
     #[test]
     fn swap_and_count() {
         let (side, front) = corner();
-        let p = plan(side, front, &Options { count: Some(4), swap: true }).unwrap();
+        let p = plan(side, front, &Options { count: Some(4), swap: true, ..Options::default() }).unwrap();
         assert_eq!((p.fingers.len(), p.finger_width), (2, 25.0));
         // The first finger is at the lower edge, so its socket is open there too.
         assert_eq!(p.sockets[0], Block { corner: [-0.5, -0.5, -0.5], size: [19.0, 18.5, 25.5] });
@@ -189,17 +220,17 @@ mod tests {
         let (side, front) = corner();
         let apart = bx([30.0, 0.0, 0.0], [300.0, 18.0, 100.0]);
         assert!(plan(apart, front, &Options::default()).unwrap_err().contains("does not lie on a face"));
-        assert!(plan(side, front, &Options { count: Some(MAX), swap: false }).unwrap_err().contains("under 2 mm"));
-        assert!(plan(side, front, &Options { count: Some(1), swap: false }).unwrap_err().contains("at least 2"));
+        assert!(plan(side, front, &Options { count: Some(MAX), swap: false, ..Options::default() }).unwrap_err().contains("under 2 mm"));
+        assert!(plan(side, front, &Options { count: Some(1), swap: false, ..Options::default() }).unwrap_err().contains("at least 2"));
     }
 
     #[test]
     fn a_3_m_corner_gets_59_divisions_at_most() {
         let (a, b) = (bx([18.0, 0.0, 0.0], [300.0, 18.0, 3000.0]), bx([0.0, 0.0, 0.0], [18.0, 300.0, 3000.0]));
         // Worked out from the length: cut down to MAX.
-        let p = plan(a, b, &Options { count: None, swap: false }).unwrap();
+        let p = plan(a, b, &Options { count: None, swap: false, ..Options::default() }).unwrap();
         assert_eq!(p.count, MAX - 1);
         // Given above MAX: refused before anything is cut.
-        assert!(plan(a, b, &Options { count: Some(MAX + 1), swap: false }).unwrap_err().contains("or fewer"));
+        assert!(plan(a, b, &Options { count: Some(MAX + 1), swap: false, ..Options::default() }).unwrap_err().contains("or fewer"));
     }
 }

@@ -1,6 +1,6 @@
 //! A housing: the end of a shelf let into the face of a side panel.
 
-use crate::boards::{contact, cut_block, measurable, FIT};
+use crate::boards::{contact, cut_block, measurable, not_negative, FIT};
 use crate::joint::{Aabb, Block};
 use crate::slant::{beyond, Tool};
 
@@ -35,13 +35,6 @@ pub struct Plan {
     pub sides: Option<([Tool; 2], f64)>,
 }
 
-fn not_negative(name: &str, v: f64) -> Result<f64, String> {
-    if v.is_finite() && v >= 0.0 {
-        Ok(v)
-    } else {
-        Err(format!("{name} must be zero or a positive length"))
-    }
-}
 
 /// Plan a housing where the end of `shelf` lies on a face of `side`.
 pub fn plan(shelf: Aabb, side: Aabb, o: &Options) -> Result<Plan, String> {
@@ -86,8 +79,12 @@ pub fn plan(shelf: Aabb, side: Aabb, o: &Options) -> Result<Plan, String> {
     (lo[n], hi[n]) = (back.min(far), back.max(far));
     let tongue = Block { corner: lo, size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]] };
     let width = hi[m] - lo[m];
-    if !(slope.is_finite() && (slope == 0.0 || slope >= 1.0)) {
-        return Err("slope must be 0 for a square housing, or 1 or more: 6 means a slope of 1:6".into());
+    if !(slope.is_finite() && (slope == 0.0 || (crate::dovetail::STEEPEST - FIT..=crate::dovetail::FLATTEST + FIT).contains(&slope))) {
+        return Err(format!(
+            "slope must be 0 for a square housing, or from {} to {} for a sliding dovetail: 6 means a slope of 1:6",
+            crate::dovetail::STEEPEST,
+            crate::dovetail::FLATTEST
+        ));
     }
     let sides = if slope > 0.0 {
         let lean = depth / slope;
@@ -163,8 +160,9 @@ mod tests {
         // The tools turn about lines along the housing, on the face of the side, 16 mm apart.
         assert_eq!((tools[0].origin, tools[1].origin), ([18.0, 0.0, 201.0], [18.0, 0.0, 217.0]));
         assert_eq!(tools[0].axis, [0.0, 1.0, 0.0]);
+        // Steeper than 1:4 is refused before the neck is worked out.
         let steep = plan(shelf, side, &Options { slope: Some(1.0), depth: Some(8.0), ..Options::default() });
-        assert!(steep.unwrap_err().contains("neck"));
+        assert!(steep.unwrap_err().contains("from 4 to 10"));
     }
 
     #[test]

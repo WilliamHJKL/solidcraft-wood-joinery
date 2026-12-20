@@ -27,9 +27,7 @@ pub struct Plan {
 /// The most keys one cut takes.
 pub const MAX_KEYS: u32 = 8;
 
-fn thin(b: &Aabb) -> usize {
-    (0..3).min_by(|&x, &y| b.size(x).total_cmp(&b.size(y))).unwrap_or(0)
-}
+use crate::boards::thinnest as thin;
 
 /// Plan the miter between `first` and `second`.
 pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {

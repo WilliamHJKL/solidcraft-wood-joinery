@@ -1,7 +1,7 @@
 {
   "id": "wood-joinery",
   "name": "Wood joinery",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "min_host_version": "0.55.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
@@ -66,18 +66,19 @@
             "length": {
               "type": "number",
               "title": "Tenon length (empty = 3/4 of the stile)",
+              "description": "A through tenon or a bridle: empty runs through the stile, longer stands proud of it, to plane flush after glue-up.",
               "unit": "mm",
               "exclusiveMinimum": 0
             },
             "shoulder": {
               "type": "number",
-              "title": "Shoulder (empty = the cheek width)",
+              "title": "Shoulder (empty = the cheek width, 1/5 of the rail at most)",
               "unit": "mm",
               "minimum": 0
             },
             "haunch_width": {
               "type": "number",
-              "title": "Haunch width (empty = tenon thickness)",
+              "title": "Haunch width (empty = tenon thickness, 1/3 of the rail at most)",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
@@ -87,7 +88,7 @@
             },
             "haunch_depth": {
               "type": "number",
-              "title": "Haunch depth (empty = tenon thickness)",
+              "title": "Haunch depth (empty = tenon thickness, 0.4 of the tenon at most)",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
@@ -184,6 +185,11 @@
                 "field": "variant",
                 "eq": "through"
               }
+            },
+            "no_grain": {
+              "type": "boolean",
+              "title": "Stile without grain (plywood, MDF)",
+              "description": "No warning of a mortise across the grain of the stile."
             },
             "align": {
               "type": "boolean",
@@ -470,7 +476,7 @@
             },
             "width": {
               "type": "number",
-              "title": "Width (empty = 6, or the panel)",
+              "title": "Width (empty = 1/3 of the face, 6 at most, or the panel)",
               "unit": "mm",
               "exclusiveMinimum": 0
             },
@@ -666,7 +672,8 @@
               "type": "number",
               "title": "Dovetail slope 1:N (0 = square)",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "maximum": 10
             },
             "align": {
               "type": "boolean",
@@ -955,6 +962,12 @@
               "type": "boolean",
               "title": "Start with a finger"
             },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance (empty = 0)",
+              "minimum": 0,
+              "description": "Added to the width of each socket, half on each side: 0.1 to 0.2 for a machine-cut joint."
+            },
             "align": {
               "type": "boolean",
               "title": "Align the boards first"
@@ -1001,6 +1014,7 @@
             "second": {
               "type": "array",
               "title": "Pin board (empty = selection)",
+              "description": "The board the tails go into: what is left of it between them are the pins (the tenons of a dovetail, not of a mortise and tenon).",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -1016,6 +1030,13 @@
               "enum": ["cabinetmaker", "joiner"],
               "description": "cabinetmaker: a module of a fifth of the tail length, slope 1:5, narrow pins. joiner: tails and pins as wide at mid-length, about one board thickness, slope 1:6."
             },
+            "wood": {
+              "type": "string",
+              "title": "Wood",
+              "default": "any",
+              "enum": ["any", "softwood", "hardwood"],
+              "description": "softwood: a slope of 1:6, hardwood: 1:8, when the slope is left empty. any: the slope of the layout."
+            },
             "count": {
               "type": "integer",
               "title": "Number of tails (empty = by width)",
@@ -1025,11 +1046,13 @@
             "slope": {
               "type": "number",
               "title": "Slope 1:N (empty = 5 for a cabinetmaker, 6 for a joiner; 5 to 8)",
-              "minimum": 1
+              "minimum": 4,
+              "maximum": 10
             },
             "pin": {
               "type": "number",
               "title": "Pin width at its narrow end (empty = by the layout)",
+              "description": "A pin is the wood of the pin board between two tails.",
               "unit": "mm",
               "minimum": 2
             },
@@ -1276,6 +1299,13 @@
               "type": "boolean",
               "title": "Countersink the heads",
               "default": true
+            },
+            "wood": {
+              "type": "string",
+              "title": "Wood",
+              "default": "any",
+              "enum": ["any", "softwood", "hardwood"],
+              "description": "softwood: a pilot hole of 0.55 of the screw, hardwood and any: 0.7."
             },
             "align": {
               "type": "boolean",

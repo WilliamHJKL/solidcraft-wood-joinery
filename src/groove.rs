@@ -2,12 +2,13 @@
 //!
 //! Pure arithmetic on a bounding box, in millimetres.
 
+use crate::boards::{FIT, OVERCUT};
 use crate::joint::{Aabb, Block};
 
 /// What the user may set. `None` means the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
-    /// Across the face. Default: 6 mm.
+    /// Across the face. Default: 6 mm, or a third of a face under 18 mm, to the nearest mm.
     pub width: Option<f64>,
     /// Into the board. Default: 8 mm.
     pub depth: Option<f64>,
@@ -62,9 +63,6 @@ pub struct Plan {
     pub length: f64,
 }
 
-const FIT: f64 = 1e-6;
-/// How far the cutting block runs past a face it opens, so no skin is left there.
-const OVERCUT: f64 = 0.5;
 
 fn size(name: &str, v: f64, zero_ok: bool) -> Result<f64, String> {
     if v.is_finite() && (v > 0.0 || (zero_ok && v == 0.0)) {
@@ -138,7 +136,9 @@ pub fn plan(board: Aabb, face: Face, o: &Options) -> Result<Plan, String> {
     let n = face.axis;
     let (along, across) = axes(board, face, o.along)?;
 
-    let width = size("width", o.width.unwrap_or(6.0), false)?;
+    // A third of the wood across the face, the usual rule, and 6 mm at most: an 18 mm board and
+    // thicker keep the 6 mm of earlier versions.
+    let width = size("width", o.width.unwrap_or((extent(across) / 3.0).round().clamp(2.0, 6.0)), false)?;
     let depth = size("depth", o.depth.unwrap_or(8.0), false)?;
     if depth >= extent(n) - FIT {
         return Err(format!("depth ({depth:.3} mm) would cut through the {:.3} mm board", extent(n)));
@@ -196,6 +196,13 @@ mod tests {
         assert_eq!((p.width, p.depth, p.length), (6.0, 8.0, 830.0));
         // In the +X face: 8 deep from X = 35, centred across Y, past both ends in Z.
         assert_eq!(p.cut, Block { corner: [27.0, 14.5, -0.5], size: [8.5, 6.0, 831.0] });
+    }
+
+    #[test]
+    fn a_thin_board_gets_a_groove_a_third_of_its_thickness() {
+        // A 12 mm board, grooved in its edge: 4 mm, not 6.
+        let thin = Aabb { min: [0.0, 0.0, 0.0], max: [12.0, 100.0, 600.0] };
+        assert_eq!(plan(thin, Face { axis: 1, high: true }, &Options::default()).unwrap().width, 4.0);
     }
 
     #[test]

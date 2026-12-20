@@ -139,7 +139,7 @@ package lists it.
 | Field | Script name | Empty means |
 |---|---|---|
 | Tenon thickness | `thickness` | A third of the rail thickness |
-| Tenon length | `length` | Three quarters of the stile, to the nearest 5 mm; the mortise is 2 mm deeper (glue relief). The whole stile for Through and Bridle |
+| Tenon length | `length` | Three quarters of the stile, to the nearest 5 mm; the mortise is 2 mm deeper (glue relief). The whole stile for Through and Bridle; longer, the tenon stands proud, to plane flush after glue-up |
 | Shoulder | `shoulder` | The cheek width, at most a fifth of the rail width. None for Bridle |
 | Haunch width | `haunch_width` | The tenon thickness, at most a third of the rail width |
 | Haunch depth | `haunch_depth` | The tenon thickness, at most 0.4 of the tenon length |
@@ -153,6 +153,7 @@ package lists it.
 | Drawbore | `drawbore` | 0: plain pegs. Otherwise the hole in the tenon sits that much nearer the shoulder than the hole in the stile (1 to 2 mm), so the peg pulls the joint tight as it goes in |
 | Wedges | `wedges` | 0. Otherwise 1 or 2 wedges in the end of a `through` tenon, three quarters of its length deep. Each wedge is a new body named `Wedge 1`, `Wedge 2`… |
 | Wedge thickness | `wedge_thickness` | 4 mm |
+| Stile without grain | `no_grain` | Off. On for plywood or MDF: no warning of a mortise across the grain |
 
 A tenon is at most 6 times as wide as it is thick (a double tenon counts as one). A wider rail
 gets twin tenons, each a third of the width left, with a stub as deep as a haunch between them:
@@ -203,7 +204,7 @@ face, from end to end, unless you choose another **Direction**.
 | Direction | `along` | The groove runs along the longer side of the face. Otherwise the axis it runs along: `x`, `y` or `z` |
 | Panel that goes in | `panel` | No panel. Otherwise the body that sits in the groove: the width is its thickness plus the clearance, and the groove is centred on it |
 | Clearance with the panel | `clearance` | 0.2 mm |
-| Width | `width` | 6 mm, or the panel's thickness plus the clearance. Give the width or the panel, not both |
+| Width | `width` | A third of the face, 6 mm at most (6 mm from an 18 mm board), or the panel's thickness plus the clearance. Give the width or the panel, not both |
 | Depth | `depth` | 8 mm |
 | Offset | `offset` | Centred, or on the panel. Otherwise the distance from the edge of the face nearest the origin to the groove. Zero makes a rabbet |
 | Stop at start | `stop_start` | The groove runs out of the board. Otherwise that much wood stays uncut at the end nearest the origin |
@@ -270,6 +271,7 @@ gets the matching sockets. As with a tenon, the first board then measures its tr
 |---|---|---|
 | Number of divisions | `count` | Fingers and gaps across the width: the odd number that makes them nearest to square, at least 3 |
 | Start with a finger | `swap` | Off: the first board starts with a gap at the edge nearest the origin |
+| Clearance | `clearance` | 0. Added to each socket between two fingers, half on each side: 0.1 to 0.2 for a machine-cut joint |
 
 Example: two 18 x 100 mm boards get five divisions of 20 mm, with two fingers on the first board.
 
@@ -332,7 +334,7 @@ makes the shelf longer by the depth of the housing, so it measures its true leng
 | Clearance around the shelf | `clearance` | 0: the housing is the shelf's thickness. Otherwise the housing is that much wider, half on each side of the shelf. Square housings only |
 | Stop at start | `stop_start` | The housing runs out of the side. Otherwise that much wood stays uncut at the end nearest the origin |
 | Stop at end | `stop_end` | The same, at the other end |
-| Dovetail slope 1:N | `slope` | 0: a square housing. Otherwise a sliding dovetail: the tongue widens into the side at that slope, 6 for 1:6 |
+| Dovetail slope 1:N | `slope` | 0: a square housing. Otherwise a sliding dovetail, from 4 to 10: the tongue widens into the side at that slope, 6 for 1:6 |
 
 Example: an 18 mm shelf goes 6 mm into an 18 mm side.
 
@@ -434,7 +436,8 @@ The **Layout** follows one of two French practices:
 |---|---|---|
 | Layout | `style` | `cabinetmaker`; or `joiner` |
 | Number of tails | `count` | By the layout, from the width |
-| Slope 1:N | `slope` | 5 for a cabinetmaker, 6 for a joiner. 1:5 to 1:8 is usual; 8 is a fine hardwood slope |
+| Wood | `wood` | `any`; `softwood` gives a slope of 6, `hardwood` a slope of 8, when the slope is left empty |
+| Slope 1:N | `slope` | 5 for a cabinetmaker, 6 for a joiner. From 4 to 10; outside 1:5 to 1:8, the usual range, a warning is shown |
 | Pin width at its narrow end | `pin` | `a` for a cabinetmaker; for a joiner, one division less the lean of one side. Edge pins are twice as wide for a cabinetmaker, half as wide for a joiner |
 | Lap | `lap` | 0: through dovetails. Otherwise the wood left in front of the tails, for half-blind dovetails: 4 or 5 mm on a drawer front |
 
@@ -462,6 +465,7 @@ face, before it is screwed.
 | Screw length | `length` | Two and a half times the first board, to the nearest 5 mm, but no longer than both boards less 3 mm |
 | Number of screws | `count` | One, two from 60 mm, then one every 150 mm or so |
 | Countersink the heads | `countersink` | On: a 90 degree countersink as wide as two diameters |
+| Wood | `wood` | `any`: a pilot hole of 0.7 diameter; `softwood`: 0.55 diameter, the screw holds better in soft wood |
 
 Example: an 18 mm side on a shelf end gets two 4 x 45 mm screws: 4.5 mm holes countersunk to
 8 mm, and 3 mm pilot holes 27 mm deep.

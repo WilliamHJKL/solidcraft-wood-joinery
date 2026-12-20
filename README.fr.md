@@ -157,7 +157,7 @@ menuiserie :
 | Champ | Nom dans un script | Vide signifie |
 |---|---|---|
 | Épaisseur du tenon | `thickness` | Un tiers de l'épaisseur de la traverse |
-| Longueur du tenon | `length` | Trois quarts du montant, arrondis à 5 mm ; la mortaise a 2 mm de plus (dégagement de colle). Tout le montant pour Traversant et Enfourchement |
+| Longueur du tenon | `length` | Trois quarts du montant, arrondis à 5 mm ; la mortaise a 2 mm de plus (dégagement de colle). Tout le montant pour Traversant et Enfourchement ; plus long, le tenon dépasse, pour araser après collage |
 | Épaulement | `shoulder` | La largeur de la joue, au plus un cinquième de la largeur de la traverse. Aucun pour Enfourchement |
 | Largeur du renfort | `haunch_width` | L'épaisseur du tenon, au plus un tiers de la largeur de la traverse |
 | Profondeur du renfort | `haunch_depth` | L'épaisseur du tenon, au plus 0,4 fois sa longueur |
@@ -171,6 +171,7 @@ menuiserie :
 | Cheville à tire | `drawbore` | 0 : cheville simple. Sinon, le trou du tenon est décalé d'autant vers l'épaulement par rapport à celui du montant (1 à 2 mm) : la cheville serre l'assemblage en entrant |
 | Coins | `wedges` | 0. Sinon, 1 ou 2 coins dans le bout d'un tenon traversant, sur les trois quarts de sa longueur. Chaque coin est un nouveau corps nommé `Wedge 1`, `Wedge 2`… |
 | Épaisseur des coins | `wedge_thickness` | 4 mm |
+| Montant sans fil | `no_grain` | Décoché. Cochez-le pour du contreplaqué ou du MDF : pas d'avertissement de mortaise en travers du fil |
 
 Un tenon fait au plus 6 fois son épaisseur en largeur (un tenon double compte pour un). Une
 traverse plus large reçoit des tenons jumelés, chacun d'un tiers de la largeur restante, avec entre
@@ -225,7 +226,7 @@ face, d'un bout à l'autre, sauf si vous choisissez une autre **Direction**.
 | Direction | `along` | La rainure suit le grand côté de la face. Sinon, l'axe qu'elle suit : `x`, `y` ou `z` |
 | Panneau qui s'y loge | `panel` | Aucun panneau. Sinon, le corps qui se loge dans la rainure : la largeur est son épaisseur plus le jeu, et la rainure est centrée sur lui |
 | Jeu avec le panneau | `clearance` | 0,2 mm |
-| Largeur | `width` | 6 mm, ou l'épaisseur du panneau plus le jeu. Donnez la largeur ou le panneau, pas les deux |
+| Largeur | `width` | Un tiers de la face, 6 mm au plus (6 mm dès 18 mm d'épaisseur), ou l'épaisseur du panneau plus le jeu. Donnez la largeur ou le panneau, pas les deux |
 | Profondeur | `depth` | 8 mm |
 | Décalage | `offset` | Centrée, ou sur le panneau. Sinon, la distance entre le bord de la face le plus proche de l'origine et la rainure. Zéro donne une feuillure |
 | Arrêt au début | `stop_start` | La rainure débouche. Sinon, cette longueur de bois reste au bout le plus proche de l'origine |
@@ -294,6 +295,7 @@ longueur.
 |---|---|---|
 | Nombre de divisions | `count` | Queues et vides sur la largeur : le nombre impair qui donne les queues les plus carrées, 3 au minimum |
 | Commencer par une queue | `swap` | Décoché : la première pièce commence par un vide, du côté le plus proche de l'origine |
+| Jeu | `clearance` | 0. Ajouté à chaque logement entre deux doigts, moitié de chaque côté : 0,1 à 0,2 pour un assemblage usiné |
 
 Exemple : deux pièces de 18 × 100 mm reçoivent cinq divisions de 20 mm, avec deux queues sur la
 première pièce.
@@ -360,7 +362,7 @@ longueur.
 | Jeu autour de l'étagère | `clearance` | 0 : l'entaille fait l'épaisseur de l'étagère. Sinon, l'entaille est plus large d'autant, moitié de chaque côté de l'étagère. Entaille droite seulement |
 | Arrêt au début | `stop_start` | L'entaille débouche. Sinon, cette longueur de bois reste au bout le plus proche de l'origine |
 | Arrêt à la fin | `stop_end` | Même chose, à l'autre bout |
-| Pente en queue d'aronde 1:N | `slope` | 0 : une entaille droite. Sinon, une queue d'aronde glissée : la languette s'élargit dans le côté selon cette pente, 6 pour 1:6 |
+| Pente en queue d'aronde 1:N | `slope` | 0 : une entaille droite. Sinon, une queue d'aronde glissée, de 4 à 10 : la languette s'élargit dans le côté selon cette pente, 6 pour 1:6 |
 
 Exemple : une étagère de 18 mm entre de 6 mm dans un côté de 18 mm.
 
@@ -468,7 +470,8 @@ Le **Tracé** suit l'un des deux usages :
 |---|---|---|
 | Tracé | `style` | `cabinetmaker` (ébéniste) ; ou `joiner` (menuisier) |
 | Nombre de queues | `count` | Selon le tracé, d'après la largeur |
-| Pente 1:N | `slope` | 5 en ébéniste, 6 en menuisier. L'usage va de 1:5 à 1:8 ; 8 donne une pente fine pour bois dur |
+| Bois | `wood` | `any` (indifférent) ; `softwood` (tendre, résineux) donne une pente de 6, `hardwood` (dur, feuillu) une pente de 8, quand la pente est vide |
+| Pente 1:N | `slope` | 5 en ébéniste, 6 en menuisier. De 4 à 10 ; hors de 1:5 à 1:8, l'usage, un avertissement s'affiche |
 | Largeur d'un tenon au petit bout | `pin` | `a` en ébéniste ; en menuisier, une division moins le fruit d'un flanc. Les tenons de rive font le double en ébéniste, la moitié en menuisier |
 | Recouvrement | `lap` | 0 : queues traversantes. Sinon, le bois laissé devant les queues, pour des queues semi-cachées : 4 ou 5 mm sur une devanture de tiroir |
 
@@ -498,6 +501,7 @@ chevauchent vues de dessus n'ont pas besoin de se toucher : dessinées dans le m
 | Longueur de la vis | `length` | Deux fois et demie la première pièce, arrondie à 5 mm, sans dépasser les deux pièces moins 3 mm |
 | Nombre de vis | `count` | Une, deux à partir de 60 mm, puis une tous les 150 mm environ |
 | Fraiser les têtes | `countersink` | Coché : une fraisure à 90 degrés, large de deux diamètres |
+| Bois | `wood` | `any` : un avant-trou de 0,7 diamètre ; `softwood` : 0,55 diamètre, la vis tient mieux dans un bois tendre |
 
 Exemple : un côté de 18 mm sur un bout d'étagère reçoit deux vis de 4 × 45 mm : trous de 4,5 mm
 fraisés à 8 mm, et avant-trous de 3 mm profonds de 27 mm.

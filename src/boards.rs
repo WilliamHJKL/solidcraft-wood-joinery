@@ -37,6 +37,29 @@ pub fn across(c: &Contact, second: &Aabb) -> (usize, usize) {
     longer.into_iter().find(|&(_, m)| c.hi[m] - c.lo[m] < second.size(m) - FIT).unwrap_or(longer[0])
 }
 
+/// The axis along which a board is thinnest: its thickness.
+pub fn thinnest(b: &Aabb) -> usize {
+    (0..3).min_by(|&x, &y| b.size(x).total_cmp(&b.size(y))).unwrap_or(0)
+}
+
+/// `v`, when it is a positive length; `name` says which one is not.
+pub fn positive(name: &str, v: f64) -> Result<f64, String> {
+    if v.is_finite() && v > 0.0 {
+        Ok(v)
+    } else {
+        Err(format!("{name} must be a positive length"))
+    }
+}
+
+/// `v`, when it is zero or a positive length.
+pub fn not_negative(name: &str, v: f64) -> Result<f64, String> {
+    if v.is_finite() && v >= 0.0 {
+        Ok(v)
+    } else {
+        Err(format!("{name} must be zero or a positive length"))
+    }
+}
+
 pub fn measurable(b: &Aabb) -> Result<(), String> {
     for a in 0..3 {
         if !(b.min[a].is_finite() && b.max[a].is_finite() && b.size(a) > FIT) {
@@ -201,6 +224,27 @@ pub fn cut_block(target: &Aabb, lo: [f64; 3], hi: [f64; 3]) -> Block {
         size[a] = h - l;
     }
     Block { corner, size }
+}
+
+/// The wood the boards are made of, when it changes a default: a dovetail's slope, a screw's
+/// pilot hole. `Any` keeps the defaults of earlier versions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Wood {
+    #[default]
+    Any,
+    Soft,
+    Hard,
+}
+
+impl Wood {
+    pub fn parse(text: &str) -> Option<Wood> {
+        match text {
+            "" | "any" => Some(Wood::Any),
+            "softwood" => Some(Wood::Soft),
+            "hardwood" => Some(Wood::Hard),
+            _ => None,
+        }
+    }
 }
 
 /// A board whose flat faces lie square to X, Y or Z over less than this share of their area is

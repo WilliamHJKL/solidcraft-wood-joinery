@@ -19,6 +19,8 @@ pub struct Options {
     pub count: Option<u32>,
     /// A countersink for the head. Default: true.
     pub countersink: Option<bool>,
+    /// The pilot hole: 0.55 of the screw in softwood, 0.7 in hardwood and by default.
+    pub wood: crate::boards::Wood,
 }
 
 /// A countersink: a cone that narrows from `diameter` to `top_diameter` over `height`.
@@ -53,7 +55,7 @@ pub struct Plan {
 /// far to move `first`, the board under the heads, onto the face of `second`. `None` when they
 /// already lie face on face, or do not have their faces the same way.
 pub fn stack(first: &Aabb, second: &Aabb, unlimited: bool) -> Result<Option<[f64; 3]>, String> {
-    let thin = |b: &Aabb| (0..3).min_by(|&x, &y| b.size(x).total_cmp(&b.size(y))).unwrap_or(2);
+    let thin = crate::boards::thinnest;
     let n = thin(first);
     if thin(second) != n {
         return Ok(None);
@@ -143,8 +145,9 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if 0.5 * pitch < head - FIT {
         return Err(format!("{count} screws of {diameter:.3} mm do not fit in {long:.3} mm; give fewer"));
     }
-    // 0.7 of the screw, to the nearest half millimetre.
-    let pilot_diameter = ((0.7 * diameter * 2.0).round() / 2.0).max(0.5);
+    // 0.7 of the screw, to the nearest half millimetre; less in softwood, which the thread needs to grip.
+    let share = if o.wood == crate::boards::Wood::Soft { 0.55 } else { 0.7 };
+    let pilot_diameter = ((share * diameter * 2.0).round() / 2.0).max(0.5);
     // A 90 degree countersink, from the head's diameter down to the clearance hole.
     let sink_depth = if countersink { 0.5 * (head - clearance_diameter) } else { 0.0 };
     if sink_depth >= through - FIT {
@@ -252,6 +255,14 @@ mod tests {
         // The pilot hole starts at the contact and goes 27 mm into the shelf.
         assert_eq!(p.pilots[1], Bore { base: [17.5, 187.5, 209.0], axis: 0, dir: 1.0, diameter: 3.0, height: 27.5 });
         assert_eq!(p.sinks[0].diameter, 9.0);
+    }
+
+    #[test]
+    fn softwood_takes_a_smaller_pilot_hole() {
+        let (side, shelf) = side_and_shelf();
+        let pilot = |wood| plan(side, shelf, &Options { wood, ..Options::default() }).unwrap().pilot_diameter;
+        use crate::boards::Wood;
+        assert_eq!((pilot(Wood::Any), pilot(Wood::Hard), pilot(Wood::Soft)), (3.0, 3.0, 2.0));
     }
 
     #[test]

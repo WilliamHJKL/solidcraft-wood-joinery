@@ -139,24 +139,29 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
     Ok(out.to_string())
 }
 
-/// The English names of the joints, for the timeline folder that holds each one.
+/// The joints: each entry, the English name of the timeline folder that holds one, and what makes
+/// it. A new joint is one line here, its function and its planning module, and its entry in
+/// plugin/plugin.json.
+type MakeJoint = fn(&str) -> Result<String, PluginError>;
+const JOINTS: [(&str, &str, MakeJoint); 13] = [
+    ("mortise-tenon", "Mortise and tenon", mortise_tenon),
+    ("loose-tenon", "Loose tenon", loose_tenon),
+    ("groove", "Groove", groove),
+    ("tongue-groove", "Tongue and groove", tongue_groove),
+    ("housing", "Housing", housing),
+    ("half-lap", "Half lap", half_lap),
+    ("miter", "Miter", miter),
+    ("scarf", "Scarf", scarf),
+    ("box-joint", "Box joint", box_joint),
+    ("dovetail", "Dovetail", dovetail),
+    ("dowels", "Dowels", dowels),
+    ("biscuits", "Biscuits", biscuits),
+    ("screws", "Screws", screws),
+];
+
+/// The English name of a joint, for the timeline folder that holds it.
 fn label(entry: &str) -> &str {
-    match entry {
-        "mortise-tenon" => "Mortise and tenon",
-        "groove" => "Groove",
-        "half-lap" => "Half lap",
-        "dowels" => "Dowels",
-        "box-joint" => "Box joint",
-        "loose-tenon" => "Loose tenon",
-        "housing" => "Housing",
-        "miter" => "Miter",
-        "tongue-groove" => "Tongue and groove",
-        "scarf" => "Scarf",
-        "dovetail" => "Dovetail",
-        "screws" => "Screws",
-        "biscuits" => "Biscuits",
-        other => other,
-    }
+    JOINTS.iter().find(|(e, _, _)| *e == entry).map_or(entry, |(_, name, _)| name)
 }
 
 /// The joints this plugin made in the open design, kept in the design (capability `storage@0.1`)
@@ -648,10 +653,7 @@ fn pick_joint(kept: &mut Joints, p: &Value) -> Result<usize, PluginError> {
 
 /// The entry of a kind of joint, by its name in English ("Dovetail") or its id ("dovetail").
 fn entry_of_kind(kind: &str) -> Option<&'static str> {
-    const ENTRIES: [&str; 13] = [
-        "mortise-tenon", "loose-tenon", "groove", "tongue-groove", "housing", "half-lap", "miter", "scarf", "box-joint", "dovetail", "dowels", "biscuits", "screws",
-    ];
-    ENTRIES.into_iter().find(|e| *e == kind || label(e).eq_ignore_ascii_case(kind))
+    JOINTS.iter().find(|(e, name, _)| *e == kind || name.eq_ignore_ascii_case(kind)).map(|(e, _, _)| *e)
 }
 
 /// Deletes a joint: its features and its folder leave the timeline, and the plugin forgets it.
@@ -804,21 +806,9 @@ fn joint(entry: &str, params: &str) -> Result<String, PluginError> {
     BEFORE.with(|b| *b.borrow_mut() = None);
     CREATED.with(|c| c.borrow_mut().clear());
     RESOLVED.with(|r| r.borrow_mut().clear());
-    match entry {
-        "mortise-tenon" => mortise_tenon(params),
-        "groove" => groove(params),
-        "half-lap" => half_lap(params),
-        "dowels" => dowels(params),
-        "box-joint" => box_joint(params),
-        "loose-tenon" => loose_tenon(params),
-        "housing" => housing(params),
-        "miter" => miter(params),
-        "tongue-groove" => tongue_groove(params),
-        "scarf" => scarf(params),
-        "dovetail" => dovetail(params),
-        "screws" => screws(params),
-        "biscuits" => biscuits(params),
-        other => Err(invalid("entry", format!("unknown entry `{other}`"))),
+    match JOINTS.iter().find(|(e, _, _)| *e == entry) {
+        Some((_, _, make)) => make(params),
+        None => Err(invalid("entry", format!("unknown entry `{entry}`"))),
     }
 }
 
@@ -956,6 +946,14 @@ fn count(p: &Value, field: &str) -> Result<Option<u32>, PluginError> {
     params::count(p, field).map_err(|reason| invalid(field, reason))
 }
 
+/// The wood field of a dovetail or of screws: empty or `any` keeps the defaults.
+fn wood(p: &Value) -> Result<boards::Wood, PluginError> {
+    match p.get("wood") {
+        None | Some(Value::Null) => Ok(boards::Wood::Any),
+        Some(v) => v.as_str().map(choice).and_then(boards::Wood::parse).ok_or_else(|| invalid("wood", "expected any, softwood or hardwood")),
+    }
+}
+
 fn flag(p: &Value, field: &str, default: bool) -> Result<bool, PluginError> {
     params::flag(p, field, default).map_err(|reason| invalid(field, reason))
 }
@@ -970,6 +968,11 @@ struct Pair {
     volume_a: f64,
     volume_b: f64,
     moved: [f64; 3],
+}
+
+/// A length in mm to six decimals: the box and cylinder inputs keep float noise out of the design.
+fn r(v: f64) -> f64 {
+    (v * 1e6).round() / 1e6
 }
 
 /// What a body must look like once the entry has run.
@@ -1161,8 +1164,7 @@ fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 
     let (volume_a, volume_b) = (volume(&measured, &first)?, volume(&measured, &second)?);
     let mut moved = [0.0; 3];
     if flag(p, "align", false)? {
-        let r = |v: f64| (v * 1e6).round() / 1e6;
-        let by = shift(&a, &b).map_err(|reason| invalid("align", reason))?.map(r);
+            let by = shift(&a, &b).map_err(|reason| invalid("align", reason))?.map(r);
         if by.iter().any(|d| *d != 0.0) {
             run("solid.move", json!({ "bodies": [first], "translate": by }))?;
             // Its faces moved with it: `flats` asks for them again.
@@ -1275,8 +1277,6 @@ fn bbox(measured: &Value, name: &str) -> Result<Aabb, PluginError> {
 }
 
 fn add(block: &Block, operation: &str, target: &str, name: &str) -> Result<(), PluginError> {
-    // Six decimals: the box inputs are millimetres, and this keeps float noise out of the design.
-    let r = |v: f64| (v * 1e6).round() / 1e6;
     run(
         "solid.box",
         json!({
@@ -1329,7 +1329,6 @@ fn free_names(prefix: &str, count: usize) -> Result<Vec<String>, PluginError> {
 
 /// A new body from a block.
 fn body_from(block: &Block, body_name: &str, name: &str) -> Result<(), PluginError> {
-    let r = |v: f64| (v * 1e6).round() / 1e6;
     run(
         "solid.box",
         json!({
@@ -1348,7 +1347,6 @@ fn body_from(block: &Block, body_name: &str, name: &str) -> Result<(), PluginErr
 /// A cut at an angle: a tool box along the axes, turned about a line, then cut from `target`.
 /// The cut uses the tool up.
 fn slanted_cut(target: &str, tool: &Tool, tool_name: &str, label: &str) -> Result<(), PluginError> {
-    let r = |v: f64| (v * 1e6).round() / 1e6;
     body_from(&tool.block, tool_name, &format!("{label} tool"))?;
     run(
         "solid.move",
@@ -1358,7 +1356,6 @@ fn slanted_cut(target: &str, tool: &Tool, tool_name: &str, label: &str) -> Resul
 }
 
 fn bore(b: &Bore, operation: Value, name: &str) -> Result<(), PluginError> {
-    let r = |v: f64| (v * 1e6).round() / 1e6;
     let mut axis = [0.0; 3];
     axis[b.axis] = b.dir;
     let mut args = json!({
@@ -1406,6 +1403,7 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
         drawbore: length(&p, "drawbore")?.unwrap_or(0.0),
         wedges: count(&p, "wedges")?.unwrap_or(0),
         wedge_thickness: length(&p, "wedge_thickness")?,
+        no_grain: flag(&p, "no_grain", false)?,
     };
 
     let faces = Faces { rail: flats(&rail), stile: flats(&stile) };
@@ -1661,7 +1659,7 @@ fn dowels(params: &str) -> Result<String, PluginError> {
 fn box_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_b, moved, .. } = pair(&p, ("first", "second"), finger::align)?;
-    let options = finger::Options { count: count(&p, "count")?, swap: flag(&p, "swap", false)? };
+    let options = finger::Options { count: count(&p, "count")?, swap: flag(&p, "swap", false)?, clearance: length(&p, "clearance")? };
     let plan = finger::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     for socket in &plan.sockets {
         add(socket, "cut", &second, "Finger socket")?;
@@ -1817,8 +1815,7 @@ fn miter(params: &str) -> Result<String, PluginError> {
     // both boards.
     let names = free_names(if keys > 0 { "Miter key" } else { "Miter spline" }, plan.splines.len())?;
     for ((body, _), name) in plan.splines.iter().zip(names) {
-        let r = |v: f64| (v * 1e6).round() / 1e6;
-        body_from(&body.block, &name, "Miter spline")?;
+            body_from(&body.block, &name, "Miter spline")?;
         run(
             "solid.move",
             json!({ "bodies": [name], "origin": body.origin.map(r), "axis": body.axis, "angle": r(body.angle), "name": "Miter spline turn" }),
@@ -1945,6 +1942,7 @@ fn dovetail(params: &str) -> Result<String, PluginError> {
         slope: number(&p, "slope")?,
         pin: length(&p, "pin")?,
         lap: length(&p, "lap")?,
+        wood: wood(&p)?,
     };
     let plan = dovetail::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let tools = free_names("Dovetail tool", 2)?;
@@ -1960,10 +1958,14 @@ fn dovetail(params: &str) -> Result<String, PluginError> {
         run("solid.combine", json!({ "target": first, "tools": [name], "operation": "join", "name": "Dovetail" }))?;
     }
     landed(&[(&first, Want::Bounds(grown(&a, &blanks))), (&second, Want::Cut(volume_b))])?;
+    for w in &plan.warnings {
+        warn(w);
+    }
     Ok(json!({
         "first": first,
         "second": second,
         "tails": plan.tails.len(),
+        "warnings": plan.warnings,
         "style": plan.style.name(),
         "slope": plan.slope,
         "pin_mm": plan.pin,
@@ -2006,9 +2008,9 @@ fn screws(params: &str) -> Result<String, PluginError> {
         length: length(&p, "length")?,
         count: count(&p, "count")?,
         countersink: Some(flag(&p, "countersink", true)?),
+        wood: wood(&p)?,
     };
     let plan = screw::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
-    let r = |v: f64| (v * 1e6).round() / 1e6;
     for hole in &plan.clearance {
         bore(hole, json!({ "operation": "cut", "targets": [first] }), "Screw clearance hole")?;
     }

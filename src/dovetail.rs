@@ -9,6 +9,12 @@ use crate::slant::{beyond, Tool};
 
 /// The most tails one call makes: see `boards::too_many`.
 pub const MAX: u32 = 20;
+/// The slopes a dovetail may take, 1:N: steeper than 1:4 leaves short grain at the tips of the
+/// tails, flatter than 1:10 hardly holds.
+pub const STEEPEST: f64 = 4.0;
+pub const FLATTEST: f64 = 10.0;
+/// The usual range: 1:5 to 1:6 in softwood, up to 1:8 in hardwood.
+const USUAL: (f64, f64) = (5.0, 8.0);
 
 /// How the tails and pins are laid out across the joint.
 ///
@@ -54,6 +60,8 @@ pub struct Options {
     pub pin: Option<f64>,
     /// Wood left in front of the tails, for half-blind dovetails. Default: 0, through dovetails.
     pub lap: Option<f64>,
+    /// Softwood takes a slope of 1:6, hardwood 1:8, when the slope is left empty.
+    pub wood: crate::boards::Wood,
 }
 
 /// One tail: the block it is cut from, and the two tools that slope its sides.
@@ -77,6 +85,8 @@ pub struct Plan {
     pub tail_length: f64,
     /// Volume of one tail outside the tail board, in mm3.
     pub tail_volume: f64,
+    /// What is made, but against common practice: a slope outside the usual range.
+    pub warnings: Vec<String>,
 }
 
 /// Plan dovetails where the end of `first`, the tail board, lies on a face of `second`.
@@ -91,7 +101,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     // the thickness of the tail board. Boards lying flat would have their tails cut across their
     // thickness: that is no dovetail.
     let (l, m) = across(&c, &second);
-    let thinnest = (0..3).min_by(|&x, &y| first.size(x).total_cmp(&first.size(y))).unwrap_or(0);
+    let thinnest = crate::boards::thinnest(&first);
     if l == thinnest {
         return Err("dovetails join boards that meet on edge, as in a drawer corner: these lie flat, so their \
                     tails would cross the thickness. Use a box joint or a half lap instead"
@@ -107,12 +117,21 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         return Err(format!("a lap of {lap:.3} mm leaves no room for the tails in the {:.3} mm board", second.size(n)));
     }
 
-    let slope = o.slope.unwrap_or(match o.style {
-        Style::Cabinetmaker => 5.0,
-        Style::Joiner => 6.0,
+    let slope = o.slope.unwrap_or(match (o.wood, o.style) {
+        (crate::boards::Wood::Soft, _) => 6.0,
+        (crate::boards::Wood::Hard, _) => 8.0,
+        (_, Style::Cabinetmaker) => 5.0,
+        (_, Style::Joiner) => 6.0,
     });
-    if !(slope.is_finite() && slope >= 1.0) {
-        return Err("slope must be 1 or more: 6 means a slope of 1:6".into());
+    if !(slope.is_finite() && (STEEPEST - FIT..=FLATTEST + FIT).contains(&slope)) {
+        return Err(format!("slope must be from {STEEPEST} to {FLATTEST}: 6 means a slope of 1:6"));
+    }
+    let mut warnings = Vec::new();
+    if slope < USUAL.0 - FIT || slope > USUAL.1 + FIT {
+        warnings.push(format!(
+            "a slope of 1:{slope} is outside the usual 1:{} to 1:{}: steeper tails break at their tips, flatter ones hold less",
+            USUAL.0, USUAL.1
+        ));
     }
     if let Some(pin) = o.pin {
         if !(pin.is_finite() && pin >= 2.0 - FIT) {
@@ -196,6 +215,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         tail_narrow,
         tail_length,
         tail_volume: 0.5 * (tail_wide + tail_narrow) * tail_length * thickness,
+        warnings,
     })
 }
 
@@ -282,10 +302,25 @@ mod tests {
         assert!(plan(apart, front, &Options::default()).unwrap_err().contains("does not lie on a face"));
         assert!(err(Options { count: Some(9), ..Options::default() }).contains("under 3 mm"));
         assert!(err(Options { style: Style::Joiner, count: Some(12), ..Options::default() }).contains("pins under 2 mm"));
-        assert!(err(Options { slope: Some(0.5), ..Options::default() }).contains("1 or more"));
+        assert!(err(Options { slope: Some(0.5), ..Options::default() }).contains("from 4 to 10"));
+        assert!(err(Options { slope: Some(3.0), ..Options::default() }).contains("from 4 to 10"));
+        assert!(err(Options { slope: Some(12.0), ..Options::default() }).contains("from 4 to 10"));
         assert!(err(Options { pin: Some(1.0), ..Options::default() }).contains("at least 2"));
         assert!(err(Options { count: Some(0), ..Options::default() }).contains("at least 1"));
         assert!(err(Options { lap: Some(16.0), ..Options::default() }).contains("no room"));
+    }
+
+    #[test]
+    fn the_wood_sets_the_slope_left_empty_and_an_unusual_one_is_warned_of() {
+        let (side, front) = corner();
+        let slope = |wood, style| plan(side, front, &Options { wood, style, ..Options::default() }).unwrap().slope;
+        use crate::boards::Wood;
+        assert_eq!((slope(Wood::Any, Style::Cabinetmaker), slope(Wood::Any, Style::Joiner)), (5.0, 6.0));
+        assert_eq!((slope(Wood::Soft, Style::Cabinetmaker), slope(Wood::Hard, Style::Joiner)), (6.0, 8.0));
+        // A slope given by hand wins over the wood.
+        assert_eq!(plan(side, front, &Options { wood: Wood::Hard, slope: Some(7.0), ..Options::default() }).unwrap().slope, 7.0);
+        assert!(plan(side, front, &Options::default()).unwrap().warnings.is_empty());
+        assert!(plan(side, front, &Options { slope: Some(4.0), count: Some(2), ..Options::default() }).unwrap().warnings[0].contains("outside the usual"));
     }
 
     #[test]
