@@ -203,6 +203,22 @@ pub fn cut_block(target: &Aabb, lo: [f64; 3], hi: [f64; 3]) -> Block {
     Block { corner, size }
 }
 
+/// A board whose flat faces lie square to X, Y or Z over less than this share of their area is
+/// turned: its bounding box is not the board, and no joint can be planned from it.
+pub const SQUARE_ENOUGH: f64 = 0.5;
+
+/// The share of the area of a board's flat faces, each given by its normal and its area, that
+/// lies square to X, Y or Z. A board lying along the axes is near 1, even with miters, a splay
+/// or dovetails cut in it; a board turned by an angle is near 0.
+pub fn square_share(faces: &[([f64; 3], f64)]) -> f64 {
+    let total: f64 = faces.iter().map(|(_, area)| area.max(0.0)).sum();
+    if total <= FIT {
+        return 1.0;
+    }
+    let square: f64 = faces.iter().filter(|(n, _)| n.iter().any(|c| c.abs() >= 1.0 - 1e-6)).map(|(_, area)| area.max(0.0)).sum();
+    square / total
+}
+
 #[cfg(test)]
 pub fn bx(min: [f64; 3], size: [f64; 3]) -> Aabb {
     Aabb { min, max: [min[0] + size[0], min[1] + size[1], min[2] + size[2]] }
@@ -211,6 +227,19 @@ pub fn bx(min: [f64; 3], size: [f64; 3]) -> Aabb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_board_turned_by_an_angle_is_told_from_one_along_the_axes() {
+        let (c, s) = (30f64.to_radians().cos(), 30f64.to_radians().sin());
+        // 18 x 300 x 500, turned 30 degrees about Z: only its two 18 x 300 ends stay square.
+        let turned = [([0.0, 0.0, 1.0], 5400.0), ([0.0, 0.0, -1.0], 5400.0), ([-c, -s, 0.0], 150000.0), ([c, s, 0.0], 150000.0), ([-s, c, 0.0], 9000.0), ([s, -c, 0.0], 9000.0)];
+        assert!(square_share(&turned) < 0.05);
+        // A frame rail mitered at both ends: the miters are a small part of it.
+        let h = std::f64::consts::FRAC_1_SQRT_2;
+        let mitered = [([0.0, 0.0, 1.0], 18000.0), ([0.0, 0.0, -1.0], 18000.0), ([0.0, 1.0, 0.0], 8100.0), ([0.0, -1.0, 0.0], 8100.0), ([h, h, 0.0], 1145.0), ([-h, h, 0.0], 1145.0)];
+        assert!(square_share(&mitered) > 0.9);
+        assert!(square_share(&[]) >= SQUARE_ENOUGH);
+    }
 
     #[test]
     fn boards_joined_by_fingers_still_have_a_contact() {

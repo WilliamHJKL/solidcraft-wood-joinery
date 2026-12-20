@@ -52,6 +52,7 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     CALLS.with(|c| c.set(0));
     NAMES.with(|n| *n.borrow_mut() = None);
     HIDDEN.with(|h| *h.borrow_mut() = None);
+    FACES.with(|f| f.borrow_mut().clear());
     if entry == "panel-refresh" {
         // SolidCraft 0.53 also calls this entry as the panel's design listener, with
         // `{"design": …}`, after each change while the panel is open: with at most 1,000,000 fuel,
@@ -1023,6 +1024,8 @@ thread_local! {
     /// The commands this run has sent to SolidCraft: an ordinary run may send 256 (`MAX_CALLS` in
     /// craft-plugin-wasm), a long job far more (`JOB_CALL_BUDGET`).
     static CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// What `model.faces` gave for each board this joint measured, for `flats`.
+    static FACES: std::cell::RefCell<Vec<(String, Value)>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The two boards of the joint and the pieces it hides in them, for the preview's marks.
     static HIDDEN: std::cell::RefCell<Option<(Aabb, Aabb, Vec<Aabb>)>> = const { std::cell::RefCell::new(None) };
 }
@@ -1152,6 +1155,7 @@ fn known(names: &[(&str, &str)]) -> Result<(), PluginError> {
 fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 3], String>) -> Result<Pair, PluginError> {
     let (first, second) = two(p, names.0, names.1)?;
     known(&[(names.0, &first), (names.1, &second)])?;
+    square(&[(names.0, &first), (names.1, &second)])?;
     let measured = run("inspect.measure", json!({ "bodies": [first, second] }))?;
     let (mut a, b) = (bbox(&measured, &first)?, bbox(&measured, &second)?);
     let (volume_a, volume_b) = (volume(&measured, &first)?, volume(&measured, &second)?);
@@ -1161,6 +1165,8 @@ fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 
         let by = shift(&a, &b).map_err(|reason| invalid("align", reason))?.map(r);
         if by.iter().any(|d| *d != 0.0) {
             run("solid.move", json!({ "bodies": [first], "translate": by }))?;
+            // Its faces moved with it: `flats` asks for them again.
+            FACES.with(|f| f.borrow_mut().retain(|(name, _)| *name != first));
             for (i, d) in by.iter().enumerate() {
                 a.min[i] += d;
                 a.max[i] += d;
@@ -1172,11 +1178,47 @@ fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 
     Ok(Pair { first, second, a, b, volume_a, volume_b, moved })
 }
 
+/// Refuses a board turned by an angle: joints are planned from the boards' boxes, which are the
+/// boards only when they lie along X, Y and Z. Keeps each board's faces for `flats`.
+fn square(boards: &[(&str, &str)]) -> Result<(), PluginError> {
+    FACES.with(|f| f.borrow_mut().clear());
+    for (field, board) in boards {
+        let Ok(listed) = run("model.faces", json!({ "body": board })) else { continue };
+        let faces: Vec<([f64; 3], f64)> = listed
+            .get("faces")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|f| f.get("surface_type").and_then(Value::as_str) == Some("plane"))
+            .filter_map(|f| {
+                let n = f.get("plane_normal")?.as_array()?;
+                Some(([n.first()?.as_f64()?, n.get(1)?.as_f64()?, n.get(2)?.as_f64()?], f.get("area")?.as_f64()?))
+            })
+            .collect();
+        FACES.with(|f| f.borrow_mut().push(((*board).to_owned(), listed)));
+        if boards::square_share(&faces) < boards::SQUARE_ENOUGH {
+            return Err(invalid(
+                field,
+                format!(
+                    "`{board}` is turned by an angle, not square to X, Y and Z: the joint is planned from boards that lie \
+                     along the axes. Make the joint before turning the boards, then turn them together"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The flat faces of a body, as `model.faces` gives them. None when the app cannot list them:
 /// the joint then goes by the boxes alone.
 fn flats(body: &str) -> Vec<Flat> {
-    let Ok(listed) = run("model.faces", json!({ "body": body })) else {
-        return Vec::new();
+    let kept = FACES.with(|f| f.borrow().iter().find(|(name, _)| name == body).map(|(_, listed)| listed.clone()));
+    let listed = match kept {
+        Some(listed) => listed,
+        None => match run("model.faces", json!({ "body": body })) {
+            Ok(listed) => listed,
+            Err(_) => return Vec::new(),
+        },
     };
     let three = |v: Option<&Value>| -> Option<[f64; 3]> {
         let v = v?.as_array()?;
@@ -1504,6 +1546,7 @@ fn groove(params: &str) -> Result<String, PluginError> {
         bodies.push(("panel", panel.as_str()));
     }
     known(&bodies)?;
+    square(&bodies[..1])?;
     let names: Vec<&str> = bodies.iter().map(|(_, name)| *name).collect();
     let measured = run("inspect.measure", json!({ "bodies": names }))?;
     let stock = bbox(&measured, &board)?;

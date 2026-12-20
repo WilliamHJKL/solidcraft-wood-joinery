@@ -923,6 +923,24 @@ def main():
         got = c.cli("upd_reopen", [set_h(60), update, MEASURE], "--in", str(saved_upd))
         c.report(bodies_of(got[-1]) == fresh, f"a saved design reopened updates its joints: {bodies_of(got[-1])}")
 
+        # Boards turned by an angle: their boxes are not the boards, so a joint planned from them
+        # would land in the air. Refused, saying why. Turned a quarter turn, they lie along the axes.
+        turn = lambda deg: [box("Side", [0, 0, 18], (18, 300, 500), first=True), box("Bottom", [0, 0, 0], (400, 300, 18)),
+                            {"command": "solid.move", "params": {"bodies": ["Side", "Bottom"], "axis": [0, 0, 1], "angle": deg}}]
+        c.refuse_entry("turned_biscuits", "biscuits on boards turned 30 degrees", turn(30), "biscuits", {"first": "Side", "second": "Bottom"}, "turned by an angle")
+        c.refuse_entry("turned_tenon", "a tenon on boards turned 30 degrees", turn(30), "mortise-tenon", {"rail": "Side", "stile": "Bottom"}, "turned by an angle")
+        got = c.cli("quarter_biscuits", [*turn(90), c.run("biscuits", {"first": "Side", "second": "Bottom"}), MEASURE])
+        c.report(len([b for b in got[-1]["bodies"] if b["name"].startswith("Biscuit ")]) == 2, "biscuits on boards turned 90 degrees are made")
+
+        # A mortise near the end of the stile: the rail flush with its top leaves 6 mm of short grain.
+        top = boards([35, 0, 785])
+        got = c.cli("end_wood", [*top, c.joint({"rail": "Rail", "stile": "Stile"})])
+        said = got[-1]["result"].get("warnings", [])
+        c.report(any("end of the stile" in w for w in said), f"a mortise 6 mm from the end of the stile is warned of: {said}")
+        got = c.cli("end_wood_haunch", [*top, c.joint({"rail": "Rail", "stile": "Stile", "variant": "haunched"})])
+        said = got[-1]["result"].get("warnings", [])
+        c.report(not any("end of the stile" in w for w in said), f"the haunched variant there is not: {said}")
+
         # Preview marks. A joint hidden in the wood shows nothing in a preview, which draws the
         # boards opaque; in a preview it adds thin orange plates through the boards, one for each
         # piece, 0.5 mm proud of both faces. A run whose result is kept makes none.

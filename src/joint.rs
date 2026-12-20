@@ -202,6 +202,8 @@ const OVERCUT: f64 = 0.5;
 /// A tenon is at most this many times as wide as it is thick. A wider one is split into twin
 /// tenons with a short haunch between them, so each mortise stays short and the rail can move.
 pub const WIDEST: f64 = 6.0;
+/// The least wood, in mm, between a mortise and the end of the stile, whatever the tenon.
+pub const END_WOOD: f64 = 12.0;
 
 /// The tenons across `lo..hi`: the whole span, or twin tenons a third of it wide each, with the
 /// middle third left for a haunch.
@@ -713,6 +715,21 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
             2.0 * half
         ));
     }
+    // A mortise near the end of the stile, along its grain, leaves short grain that breaks out
+    // when the joint is wedged, pegged or clamped: twice the tenon, 12 mm at least. A haunch is
+    // the cure, and a bridle is open there by design.
+    if matches!(o.variant, Variant::Classic | Variant::Through) && crate::boards::long_axis(&stile) == Some(w) {
+        let lo = parts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min) - clr;
+        let hi = parts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max) + clr;
+        let end = (lo - stile.min[w]).min(stile.max[w] - hi);
+        let least = (2.0 * t).max(END_WOOD);
+        if end < least - FIT {
+            warnings.push(format!(
+                "the mortise is {end:.1} mm from the end of the stile, under {least:.1} mm: the short grain there may break out. \
+                 Leave a horn (a longer stile, cut off after glue-up), take a wider shoulder, or use the haunched variant"
+            ));
+        }
+    }
     if crate::boards::long_axis(&stile) == Some(e) {
         warnings.push("the mortise runs across the grain of the stile and may split it; a rail lying flat would rather have its tenon on edge, or dowels".into());
     }
@@ -808,6 +825,20 @@ mod tests {
         assert!(plan(rail, stile, &through).unwrap_err().contains("runs through the whole"));
         let double = Options { double: true, clearance: Some(2.0), ..Options::default() };
         assert!(plan(rail, stile, &double).unwrap_err().contains("into one"));
+    }
+
+    #[test]
+    fn a_mortise_near_the_end_of_the_stile_is_warned_of() {
+        // The rail flush with the top of the 830 mm stile: a 6 mm shoulder leaves 6 mm of short grain.
+        let (rail, stile) = cabinet(785.0);
+        let near = |o: &Options| plan(rail, stile, o).unwrap().warnings.iter().any(|w| w.contains("end of the stile"));
+        assert!(near(&Options::default()));
+        assert!(near(&Options { variant: Variant::Through, ..Options::default() }));
+        // A 12 mm shoulder is enough; the haunched variant and a rail lower down are not warned of.
+        assert!(!near(&Options { shoulder: Some(12.0), ..Options::default() }));
+        assert!(!near(&Options { variant: Variant::Haunched, ..Options::default() }));
+        let (low, _) = cabinet(400.0);
+        assert!(!plan(low, stile, &Options::default()).unwrap().warnings.iter().any(|w| w.contains("end of the stile")));
     }
 
     #[test]
