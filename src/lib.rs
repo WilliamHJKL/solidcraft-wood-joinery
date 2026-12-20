@@ -12,6 +12,7 @@ pub mod groove;
 pub mod housing;
 pub mod joint;
 pub mod lap;
+pub mod mark;
 pub mod loose;
 pub mod miter;
 #[cfg(any(target_arch = "wasm32", test))]

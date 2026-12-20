@@ -12,7 +12,7 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
-You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.64.0). On SolidCraft 0.50 to 0.54,
+You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.68.0). On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
 it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
@@ -609,9 +609,13 @@ timeline, its boards are as before it, and the plugin forgets it. One undo bring
 - A tabled scarf has square ends and one plain key, not a pair of folding wedges. A miter is cut across the whole board.
 - The cuts at an angle add many features: six for a miter or a scarf, nine for each dovetail.
 - SolidCraft stops a plugin command after 30 seconds. So one call makes at most 30 dowels,
-  30 biscuits, 40 loose tenons, 15 screws, 20 dovetails or 60 box joint divisions. Above that,
+  30 biscuits, 40 loose tenons (24 Dominos with their bodies, 36 without), 15 screws, 20 dovetails
+  or 60 box joint divisions. Above that,
   the command refuses and changes nothing. A count worked out from the length stops at the same
   number: on a very long joint, the pieces are further apart.
+- Biscuits, dowels, loose tenons and mortises lie inside the boards, where SolidCraft's preview
+  cannot show them. In a joint window's preview, each one is marked by a thin orange plate
+  through the board, 0.5 mm proud of its faces. Run never makes these plates.
 - The French package gives its messages in French; the names of the joints' folders
   (*Mortise and tenon: Rail / Stile*) stay in English, as designs keep them.
 

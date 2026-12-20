@@ -11,6 +11,7 @@ use crate::groove;
 use crate::housing;
 use crate::joint::{plan_on, Aabb, Block, Faces, Flat, Options, Position, Variant};
 use crate::lap;
+use crate::mark;
 use crate::loose;
 use crate::miter;
 use crate::params;
@@ -50,6 +51,7 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     // Each run starts its own count of host calls, with no body names known yet.
     CALLS.with(|c| c.set(0));
     NAMES.with(|n| *n.borrow_mut() = None);
+    HIDDEN.with(|h| *h.borrow_mut() = None);
     if entry == "panel-refresh" {
         // SolidCraft 0.53 also calls this entry as the panel's design listener, with
         // `{"design": …}`, after each change while the panel is open: with at most 1,000,000 fuel,
@@ -125,6 +127,7 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
     }
     sync_summary(&mut kept, &touched, &before, exempt, false)?;
     kept.save()?;
+    show_hidden()?;
     let mut out: Value = serde_json::from_str(&out).unwrap_or_else(|_| json!({}));
     if let (Some(out), Some(folder)) = (out.as_object_mut(), folder) {
         out.insert("folder".into(), json!(folder));
@@ -1020,6 +1023,42 @@ thread_local! {
     /// The commands this run has sent to SolidCraft: an ordinary run may send 256 (`MAX_CALLS` in
     /// craft-plugin-wasm), a long job far more (`JOB_CALL_BUDGET`).
     static CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The two boards of the joint and the pieces it hides in them, for the preview's marks.
+    static HIDDEN: std::cell::RefCell<Option<(Aabb, Aabb, Vec<Aabb>)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The calls an ordinary run may send, and those kept back after the marks for the panel.
+const RUN_CALLS: usize = 256;
+const MARK_RESERVE: usize = 16;
+
+/// Notes the pieces a joint hides inside boards `a` and `b`, for `show_hidden`.
+fn hide(a: Aabb, b: Aabb, pieces: Vec<Aabb>) {
+    HIDDEN.with(|h| *h.borrow_mut() = Some((a, b, pieces)));
+}
+
+/// In a preview, marks the pieces the joint hides (see mark.rs): thin orange plates through the
+/// boards. A run whose result is kept, and a host that cannot say, gets none.
+fn show_hidden() -> Result<(), PluginError> {
+    let Some((a, b, pieces)) = HIDDEN.with(|h| h.borrow_mut().take()) else { return Ok(()) };
+    if pieces.is_empty() {
+        return Ok(());
+    }
+    let preview = run("plugin.preview", json!({})).ok().and_then(|v| v.get("preview").and_then(Value::as_bool)).unwrap_or(false);
+    if !preview {
+        return Ok(());
+    }
+    // One call per mark, one to colour them all.
+    let room = RUN_CALLS.saturating_sub(calls() + MARK_RESERVE + 1);
+    let marks = mark::plan(&pieces, &a, &b, room);
+    let names = free_names("Joint preview", marks.len())?;
+    for (block, name) in marks.iter().zip(&names) {
+        body_from(block, name, "Joint preview")?;
+    }
+    if !names.is_empty() {
+        // An older SolidCraft without this look still shows the marks, in the New Body colour.
+        let _ = run("appearance.assign", json!({ "bodies": names, "color": mark::COLOR, "opacity": mark::OPACITY }));
+    }
+    Ok(())
 }
 
 /// What a long job may call: "Update joints" is one (`"job": true` in the manifest), and SolidCraft
@@ -1370,6 +1409,7 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
     }
     let rail_before = plan.fit.map_or(rail_box, |fit| fit.rail);
     landed(&[(&rail, Want::Bounds(grown(&rail_before, &plan.tenon))), (&stile, Want::Cut(stile_volume))])?;
+    hide(rail_box, stile_box, plan.mortise.iter().map(mark::of_block).collect());
     // Each peg: a hole through the stile and the tenon, then the peg itself.
     for (peg, name) in plan.pegs.iter().zip(free_names("Peg", plan.pegs.len())?) {
         let mut out = peg.base;
@@ -1555,6 +1595,7 @@ fn dowels(params: &str) -> Result<String, PluginError> {
         bore(hole, json!({ "operation": "cut", "targets": [second] }), "Dowel hole")?;
     }
     landed(&[(&first, Want::Cut(volume_a)), (&second, Want::Cut(volume_b))])?;
+    hide(a, b, plan.dowels.iter().map(mark::of_bore).collect());
     if with_bodies {
         for (peg, name) in plan.dowels.iter().zip(free_names("Dowel", plan.dowels.len())?) {
             bore(peg, json!({ "operation": "new", "body_name": name }), "Dowel")?;
@@ -1634,6 +1675,12 @@ fn loose_tenon(params: &str) -> Result<String, PluginError> {
         cut_shape(mortise, &second, label)?;
     }
     landed(&[(&first, Want::Cut(volume_a)), (&second, Want::Cut(volume_b))])?;
+    let shape_box = |s: &loose::Shape| match s {
+        loose::Shape::Square(block) => mark::of_block(block),
+        loose::Shape::Rounded { core, ends } => ends.iter().fold(mark::of_block(core), |u, e| mark::union(&u, &mark::of_bore(e))),
+    };
+    // The mortises in both boards, end to end: the tenon that fills them.
+    hide(a, b, plan.mortises_first.iter().zip(&plan.mortises_second).map(|(x, y)| mark::union(&shape_box(x), &shape_box(y))).collect());
     if with_bodies {
         for (tenon, name) in plan.tenons.iter().zip(free_names(body, plan.tenons.len())?) {
             match tenon {
@@ -1980,6 +2027,7 @@ fn biscuits(params: &str) -> Result<String, PluginError> {
         bore(slot, json!({ "operation": "cut", "targets": [second] }), "Biscuit slot")?;
     }
     landed(&[(&first, Want::Cut(volume_a)), (&second, Want::Cut(volume_b))])?;
+    hide(a, b, plan.pieces());
     if with_bodies {
         // A biscuit is what the two discs of the blade share.
         let names = free_names("Biscuit", plan.slots_first.len())?;

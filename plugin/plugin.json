@@ -1,7 +1,7 @@
 {
   "id": "wood-joinery",
   "name": "Wood joinery",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "min_host_version": "0.55.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
@@ -1475,11 +1475,13 @@
       }
     ],
     "commands": [
+      "appearance.assign",
       "document.inspect",
       "inspect.interference",
       "inspect.measure",
       "model.faces",
       "parameters.list",
+      "plugin.preview",
       "selection.get",
       "solid.box",
       "solid.combine",

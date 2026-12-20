@@ -74,6 +74,9 @@ pub const MAX: u32 = 40;
 /// the body), and SolidCraft's default ceiling of 256 cannot be raised at install
 /// (`24 * 9 + 30 = 246`). Without bodies the limit stays `MAX`, as before.
 pub const MAX_DOMINO: u32 = 24;
+/// The most Dominos without their bodies: each still takes 6 host calls, 3 per rounded mortise
+/// (`36 * 6 + 30 = 246`). 40 of them ran out of calls in 0.20.0 and earlier.
+pub const MAX_DOMINO_MORTISES: u32 = 36;
 
 /// What the user may set. `None` means the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -137,7 +140,11 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             "a {thickness:.3} mm tenon leaves no cheek beside it: the boards touch over {short:.3} mm only"
         ));
     }
-    let (max, what) = if o.domino.is_some() && o.bodies { (MAX_DOMINO, "Dominos") } else { (MAX, "tenons") };
+    let (max, what) = match (o.domino.is_some(), o.bodies) {
+        (true, true) => (MAX_DOMINO, "Dominos"),
+        (true, false) => (MAX_DOMINO_MORTISES, "Dominos"),
+        _ => (MAX, "tenons"),
+    };
     let count = match o.count {
         Some(0) => return Err("count must be at least 1".into()),
         Some(k) if k > max => return Err(too_many(k, max, what)),
@@ -359,8 +366,12 @@ mod tests {
         let with = Options { domino: d, bodies: true, ..Options::default() };
         assert_eq!(plan(a, b, &with).unwrap().tenons.len() as u32, MAX_DOMINO);
         assert!(plan(a, b, &Options { count: Some(MAX_DOMINO + 1), ..with }).unwrap_err().contains(&format!("{MAX_DOMINO} or fewer")));
-        // Without bodies, a saved design with more Dominos still updates.
-        assert!(plan(a, b, &Options { domino: d, count: Some(30), ..Options::default() }).is_ok());
+        // Without bodies, a saved design with more Dominos still updates, up to their own ceiling.
+        let bare = Options { domino: d, ..Options::default() };
+        assert!(plan(a, b, &Options { count: Some(30), ..bare }).is_ok());
+        assert_eq!(plan(a, b, &bare).unwrap().tenons.len() as u32, MAX_DOMINO_MORTISES);
+        assert!(plan(a, b, &Options { count: Some(MAX_DOMINO_MORTISES + 1), ..bare }).unwrap_err().contains(&format!("{MAX_DOMINO_MORTISES} or fewer")));
         assert!(u64::from(MAX_DOMINO) * 9 + 30 <= 256);
+        assert!(u64::from(MAX_DOMINO_MORTISES) * 6 + 30 <= 256);
     }
 }

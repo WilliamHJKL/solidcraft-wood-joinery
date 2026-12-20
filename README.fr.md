@@ -14,7 +14,7 @@ reconstruit sans lui.
 
 ## Installer
 
-Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.64.0). Avec SolidCraft 0.50
+Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.68.0). Avec SolidCraft 0.50
 à 0.54, installez la
 [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) : elle a
 les mêmes assemblages, et ses notes disent ce qui manque à son panneau Assemblages avant la 0.53.
@@ -663,9 +663,14 @@ remet.
 - Les coupes en biais ajoutent beaucoup de fonctions : six pour un onglet ou une enture, neuf
   par queue d'aronde.
 - SolidCraft arrête une commande de plugin au bout de 30 secondes. Un appel fait donc au plus
-  30 tourillons, 30 lamelles, 40 faux tenons, 15 vis, 20 queues d'aronde ou 60 divisions de
+  30 tourillons, 30 lamelles, 40 faux tenons (24 dominos avec leurs corps, 36 sans), 15 vis,
+  20 queues d'aronde ou 60 divisions de
   queues droites. Au-delà, la commande refuse et ne modifie rien. Le nombre calculé d'après la
   longueur s'arrête au même chiffre : sur un très long assemblage, les pièces sont plus espacées.
+- Les lamelles, tourillons, faux tenons et mortaises sont à l'intérieur des pièces, là où l'aperçu
+  de SolidCraft ne peut pas les montrer. Dans l'aperçu d'une fenêtre d'assemblage, chacun est
+  signalé par une fine plaque orange qui traverse la pièce et dépasse de 0,5 mm de ses faces.
+  « Exécuter » ne crée jamais ces plaques.
 - Le paquet français donne ses messages en français ; les noms des dossiers d'assemblage
   (*Mortise and tenon: Rail / Stile*) restent en anglais, tels que les conceptions les gardent.
 

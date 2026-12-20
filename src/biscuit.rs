@@ -34,6 +34,26 @@ pub struct Plan {
     pub slot_volume: f64,
 }
 
+impl Plan {
+    /// The box of each biscuit: what the two discs of the blade share, as long as a slot.
+    pub fn pieces(&self) -> Vec<Aabb> {
+        self.slots_first
+            .iter()
+            .zip(&self.slots_second)
+            .map(|(one, other)| {
+                let (a, b) = (crate::mark::of_bore(one), crate::mark::of_bore(other));
+                let mut both = Aabb { min: [0, 1, 2].map(|i| a.min[i].max(b.min[i])), max: [0, 1, 2].map(|i| a.max[i].min(b.max[i])) };
+                let wide: Vec<usize> = (0..3).filter(|&i| i != one.axis && (both.size(i) - BLADE).abs() < 1e-6).collect();
+                for i in wide {
+                    let mid = 0.5 * (both.min[i] + both.max[i]);
+                    (both.min[i], both.max[i]) = (mid - 0.5 * self.slot_length, mid + 0.5 * self.slot_length);
+                }
+                both
+            })
+            .collect()
+    }
+}
+
 /// Plan biscuits across the faces where `first` and `second` touch.
 pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     measurable(&first)?;
@@ -108,6 +128,19 @@ mod tests {
     /// Two 600 x 100 x 18 boards of a panel, edge to edge along Y.
     fn panel() -> (Aabb, Aabb) {
         (bx([0.0, 0.0, 0.0], [600.0, 100.0, 18.0]), bx([0.0, 100.0, 0.0], [600.0, 100.0, 18.0]))
+    }
+
+    #[test]
+    fn a_biscuit_box_spans_the_slot_and_both_depths() {
+        let (a, b) = panel();
+        let p = plan(a, b, &Options::default()).unwrap();
+        let pieces = p.pieces();
+        assert_eq!(pieces.len(), p.slots_first.len());
+        let one = pieces[0];
+        let sizes: Vec<f64> = (0..3).map(|i| (one.size(i) * 1e6).round() / 1e6).collect();
+        let mut sorted = sizes.clone();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(sorted, vec![KERF, 2.0 * p.depth, (p.slot_length * 1e6).round() / 1e6], "{sizes:?}");
     }
 
     #[test]

@@ -923,6 +923,43 @@ def main():
         got = c.cli("upd_reopen", [set_h(60), update, MEASURE], "--in", str(saved_upd))
         c.report(bodies_of(got[-1]) == fresh, f"a saved design reopened updates its joints: {bodies_of(got[-1])}")
 
+        # Preview marks. A joint hidden in the wood shows nothing in a preview, which draws the
+        # boards opaque; in a preview it adds thin orange plates through the boards, one for each
+        # piece, 0.5 mm proud of both faces. A run whose result is kept makes none.
+        cab = [box("Side", [0, 0, 18], (18, 300, 500), first=True), box("Bottom", [0, 0, 0], (400, 300, 18))]
+        sb2 = {"first": "Side", "second": "Bottom"}
+        for entry, setup, params, piece in (("biscuits", cab, sb2, "Biscuit"), ("dowels", cab, sb2, "Dowel"),
+                                            ("loose-tenon", cab, sb2, "Loose tenon"), ("mortise-tenon", mid, {"rail": "Rail", "stile": "Stile"}, None)):
+            for preview in (True, False):
+                step = c.run(entry, params)
+                step["params"]["preview"] = preview
+                got = c.cli(f"mark_{entry}_{preview}", [*setup, step, MEASURE])[-1]["bodies"]
+                marks = [b for b in got if b["name"].startswith("Joint preview")]
+                pieces = 1 if piece is None else len([b for b in got if b["name"].startswith(piece + " ")])
+                if not preview:
+                    c.report(not marks, f"{entry}: a kept run makes no preview mark: {[b['name'] for b in marks]}")
+                    continue
+                # Each mark goes through the side, along X from 0 to 18, or through the stile, which is
+                # as thin across as along (35 square), along Y from 0 to 35: 0.5 mm proud of both faces.
+                axis, lo, hi = (1, -0.5, 35.5) if piece is None else (0, -0.5, 18.5)
+                spans = [(round(b["bbox"]["min"][axis], 3), round(b["bbox"]["max"][axis], 3)) for b in marks]
+                ok = len(marks) == pieces and pieces > 0 and all(abs(s - lo) < 1e-3 and abs(e - hi) < 1e-3 for s, e in spans)
+                c.report(ok, f"{entry}: a preview marks {len(marks)} hidden pieces of {pieces}, across {'XY'[axis]} {spans[:1]}")
+
+        # The most pieces one call makes, previewed: the marks fit in what is left of the 256 calls,
+        # one each or one plate over the row, and the preview still runs.
+        long_cab = [box("Side", [0, 0, 18], (18, 3000, 500), first=True), box("Bottom", [0, 0, 0], (400, 3000, 18))]
+        for entry, extra, what in (("biscuits", {"count": 30}, "30 biscuits"), ("dowels", {"count": 30}, "30 dowels"),
+                                   ("loose-tenon", {"domino": "6x40", "count": 24}, "24 Dominos with their bodies"),
+                                   ("loose-tenon", {"domino": "6x40", "count": 36, "tenon_bodies": False}, "36 Domino mortises")):
+            step = c.run(entry, {**sb2, **extra})
+            step["params"]["preview"] = True
+            name = f"mark_most_{entry}_{extra['count']}_{len(extra)}"
+            code, output = c.cli(name, [*long_cab, step, MEASURE], expect_error=True)
+            got = json.loads((c.work / f"{name}.out.json").read_text())[-1]["bodies"] if code == 0 else []
+            marks = len([b for b in got if b["name"].startswith("Joint preview")])
+            c.report(code == 0 and marks > 0, f"a preview of {what} runs and is marked: {marks} marks" + ("" if code == 0 else f", {output.strip()[-200:]}"))
+
         # 7. A picture, for a human to look at.
         picture = work / "joint.png"
         cam = json.dumps({"target": [35, 9, 422], "yaw": 0.9, "pitch": 0.35, "distance": 260})
