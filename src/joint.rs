@@ -202,6 +202,15 @@ const SNUG: f64 = 0.05;
 /// A tenon is at most this many times as wide as it is thick. A wider one is split into twin
 /// tenons with a short haunch between them, so each mortise stays short and the rail can move.
 pub const WIDEST: f64 = 6.0;
+
+/// A tenon narrower than this, in mm, stays in one piece whatever its thickness: a 48 x 6 tenon in
+/// a 60 mm rail is made whole. Twins are for wide rails.
+pub const TWIN_FROM: f64 = 75.0;
+
+/// Whether a tenon `width` wide and `thick` thick is too wide for one piece.
+fn too_wide(width: f64, thick: f64) -> bool {
+    width > WIDEST * thick + FIT && width > TWIN_FROM + FIT
+}
 /// The least wood, in mm, between a mortise and the end of the stile, whatever the tenon.
 pub const END_WOOD: f64 = 12.0;
 
@@ -210,7 +219,7 @@ pub const END_WOOD: f64 = 12.0;
 /// `thick` is what the tenons take across the rail thickness: a double tenon counts as one.
 fn tenons_across(lo: f64, hi: f64, thick: f64) -> Vec<(f64, f64)> {
     let span = hi - lo;
-    if span <= WIDEST * thick + FIT {
+    if !too_wide(span, thick) {
         return vec![(lo, hi)];
     }
     let third = span / 3.0;
@@ -746,7 +755,7 @@ fn warnings(l: &Laid) -> Vec<String> {
             "the mortise leaves a {cheek:.1} mm cheek in the stile, under {least:.1} mm (the tenon, or a quarter of the stile); centre the tenon or use a thinner one"
         ));
     }
-    if o.variant != Variant::Bridle && width > WIDEST * 2.0 * half + FIT {
+    if o.variant != Variant::Bridle && too_wide(width, 2.0 * half) {
         warnings.push(format!(
             "each tenon is {width:.1} mm wide, over {WIDEST} times its {:.1} mm thickness: its mortise weakens the stile and the rail cannot move; give a thicker tenon",
             2.0 * half
@@ -986,6 +995,13 @@ mod tests {
         // 45 mm: one tenon, as before.
         let (rail, stile) = wide(45.0);
         assert_eq!(plan(rail, stile, &o).unwrap().twins, 1);
+        // 60 mm: a 46.7 mm tenon, over 6 times its thickness but under 75 mm, stays whole and is
+        // not warned of.
+        let (rail, stile) = wide(60.0);
+        let p = plan(rail, stile, &o).unwrap();
+        assert_eq!(p.twins, 1);
+        assert!((p.width - (60.0 - 2.0 * t)).abs() < 1e-9, "{}", p.width);
+        assert!(!p.warnings.iter().any(|w| w.contains("over 6 times")), "{:?}", p.warnings);
     }
 
     #[test]

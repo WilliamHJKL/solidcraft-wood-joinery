@@ -257,6 +257,11 @@ def main():
         twins = c.change("twins", "twin haunched tenons in a 120 mm rail", boards([35, 0, 690], (360, 18, 120)), "mortise-tenon",
                          {**both, "variant": "haunched"}, {"Rail": 6 * (2 * 36 * 25 + 36 * 6 + 6 * 6), "Stile": -6 * (2 * 36 * 27 + 36 * 6 + 6 * 6)})
         c.report(len(twins[-1]["bodies"]) == 2, f"twin tenons leave one rail: {[b['name'] for b in twins[-1]['bodies']]}")
+        # A 60 mm rail with a haunch (issue #8): a 6 mm haunch and shoulder leave a 48 x 6 tenon,
+        # over 6 times its thickness but under 75 mm: one tenon, not twins, and no warning.
+        made = c.cli("one_tenon_60", [*boards([35, 0, 750], (360, 18, 60)), c.joint({**both, "variant": "haunched"})])[-1]["result"]
+        c.report("twin_tenons" not in made and abs(made.get("tenon_width_mm", 0) - 48) < 1e-6 and not any("over 6 times" in w for w in made.get("warnings", [])),
+                 f"a 48 mm tenon in a 60 mm rail stays whole: {made.get('twin_tenons')}, {made.get('tenon_width_mm')}, {made.get('warnings')}")
         # A draw-bored peg: the hole in the tenon is 1.5 mm nearer the shoulder, so the peg runs
         # into the tenon; with a plain peg it does not.
         overlap = lambda name, extra: sum(i["volume_mm3"] for i in c.cli(name, [*mid, c.joint({**both, "pegs": 1, **extra}), {"command": "inspect.interference", "params": {}}])[-1].get("interferences", []))

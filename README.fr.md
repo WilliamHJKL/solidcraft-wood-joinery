@@ -173,15 +173,16 @@ menuiserie :
 | Épaisseur des coins | `wedge_thickness` | 4 mm |
 | Montant sans fil | `no_grain` | Décoché. Cochez-le pour du contreplaqué ou du MDF : pas d'avertissement de mortaise en travers du fil |
 
-Un tenon fait au plus 6 fois son épaisseur en largeur (un tenon double compte pour un). Une
-traverse plus large reçoit des tenons jumelés, chacun d'un tiers de la largeur restante, avec entre
+Un tenon fait au plus 6 fois son épaisseur en largeur (un tenon double compte pour un), sauf
+s'il fait moins de 75 mm de large : un tenon de 48 mm dans une traverse de 60 mm reste d'une pièce.
+Une traverse plus large reçoit des tenons jumelés, chacun d'un tiers de la largeur restante, avec entre
 eux un renfort aussi profond qu'un renfort de bout : les mortaises restent courtes et la traverse
 peut travailler. Toutes les variantes sauf `bridle` le font, et chevilles et coins vont dans chaque
 tenon. La réponse indique alors `twin_tenons: 2`.
 
 La réponse signale, sans refuser, trois choses que l'usage évite : une joue de mortaise plus mince
 que le tenon (ou que le quart du montant, si c'est moins), une mortaise en travers du fil du montant (traverse posée à plat), et des tenons jumelés
-encore plus larges que 6 fois leur épaisseur. Le journal des
+encore plus larges que 6 fois leur épaisseur et que 75 mm. Le journal des
 plugins de SolidCraft les affiche aussi.
 
 Exemple : une traverse de 18 × 45 mm contre un montant de 35 × 35 mm reçoit un tenon de

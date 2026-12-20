@@ -155,14 +155,14 @@ package lists it.
 | Wedge thickness | `wedge_thickness` | 4 mm |
 | Stile without grain | `no_grain` | Off. On for plywood or MDF: no warning of a mortise across the grain |
 
-A tenon is at most 6 times as wide as it is thick (a double tenon counts as one). A wider rail
-gets twin tenons, each a third of the width left, with a stub as deep as a haunch between them:
+A tenon is at most 6 times as wide as it is thick (a double tenon counts as one), unless it is
+under 75 mm wide: a 48 mm tenon in a 60 mm rail stays whole. A wider rail gets twin tenons, each a third of the width left, with a stub as deep as a haunch between them:
 the mortises stay short and the rail can move. Every variant but `bridle` does this, and pegs and
 wedges go in each tenon. The reply then gives `twin_tenons: 2`.
 
 The reply warns, without refusing, of three things common practice avoids: a mortise cheek thinner
 than the tenon (or than a quarter of the stile, when that is less), a mortise across the grain of the stile (a rail lying flat), and twin tenons still over 6
-times as wide as they are thick. SolidCraft's plugin log shows the warnings too.
+times as wide as they are thick and over 75 mm. SolidCraft's plugin log shows the warnings too.
 
 Example: an 18 x 45 mm rail against a 35 x 35 mm stile gets a 6 x 33 x 25 mm tenon in a
 27 mm deep mortise.
