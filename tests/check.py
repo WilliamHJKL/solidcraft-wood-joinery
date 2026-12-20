@@ -435,12 +435,22 @@ def main():
         side = next(b for b in got[-1]["bodies"] if b["name"] == "Side")["bbox"]
         home = all(abs(g - w) < 1e-3 for g, w in zip(side["min"] + side["max"], [-18, 0, 0, 0, 318, 400]))
         c.report(home, f"the turned side lies on the end of the back: {[round(v, 3) for v in side['min'] + side['max']]}")
-        # A board in a component that was turned: the plugin cannot place the joint, and says so.
+        # A board in a component that was turned: before 0.68 the plugin cannot place the joint, and says so.
         turned = [box("Back", [-18, 0, 0], (350, 18, 400), first=True), {"command": "component.create", "params": {"name": "SideC", "grounded": False}},
                   box("Side", [100, -100, 30], (300, 18, 400)), {"command": "occurrence.move", "params": {"occurrence": 3, "angle": "90 deg", "axis": [0, 0, 1]}}]
-        # Before SolidCraft 0.60 the joint landed beside the board ("did not land"); from 0.60 it cuts the board in
-        # two ("in two pieces"). Both refusals now name the component as a cause.
-        c.refuse_entry("component", "a board in a turned component", turned, "box-joint", sb, "component that was turned or moved")
+        # Before SolidCraft 0.60 the joint landed beside the board ("did not land"); from 0.60 it cut the board in
+        # two ("in two pieces"). Both refusals name the component as a cause. From 0.68 the host places bodies in a
+        # turned component right, and the joint must then come out as on the loose side above.
+        code, output = c.cli("component", [*turned, c.run("box-joint", sb), MEASURE], expect_error=True)
+        if code != 0:
+            c.report("component that was turned or moved" in output, f"refused, a board in a turned component: {'ok' if 'component that was turned or moved' in output else output.strip()[-300:]}")
+        else:
+            got = {b["name"]: b for b in json.loads((c.work / "component.out.json").read_text())[-1]["bodies"]}
+            side = got["Side"]["bbox"]
+            ok = (abs(got["Side"]["volume_mm3"] - (300 * 18 * 400 + 2 * 80 * 18 * 18)) < 0.5
+                  and abs(got["Back"]["volume_mm3"] - (350 * 18 * 400 - 2 * 80 * 18 * 18)) < 0.5
+                  and all(abs(g - w) < 1e-3 for g, w in zip(side["min"] + side["max"], [-18, 0, 0, 0, 318, 400])))
+            c.report(ok, f"box joint on a board in a turned component: Side {got['Side']['volume_mm3']:.1f}, Back {got['Back']['volume_mm3']:.1f} mm3, Side at {[round(v, 3) for v in side['min'] + side['max']]}")
 
         # A splayed leg: its inner edge slopes from Y = -98 at the top to -143 at the floor (6.4
         # degrees). The rail ends square at Y = -98, so it touches the edge only at its top corner.
