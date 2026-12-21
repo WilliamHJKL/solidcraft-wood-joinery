@@ -194,7 +194,7 @@ Exemple : une traverse de 18 × 45 mm contre un montant de 35 × 35 mm reçoit u
 
 ![Un tenon double tenu par deux chevilles, le pied dessiné en transparence](docs/pegged-tenon.png)
 
-![Un tenon traversant avec deux coins dans son bout, le pied dessiné en transparence](docs/wedged-tenon.png)
+![Un tenon traversant avec deux coins dans son bout, écarté dans une mortaise évasée, le pied dessiné en transparence](docs/wedged-tenon.png)
 
 Un coin remplit une fente à sa propre forme dans le bout du tenon. Avec des coins, la mortaise
 s'évase vers la face de sortie du montant, comme on la taille à l'atelier : chaque côté du tenon de

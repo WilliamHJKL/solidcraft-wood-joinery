@@ -172,7 +172,7 @@ Example: an 18 x 45 mm rail against a 35 x 35 mm stile gets a 6 x 33 x 25 mm ten
 
 ![A double tenon held by two pegs, the leg drawn see-through](docs/pegged-tenon.png)
 
-![A through tenon with two wedges in its end, the leg drawn see-through](docs/wedged-tenon.png)
+![A through tenon with two wedges in its end, spread into a flared mortise, the leg drawn see-through](docs/wedged-tenon.png)
 
 A wedge fills a slot of its own shape in the end of the tenon. With wedges, the mortise flares
 toward the far face of the stile, as it is cut in the workshop: each side of the tenon by half the
