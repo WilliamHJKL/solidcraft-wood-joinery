@@ -214,6 +214,12 @@ fn too_wide(width: f64, thick: f64) -> bool {
 /// The least wood, in mm, between a mortise and the end of the stile, whatever the tenon.
 pub const END_WOOD: f64 = 12.0;
 
+/// The wood a mortise leaves before the end of the stile, along its grain: twice the tenon, and
+/// `END_WOOD` at least.
+fn end_wood(t: f64) -> f64 {
+    (2.0 * t).max(END_WOOD)
+}
+
 /// The tenons across `lo..hi`: the whole span, or twin tenons a third of it wide each, with the
 /// middle third left for a haunch.
 /// `thick` is what the tenons take across the rail thickness: a double tenon counts as one.
@@ -508,8 +514,13 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     type Made = (Vec<Block>, Vec<Block>, Option<(f64, f64)>, Vec<(f64, f64)>);
     let make = |e_lo: f64, e_hi: f64| -> Result<Made, String> {
         Ok(if o.variant == Variant::Haunched {
-        // As wide as the tenon is thick, and a third of the rail at most.
-        let hw = positive("haunch_width", o.haunch_width.unwrap_or(t.min(w_rail / 3.0)))?;
+        // Wide enough to keep the mortise proper the end wood away from the end of a stile whose
+        // grain runs along the rail width (twice the tenon, 12 mm at least), as wide as the tenon
+        // is thick otherwise, and a third of the rail at most.
+        let near = gap_lo.min(gap_hi).max(0.0);
+        let along = crate::boards::long_axis(&stile) == Some(w);
+        let want = if along { t.max(end_wood(t) - near + clr) } else { t };
+        let hw = positive("haunch_width", o.haunch_width.unwrap_or(want.min(w_rail / 3.0)))?;
         let hd = positive("haunch_depth", o.haunch_depth.unwrap_or(t.min(length * 0.4)))?;
         if hd >= length - FIT {
             return Err(format!("haunch_depth ({hd:.3} mm) must be less than the tenon length ({length:.3} mm)"));
@@ -763,17 +774,25 @@ fn warnings(l: &Laid) -> Vec<String> {
     }
     // A mortise near the end of the stile, along its grain, leaves short grain that breaks out
     // when the joint is wedged, pegged or clamped: twice the tenon, 12 mm at least. A haunch is
-    // the cure, and a bridle is open there by design.
-    if matches!(o.variant, Variant::Classic | Variant::Through) && crate::boards::long_axis(stile) == Some(w) {
+    // the cure, if it is wide enough (only the mortise proper counts: the haunch's is shallow),
+    // and a bridle is open there by design.
+    if o.variant != Variant::Bridle && crate::boards::long_axis(stile) == Some(w) {
         let lo = parts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min) - clr;
         let hi = parts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max) + clr;
         let end = (lo - stile.min[w]).min(stile.max[w] - hi);
-        let least = (2.0 * t).max(END_WOOD);
+        let least = end_wood(t);
         if end < least - FIT {
-            warnings.push(format!(
-                "the mortise is {end:.1} mm from the end of the stile, under {least:.1} mm: the short grain there may break out. \
-                 Leave a horn (a longer stile, cut off after glue-up), take a wider shoulder, or use the haunched variant"
-            ));
+            warnings.push(if o.variant == Variant::Haunched {
+                format!(
+                    "the mortise is {end:.1} mm from the end of the stile, under {least:.1} mm: the short grain there may break out. \
+                     Leave a horn (a longer stile, cut off after glue-up), or give a wider haunch"
+                )
+            } else {
+                format!(
+                    "the mortise is {end:.1} mm from the end of the stile, under {least:.1} mm: the short grain there may break out. \
+                     Leave a horn (a longer stile, cut off after glue-up), take a wider shoulder, or use the haunched variant"
+                )
+            });
         }
     }
     if !o.no_grain && crate::boards::long_axis(stile) == Some(e) {
@@ -876,6 +895,16 @@ mod tests {
         // A 12 mm shoulder is enough; the haunched variant and a rail lower down are not warned of.
         assert!(!near(&Options { shoulder: Some(12.0), ..Options::default() }));
         assert!(!near(&Options { variant: Variant::Haunched, ..Options::default() }));
+        // The default haunch is as wide as that end wood needs (twice the 6 mm tenon, 12 mm), not
+        // as the tenon is thick; a 6 mm haunch the user gives leaves 6 mm and is warned of.
+        let haunched = plan(rail, stile, &Options { variant: Variant::Haunched, ..Options::default() }).unwrap();
+        assert!((haunched.haunch.unwrap().0 - 12.0).abs() < 1e-9, "{:?}", haunched.haunch);
+        assert!(near(&Options { variant: Variant::Haunched, haunch_width: Some(6.0), ..Options::default() }));
+        // A third of the rail at most: a 30 mm rail gets a 10 mm haunch, and the warning.
+        let narrow = bx([35.0, 0.0, 800.0], [360.0, 18.0, 30.0]);
+        let p = plan(narrow, stile, &Options { variant: Variant::Haunched, ..Options::default() }).unwrap();
+        assert!((p.haunch.unwrap().0 - 10.0).abs() < 1e-9, "{:?}", p.haunch);
+        assert!(p.warnings.iter().any(|w| w.contains("give a wider haunch")), "{:?}", p.warnings);
         let (low, _) = cabinet(400.0);
         assert!(!plan(low, stile, &Options::default()).unwrap().warnings.iter().any(|w| w.contains("end of the stile")));
     }

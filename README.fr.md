@@ -159,7 +159,7 @@ menuiserie :
 | Épaisseur du tenon | `thickness` | Un tiers de l'épaisseur de la traverse |
 | Longueur du tenon | `length` | Trois quarts du montant, arrondis à 5 mm ; la mortaise a 2 mm de plus (dégagement de colle). Tout le montant pour Traversant et Enfourchement ; plus long, le tenon dépasse, pour araser après collage |
 | Épaulement | `shoulder` | La largeur de la joue, au plus un cinquième de la largeur de la traverse. Aucun pour Enfourchement |
-| Largeur du renfort | `haunch_width` | L'épaisseur du tenon, au plus un tiers de la largeur de la traverse |
+| Largeur du renfort | `haunch_width` | De quoi laisser entre la mortaise et le bout du montant deux fois l'épaisseur du tenon (12 mm au moins), et au moins l'épaisseur du tenon ; au plus un tiers de la largeur de la traverse |
 | Profondeur du renfort | `haunch_depth` | L'épaisseur du tenon, au plus 0,4 fois sa longueur |
 | Réserve de colle | `glue_relief` | 2 mm sous un tenon borgne |
 | Jeu | `clearance` | Aucun |

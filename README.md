@@ -141,7 +141,7 @@ package lists it.
 | Tenon thickness | `thickness` | A third of the rail thickness |
 | Tenon length | `length` | Three quarters of the stile, to the nearest 5 mm; the mortise is 2 mm deeper (glue relief). The whole stile for Through and Bridle; longer, the tenon stands proud, to plane flush after glue-up |
 | Shoulder | `shoulder` | The cheek width, at most a fifth of the rail width. None for Bridle |
-| Haunch width | `haunch_width` | The tenon thickness, at most a third of the rail width |
+| Haunch width | `haunch_width` | Enough to keep the mortise twice the tenon thickness (12 mm at least) from the end of the stile, and at least the tenon thickness; at most a third of the rail width |
 | Haunch depth | `haunch_depth` | The tenon thickness, at most 0.4 of the tenon length |
 | Glue relief | `glue_relief` | 2 mm under a blind tenon |
 | Clearance | `clearance` | None |

@@ -43,7 +43,7 @@
   "Groove board (empty = selection)": "Pièce à rainure (vide = sélection)",
   "Half lap": "Mi-bois",
   "Haunch depth (empty = tenon thickness, 0.4 of the tenon at most)": "Profondeur du renfort (vide = épaisseur du tenon, 0,4 du tenon au plus)",
-  "Haunch width (empty = tenon thickness, 1/3 of the rail at most)": "Largeur du renfort (vide = épaisseur du tenon, 1/3 de la traverse au plus)",
+  "Haunch width (empty = enough to keep the mortise 2 × the tenon from the stile end, 1/3 of the rail at most)": "Largeur du renfort (vide = de quoi laisser 2 × le tenon au bout du montant, 1/3 de la traverse au plus)",
   "Housing": "Entaille",
   "Housing joint": "Entaille d'étagère",
   "Joint": "Assemblage",
