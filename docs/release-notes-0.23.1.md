@@ -11,10 +11,11 @@ You need the SolidCraft desktop application, **version 0.55.0 or later**. Checke
 
 Install one package only. Both have the same plugin id. Your designs keep their joints.
 
-The demo designs (`examples-joints.zip`) and the guides (`joint-sheets-wood-joinery.pdf`, `fiches-assemblages-bois.pdf`) are the ones of 0.20.0.
+The demo designs (`examples-joints.zip`) and the guides (`joint-sheets-wood-joinery.pdf`, `fiches-assemblages-bois.pdf`) are new: made again on SolidCraft 0.68.0 with this version.
 
 ## New
 
+- **The guides and the demo designs, made again.** Their screenshots are of SolidCraft 0.68.0 and this version. The Mortise and tenon sheet tells the default haunch, the 75 mm rule for twin tenons, the flared mortise of a wedged tenon and the warnings. In `mortise-tenon.sc`, the 70 mm rails now have one tenon each, as 0.22.1 makes them, where they had twin tenons.
 - **A listing for the SolidCraft Workshop.** `solidcraft-workshop.json`, at the root of the repository, describes the plugin for the Workshop: the English package, the README as description and its pictures. The French package stays on this page.
 
 ## Tested
