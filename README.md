@@ -12,6 +12,8 @@ undo step. A design made with the plugin opens and rebuilds without it.
 
 ## Install
 
+The plugin is also on the [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery): open its page and click **Open in SolidCraft**. The Workshop has the English package; the French one is on the releases page below.
+
 You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.68.0). On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
 it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
