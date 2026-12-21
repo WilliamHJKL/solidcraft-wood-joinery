@@ -126,7 +126,7 @@ la case.
 
 ## Tenon et mortaise
 
-![Un tenon à renfort dans un pied, le pied affiché en transparence](docs/mortise-tenon.png)
+![Un tenon dans un pied, le pied affiché en transparence](docs/mortise-tenon.png)
 
 Sélectionnez, ou saisissez le nom de la traverse et celui du montant, tels que le navigateur les affiche. Le
 plugin ajoute le tenon au bout de la traverse et creuse la mortaise correspondante dans le

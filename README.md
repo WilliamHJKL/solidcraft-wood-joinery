@@ -112,7 +112,7 @@ the box.
 
 ## Mortise and tenon
 
-![A haunched tenon in a leg, the leg drawn see-through](docs/mortise-tenon.png)
+![A tenon in a leg, the leg drawn see-through](docs/mortise-tenon.png)
 
 Select, or type the names of the rail and the stile, as the browser shows them. The plugin adds the tenon
 to the end of the rail and cuts the matching mortise in the stile. The rail's bounding box then
