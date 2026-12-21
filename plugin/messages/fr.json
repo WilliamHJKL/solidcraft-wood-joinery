@@ -28,6 +28,7 @@
   "a {} mm tenon leaves no cheek beside it: the boards touch over {} mm only": "un tenon de {} mm ne laisse pas de joue à côté de lui : les pièces ne se touchent que sur {} mm",
   "a {} mm tongue leaves no cheek beside it: the boards touch over {} mm only": "une languette de {} mm ne laisse pas de joue à côté d'elle : les pièces ne se touchent que sur {} mm",
   "at most {} keys": "au plus {} clés",
+  "another hollow in the stile (a mortise, a hole) comes within {} mm of this mortise: the wall between them may break. Shorten the tenons, mitre their ends, or move a rail": "un autre creux du montant (une mortaise, un trou) passe à moins de {} mm de cette mortaise : la cloison entre les deux peut casser. Raccourcissez les tenons, coupez leurs bouts en onglet, ou déplacez une traverse",
   "count must be at least 1": "le nombre doit être d'au moins 1",
   "count must be at least 2": "le nombre doit être d'au moins 2",
   "depth ({} mm) would cut through the {} mm board": "la profondeur ({} mm) traverserait la pièce de {} mm",

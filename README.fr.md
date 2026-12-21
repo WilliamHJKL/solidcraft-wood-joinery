@@ -180,9 +180,12 @@ eux un renfort aussi profond qu'un renfort de bout : les mortaises restent court
 peut travailler. Toutes les variantes sauf `bridle` le font, et chevilles et coins vont dans chaque
 tenon. La réponse indique alors `twin_tenons: 2`.
 
-La réponse signale, sans refuser, trois choses que l'usage évite : une joue de mortaise plus mince
-que le tenon (ou que le quart du montant, si c'est moins), une mortaise en travers du fil du montant (traverse posée à plat), et des tenons jumelés
-encore plus larges que 6 fois leur épaisseur et que 75 mm. Le journal des
+La réponse signale, sans refuser, cinq choses que l'usage évite : une joue de mortaise plus mince
+que le tenon (ou que le quart du montant, si c'est moins), une mortaise en travers du fil du montant (traverse posée à plat), des tenons jumelés
+encore plus larges que 6 fois leur épaisseur et que 75 mm, une mortaise plus près du bout du
+montant que deux fois le tenon (12 mm au moins), et une mortaise à moins de la moitié du tenon
+(3 mm au moins) d'un autre creux du montant, comme la mortaise d'une traverse sur la face voisine
+d'un pied. Le journal des
 plugins de SolidCraft les affiche aussi.
 
 Exemple : une traverse de 18 × 45 mm contre un montant de 35 × 35 mm reçoit un tenon de

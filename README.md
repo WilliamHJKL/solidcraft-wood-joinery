@@ -160,9 +160,11 @@ under 75 mm wide: a 48 mm tenon in a 60 mm rail stays whole. A wider rail gets t
 the mortises stay short and the rail can move. Every variant but `bridle` does this, and pegs and
 wedges go in each tenon. The reply then gives `twin_tenons: 2`.
 
-The reply warns, without refusing, of three things common practice avoids: a mortise cheek thinner
-than the tenon (or than a quarter of the stile, when that is less), a mortise across the grain of the stile (a rail lying flat), and twin tenons still over 6
-times as wide as they are thick and over 75 mm. SolidCraft's plugin log shows the warnings too.
+The reply warns, without refusing, of five things common practice avoids: a mortise cheek thinner
+than the tenon (or than a quarter of the stile, when that is less), a mortise across the grain of the stile (a rail lying flat), twin tenons still over 6
+times as wide as they are thick and over 75 mm, a mortise closer to the end of the stile than twice
+the tenon (12 mm at least), and a mortise less than half the tenon (3 mm at least) from another
+hollow in the stile, such as the mortise of a rail on the next face of a leg. SolidCraft's plugin log shows the warnings too.
 
 Example: an 18 x 45 mm rail against a 35 x 35 mm stile gets a 6 x 33 x 25 mm tenon in a
 27 mm deep mortise.

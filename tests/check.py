@@ -960,6 +960,21 @@ def main():
         said = got[-1]["result"].get("warnings", [])
         c.report(not any("end of the stile" in w for w in said), f"the haunched variant there is not: {said}")
 
+        # Two rails into one 45 mm leg at the same height, 5 mm in from its outer faces, as on a
+        # table: 22 mm tenons leave 1.3 mm between the two mortises, warned of at the second
+        # joint; 18 mm tenons leave 5.3 mm, over half the 7.3 mm tenon, and are not.
+        leg = [box("Leg", [0, 0, 0], (45, 45, 728), first=True),
+               box("Front", [45, 5, 600], (360, 22, 80)), box("Side", [5, 45, 600], (22, 360, 80))]
+        for length, warned in ((22, True), (18, False)):
+            got = c.cli(f"two_mortises_{length}", [*leg,
+                        c.joint({"rail": "Front", "stile": "Leg", "length": length}),
+                        c.joint({"rail": "Side", "stile": "Leg", "length": length}), MEASURE])
+            first, said = got[-3]["result"].get("warnings", []), got[-2]["result"].get("warnings", [])
+            near = any("another hollow" in w for w in said)
+            probes = [b["name"] for b in got[-1]["bodies"] if b["name"].startswith("Joint probe")]
+            c.report(near == warned and not any("another hollow" in w for w in first) and not probes,
+                     f"{length} mm tenons in two faces of a leg: {'warned of' if warned else 'not warned of'}, no probe left: {said}, {probes}")
+
         # A stile lying along Y with a rail whose thickness runs along it: the mortise crosses
         # the grain and is warned of, unless the stile is a panel without grain.
         across = [box("Rail", [35, 400, 2], (360, 18, 30), first=True), box("Stile", [0, 0, 0], (35, 830, 35))]

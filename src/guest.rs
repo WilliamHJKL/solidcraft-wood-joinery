@@ -1327,6 +1327,31 @@ fn free_names(prefix: &str, count: usize) -> Result<Vec<String>, PluginError> {
     Ok(names)
 }
 
+/// Whether another hollow of `stile` (a mortise on its next face, a hole) lies within `wall` of the
+/// `mortise` about to be cut: a probe box round it, measured against the stile, then deleted.
+fn near_hollow(stile: &str, stile_box: &Aabb, mortise: &[Block], wall: f64) -> Result<Option<String>, PluginError> {
+    let Some(probe) = crate::joint::probe(mortise, stile_box, wall) else { return Ok(None) };
+    let name = free_names("Joint probe", 1)?.remove(0);
+    body_from(&probe, &name, "Joint probe")?;
+    let found = run("inspect.interference", json!({ "bodies": [name], "against": [stile] }));
+    // The probe goes whatever the measure gave, and out of the joint's features.
+    if let Some(feature) = CREATED.with(|c| c.borrow_mut().pop()) {
+        run("timeline.delete", json!({ "feature": feature }))?;
+    }
+    let wood: f64 = found?
+        .get("interferences")
+        .and_then(Value::as_array)
+        .map(|pairs| pairs.iter().filter_map(|p| p.get("volume_mm3").and_then(Value::as_f64)).sum())
+        .unwrap_or(0.0);
+    let full = probe.size[0] * probe.size[1] * probe.size[2];
+    Ok((full - wood > 1.0 + 1e-6 * full).then(|| {
+        format!(
+            "another hollow in the stile (a mortise, a hole) comes within {wall:.1} mm of this mortise: the wall between them may break. \
+             Shorten the tenons, mitre their ends, or move a rail"
+        )
+    }))
+}
+
 /// A new body from a block.
 fn body_from(block: &Block, body_name: &str, name: &str) -> Result<(), PluginError> {
     run(
@@ -1439,6 +1464,9 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
             json!({ "target": rail, "tools": [stile], "operation": "cut", "keep_tools": true, "name": "Shoulder fit trim" }),
         )?;
     }
+    // Before cutting: another hollow too near the mortise (a square stile only: a sloping one
+    // does not fill its box).
+    let near = if plan.slope > 0.01 { None } else { near_hollow(&stile, &stile_box, &plan.mortise, crate::joint::wall_between(plan.thickness))? };
     // A haunch, or the stub between twin tenons, is named a haunch.
     let haunch = |i: usize| plan.short[i];
     for (i, block) in plan.tenon.iter().enumerate() {
@@ -1482,10 +1510,12 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
     sizes["wedges"] = json!(plan.wedges.len());
 
     sizes["moved_rail_mm"] = json!(moved);
-    for w in &plan.warnings {
+    let mut warnings = plan.warnings.clone();
+    warnings.extend(near);
+    for w in &warnings {
         warn(w);
     }
-    sizes["warnings"] = json!(plan.warnings);
+    sizes["warnings"] = json!(warnings);
     Ok(sizes.to_string())
 }
 

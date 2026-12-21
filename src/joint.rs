@@ -214,6 +214,30 @@ fn too_wide(width: f64, thick: f64) -> bool {
 /// The least wood, in mm, between a mortise and the end of the stile, whatever the tenon.
 pub const END_WOOD: f64 = 12.0;
 
+/// The least wall, in mm, between a mortise and another hollow in the stile (the mortise of a
+/// rail on the next face of a leg, a hole): half the tenon, 3 mm at least.
+pub fn wall_between(t: f64) -> f64 {
+    (0.5 * t).max(3.0)
+}
+
+/// The box to sound the stile with before cutting `mortise`: the mortises grown by `wall` all
+/// round, kept inside the stile's box. Where the stile is solid, its wood fills it; what is
+/// missing is another hollow within `wall` of the mortise.
+pub fn probe(mortise: &[Block], stile: &Aabb, wall: f64) -> Option<Block> {
+    let first = mortise.first()?;
+    let mut min = first.corner;
+    let mut max = [0, 1, 2].map(|i| first.corner[i] + first.size[i]);
+    for b in &mortise[1..] {
+        for i in 0..3 {
+            min[i] = min[i].min(b.corner[i]);
+            max[i] = max[i].max(b.corner[i] + b.size[i]);
+        }
+    }
+    let lo = [0, 1, 2].map(|i| (min[i] - wall).max(stile.min[i]));
+    let hi = [0, 1, 2].map(|i| (max[i] + wall).min(stile.max[i]));
+    (0..3).all(|i| hi[i] - lo[i] > FIT).then(|| Block { corner: lo, size: [0, 1, 2].map(|i| hi[i] - lo[i]) })
+}
+
 /// The wood a mortise leaves before the end of the stile, along its grain: twice the tenon, and
 /// `END_WOOD` at least.
 fn end_wood(t: f64) -> f64 {
@@ -907,6 +931,21 @@ mod tests {
         assert!(p.warnings.iter().any(|w| w.contains("give a wider haunch")), "{:?}", p.warnings);
         let (low, _) = cabinet(400.0);
         assert!(!plan(low, stile, &Options::default()).unwrap().warnings.iter().any(|w| w.contains("end of the stile")));
+    }
+
+    #[test]
+    fn the_probe_rings_the_mortise_inside_the_stile() {
+        // Half a 7.33 mm tenon is under 3 mm: the wall is 3.67 mm; a 4 mm tenon gets 3 mm.
+        assert!((wall_between(22.0 / 3.0) - 11.0 / 3.0).abs() < 1e-9);
+        assert!((wall_between(4.0) - 3.0).abs() < 1e-9);
+        // A mortise 20 deep in the X = 0 face of a 45 x 45 stile: the probe runs 4 mm past it
+        // every way but out through that face, and through the top, which the mortise is 2 mm from.
+        let stile = bx([0.0, 0.0, 0.0], [45.0, 45.0, 728.0]);
+        let mortise = [Block { corner: [0.0, 18.0, 660.0], size: [20.0, 8.0, 66.0] }];
+        let p = probe(&mortise, &stile, 4.0).unwrap();
+        assert_eq!(p.corner, [0.0, 14.0, 656.0]);
+        assert_eq!(p.size, [24.0, 16.0, 72.0]);
+        assert!(probe(&[], &stile, 4.0).is_none());
     }
 
     #[test]
