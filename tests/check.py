@@ -667,10 +667,19 @@ def main():
         got = c.change("dowels_after", "dowels after a box joint", fingered, "dowels", {**sf, "count": 1, "dowel_bodies": False}, {"Side": -math.pi * 16 * 27, "Front": -math.pi * 16 * 15})
 
         # A wedged through tenon: two wedges 4 thick and 26.25 deep, in slots of their own shape.
+        # The mortise flares 4 mm each side at the far face, to nothing at the tip of the wedges,
+        # and the spread tenon fills it: a 26.25 x 4 x 6 triangle each side, taken from the stile
+        # and added to the rail.
         wedge = 4 * 26.25 / 2 * 6
-        got = c.change("wedged", "wedged through tenon", mid, "mortise-tenon", {**both, "variant": "through", "wedges": 2},
-                       {"Rail": 6 * 33 * 35 - 2 * wedge, "Stile": -6 * 33 * 35, "Wedge 1": wedge, "Wedge 2": wedge})
-        c.report(len(got[-1]["bodies"]) == 4, f"no wedge tool is left: {[b['name'] for b in got[-1]['bodies']]}")
+        flare = 2 * 26.25 * 4 / 2 * 6
+        got = c.change("wedged", "wedged through tenon, flared", mid, "mortise-tenon", {**both, "variant": "through", "wedges": 2},
+                       {"Rail": 6 * 33 * 35 - 2 * wedge + flare, "Stile": -6 * 33 * 35 - flare, "Wedge 1": wedge, "Wedge 2": wedge})
+        c.report(len(got[-1]["bodies"]) == 4, f"no wedge or flare tool is left: {[b['name'] for b in got[-1]['bodies']]}")
+        c.change("wedged_straight", "wedged through tenon, straight mortise", mid, "mortise-tenon", {**both, "variant": "through", "wedges": 2, "flare": False},
+                 {"Rail": 6 * 33 * 35 - 2 * wedge, "Stile": -6 * 33 * 35, "Wedge 1": wedge, "Wedge 2": wedge})
+        got = c.cli("wedged_fit", [*mid, c.joint({**both, "variant": "through", "wedges": 2}),
+                                   {"command": "inspect.interference", "params": {"bodies": ["Rail"], "against": ["Stile"]}}])
+        c.report(got[-1].get("count") == 0, f"the spread tenon fills the flared mortise without overlap: {got[-1].get('count')}")
         # A field shown only for some choices (x-solidcraft-visible-when): SolidCraft 0.46 and later
         # leave it out of the input when it is hidden, so the joint is made without it; before 0.46
         # the plugin gets it and refuses it.

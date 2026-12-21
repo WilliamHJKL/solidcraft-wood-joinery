@@ -106,6 +106,8 @@
   "Turn the slope over": "Retourner la pente",
   "Update joints": "Mettre à jour les assemblages",
   "Wedge thickness (empty = 4)": "Épaisseur des coins (vide = 4)",
+  "The mortise flares toward the far face by half the wedges' thickness on each side, and the tenon, spread by its wedges, fills it.": "La mortaise s'évase vers la face de sortie de la moitié de l'épaisseur des coins de chaque côté, et le tenon, écarté par ses coins, la remplit.",
+  "Flared mortise (with wedges)": "Mortaise évasée (avec coins)",
   "Wedges (0 to 2)": "Coins (0 à 2)",
   "Wood joinery": "Assemblages bois",
   "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.": "Assemblages de menuiserie : tenon et mortaise, rainures, mi-bois, tourillons, queues droites, faux tenons, entailles, onglets, rainure et languette, entures, queues d'aronde, vis et lamelles.",

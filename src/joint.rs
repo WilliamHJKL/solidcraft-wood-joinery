@@ -84,6 +84,9 @@ pub struct Options {
     pub wedge_thickness: Option<f64>,
     /// The stile is a panel without grain (plywood, MDF): no warning of a mortise across it.
     pub no_grain: bool,
+    /// A wedged mortise left straight: by default it flares toward the far face, and the tenon,
+    /// spread by its wedges, fills it.
+    pub no_flare: bool,
 }
 
 /// A wedge: the block it is cut from, and the two tools that slope its sides to a point.
@@ -91,6 +94,16 @@ pub struct Options {
 pub struct Wedge {
     pub blank: Block,
     pub sides: [crate::slant::Tool; 2],
+}
+
+/// One side of a wedged tenon or of its mortise, flared toward the far face of the stile: a block,
+/// and the tool that slopes it to nothing at the tip of the wedges. `cut` from the stile, or
+/// joined to the rail.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flare {
+    pub blank: Block,
+    pub side: crate::slant::Tool,
+    pub cut: bool,
 }
 
 /// Where the tenon sits across the thickness of the rail.
@@ -162,6 +175,10 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// Volume of one wedge, in mm3.
     pub wedge_volume: f64,
+    /// The flared sides of a wedged tenon and of its mortise, and how far each side flares at the
+    /// far face of the stile, in mm.
+    pub flares: Vec<Flare>,
+    pub flare: f64,
     /// How far the face of the stile slopes away from square to the rail, in degrees.
     pub slope: f64,
     /// When the end of the rail does not follow the face of the stile: what to add to the rail
@@ -620,6 +637,7 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
 
     let laid = Laid { o, a, w, e, dir, contact, stile: &stile, length, stile_depth, t, half, clr, cheeks: &cheeks, parts: &parts, width, e_lo, e_hi };
     let (wedges, wedge_volume) = wedges(&laid)?;
+    let (flares, flare) = if slope > 0.01 { (Vec::new(), 0.0) } else { flares(&laid) };
     let pegs = pegs(&laid)?;
     let warnings = warnings(&laid);
 
@@ -638,6 +656,8 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
         pegs,
         wedges,
         wedge_volume,
+        flares,
+        flare,
         warnings,
         slope,
         fit,
@@ -721,6 +741,58 @@ fn wedges(l: &Laid) -> Result<(Vec<Wedge>, f64), String> {
     }
 
     Ok((wedges, wedge_volume))
+}
+
+/// The flare of a wedged mortise. Driven home, the wedges spread the tenon by their thickness:
+/// each side of each tenon then flares by half the wedges' thickness put together, from the tip
+/// of the wedges to the far face of the stile. The mortise is cut to that shape, and the tenon is
+/// drawn spread to fill it, so nothing is left open and nothing overlaps.
+fn flares(l: &Laid) -> (Vec<Flare>, f64) {
+    let Laid { o, a, w, e, dir, contact, length, stile_depth, clr, cheeks, parts, .. } = *l;
+    if o.wedges == 0 || o.no_flare || o.variant != Variant::Through {
+        return (Vec::new(), 0.0);
+    }
+    let f = f64::from(o.wedges) * o.wedge_thickness.unwrap_or(4.0) * 0.5;
+    let tip = contact + dir * 0.25 * length;
+    let exit = contact + dir * stile_depth;
+    let d = (exit - tip) * dir;
+    if d <= FIT || f <= FIT {
+        return (Vec::new(), 0.0);
+    }
+    let run = (d * d + f * f).sqrt();
+    let mut flares = Vec::new();
+    for &(c_lo, c_hi) in cheeks {
+        for &(lo, hi) in parts {
+            for s in [-1.0, 1.0] {
+                // The tenon's side, then the mortise's, a clearance out and past the far face.
+                for (cut, grow, over) in [(false, 0.0, 0.0), (true, clr, crate::boards::OVERCUT)] {
+                    let base = if s < 0.0 { lo } else { hi } + s * grow;
+                    let reach = f * (d + over) / d;
+                    let (e_lo, e_hi) = (c_lo - grow, c_hi + grow);
+                    let mut corner = [0.0; 3];
+                    let mut size = [0.0; 3];
+                    corner[a] = tip.min(exit + dir * over);
+                    size[a] = d + over;
+                    corner[w] = base.min(base + s * reach);
+                    size[w] = reach;
+                    corner[e] = e_lo;
+                    size[e] = e_hi - e_lo;
+                    let mut origin = [0.0; 3];
+                    origin[a] = tip;
+                    origin[w] = base;
+                    let mut keep = origin;
+                    keep[a] = tip + dir * 0.9 * d;
+                    keep[w] = base + s * 0.25 * f;
+                    let mut along = [0.0; 3];
+                    along[w] = s * f / run;
+                    along[a] = dir * d / run;
+                    let side = crate::slant::beyond(keep, origin, along, e, w, (e_lo, e_hi), d + f + 2.0);
+                    flares.push(Flare { blank: Block { corner, size }, side, cut });
+                }
+            }
+        }
+    }
+    (flares, f)
 }
 
 /// Pegs through the stile and the tenon.
@@ -1002,6 +1074,32 @@ mod tests {
         let blind = plan(rail, stile, &Options { wedges: 1, ..Options::default() }).unwrap_err();
         assert!(blind.contains("through tenon"));
         assert!(plan(rail, stile, &Options { wedges: 3, ..through }).unwrap_err().contains("0, 1 or 2"));
+    }
+
+    #[test]
+    fn a_wedged_mortise_flares_toward_the_far_face() {
+        let (rail, stile) = cabinet(400.0);
+        let through = Options { variant: Variant::Through, wedges: 2, ..Options::default() };
+        let p = plan(rail, stile, &through).unwrap();
+        // Two 4 mm wedges spread the 33 mm tenon by 8 mm: 4 mm each side at the far face (X = 0),
+        // nothing at the tip of the wedges, 26.25 mm in. Each side: the tenon's, then the mortise's.
+        assert_eq!(p.flare, 4.0);
+        assert_eq!(p.flares.len(), 4);
+        assert_eq!(p.flares[0], Flare { blank: Block { corner: [0.0, 6.0, 402.0], size: [26.25, 6.0, 4.0] }, ..p.flares[0] });
+        assert!(!p.flares[0].cut && p.flares[1].cut);
+        // The mortise's runs past the far face, at the same slope.
+        let m = p.flares[1].blank;
+        let over = crate::boards::OVERCUT;
+        assert!((m.corner[0] + over).abs() < 1e-9 && (m.size[0] - 26.25 - over).abs() < 1e-9);
+        assert!((m.size[2] - 4.0 * (26.25 + over) / 26.25).abs() < 1e-9);
+        // The other side starts at the far edge of the tenon, 439.
+        assert_eq!(p.flares[2].blank.corner[2], 439.0);
+        // One wedge flares each side by 2 mm; no wedges, a blind tenon or `no_flare`, nothing.
+        assert_eq!(plan(rail, stile, &Options { wedges: 1, ..through }).unwrap().flare, 2.0);
+        for o in [Options { no_flare: true, ..through }, Options { wedges: 0, ..through }, Options::default()] {
+            let q = plan(rail, stile, &o).unwrap();
+            assert!(q.flares.is_empty() && q.flare == 0.0);
+        }
     }
 
     #[test]

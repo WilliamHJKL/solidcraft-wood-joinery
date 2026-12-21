@@ -1429,6 +1429,7 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
         wedges: count(&p, "wedges")?.unwrap_or(0),
         wedge_thickness: length(&p, "wedge_thickness")?,
         no_grain: flag(&p, "no_grain", false)?,
+        no_flare: !flag(&p, "flare", true)?,
     };
 
     let faces = Faces { rail: flats(&rail), stile: flats(&stile) };
@@ -1475,8 +1476,20 @@ fn mortise_tenon(params: &str) -> Result<String, PluginError> {
     for (i, block) in plan.mortise.iter().enumerate() {
         add(block, "cut", &stile, if haunch(i) { "Haunch mortise" } else { "Mortise" })?;
     }
+    // A wedged mortise flares toward the far face, and the tenon is spread to fill it.
+    if !plan.flares.is_empty() {
+        let tool = free_names("Flare tool", 1)?.remove(0);
+        for (flare, name) in plan.flares.iter().zip(free_names("Flare", plan.flares.len())?) {
+            body_from(&flare.blank, &name, "Flare")?;
+            slanted_cut(&name, &flare.side, &tool, "Flare side")?;
+            let (target, operation) = if flare.cut { (&stile, "cut") } else { (&rail, "join") };
+            run("solid.combine", json!({ "target": target, "tools": [name], "operation": operation, "name": if flare.cut { "Mortise flare" } else { "Tenon flare" } }))?;
+        }
+        sizes["flare_mm"] = json!(plan.flare);
+    }
+    let spread: Vec<Block> = plan.tenon.iter().copied().chain(plan.flares.iter().filter(|f| !f.cut).map(|f| f.blank)).collect();
     let rail_before = plan.fit.map_or(rail_box, |fit| fit.rail);
-    landed(&[(&rail, Want::Bounds(grown(&rail_before, &plan.tenon))), (&stile, Want::Cut(stile_volume))])?;
+    landed(&[(&rail, Want::Bounds(grown(&rail_before, &spread))), (&stile, Want::Cut(stile_volume))])?;
     hide(rail_box, stile_box, plan.mortise.iter().map(mark::of_block).collect());
     // Each peg: a hole through the stile and the tenon, then the peg itself.
     for (peg, name) in plan.pegs.iter().zip(free_names("Peg", plan.pegs.len())?) {

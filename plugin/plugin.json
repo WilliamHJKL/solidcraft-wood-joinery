@@ -186,6 +186,16 @@
                 "eq": "through"
               }
             },
+            "flare": {
+              "type": "boolean",
+              "title": "Flared mortise (with wedges)",
+              "description": "The mortise flares toward the far face by half the wedges' thickness on each side, and the tenon, spread by its wedges, fills it.",
+              "default": true,
+              "x-solidcraft-visible-when": {
+                "field": "variant",
+                "eq": "through"
+              }
+            },
             "no_grain": {
               "type": "boolean",
               "title": "Stile without grain (plywood, MDF)",

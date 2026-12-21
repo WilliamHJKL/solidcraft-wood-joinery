@@ -153,6 +153,7 @@ package lists it.
 | Drawbore | `drawbore` | 0: plain pegs. Otherwise the hole in the tenon sits that much nearer the shoulder than the hole in the stile (1 to 2 mm), so the peg pulls the joint tight as it goes in |
 | Wedges | `wedges` | 0. Otherwise 1 or 2 wedges in the end of a `through` tenon, three quarters of its length deep. Each wedge is a new body named `Wedge 1`, `Wedge 2`… |
 | Wedge thickness | `wedge_thickness` | 4 mm |
+| Flared mortise | `flare` | On: with wedges, the mortise flares toward the far face |
 | Stile without grain | `no_grain` | Off. On for plywood or MDF: no warning of a mortise across the grain |
 
 A tenon is at most 6 times as wide as it is thick (a double tenon counts as one), unless it is
@@ -173,8 +174,11 @@ Example: an 18 x 45 mm rail against a 35 x 35 mm stile gets a 6 x 33 x 25 mm ten
 
 ![A through tenon with two wedges in its end, the leg drawn see-through](docs/wedged-tenon.png)
 
-A wedge does not spread the wood in the model: it fills a slot of its own shape in the end of
-the tenon, so the volumes stay true. The mortise is not flared.
+A wedge fills a slot of its own shape in the end of the tenon. With wedges, the mortise flares
+toward the far face of the stile, as it is cut in the workshop: each side of the tenon by half the
+wedges' thickness put together (2 mm with one 4 mm wedge, 4 mm with two), from the tip of the wedges
+to the far face. The tenon is drawn spread by its wedges, so it fills the flared mortise, and the
+reply gives `flare_mm`. Turn `flare` off for a straight mortise.
 
 The plugin refuses a joint it cannot make, and says why: a blind tenon that would come through
 the stile, a tenon as thick as the rail, a rail that does not touch the stile, a bridle away

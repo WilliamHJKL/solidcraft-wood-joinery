@@ -171,6 +171,7 @@ menuiserie :
 | Cheville à tire | `drawbore` | 0 : cheville simple. Sinon, le trou du tenon est décalé d'autant vers l'épaulement par rapport à celui du montant (1 à 2 mm) : la cheville serre l'assemblage en entrant |
 | Coins | `wedges` | 0. Sinon, 1 ou 2 coins dans le bout d'un tenon traversant, sur les trois quarts de sa longueur. Chaque coin est un nouveau corps nommé `Wedge 1`, `Wedge 2`… |
 | Épaisseur des coins | `wedge_thickness` | 4 mm |
+| Mortaise évasée | `flare` | Cochée : avec des coins, la mortaise s'évase vers la face de sortie |
 | Montant sans fil | `no_grain` | Décoché. Cochez-le pour du contreplaqué ou du MDF : pas d'avertissement de mortaise en travers du fil |
 
 Un tenon fait au plus 6 fois son épaisseur en largeur (un tenon double compte pour un), sauf
@@ -195,8 +196,11 @@ Exemple : une traverse de 18 × 45 mm contre un montant de 35 × 35 mm reçoit u
 
 ![Un tenon traversant avec deux coins dans son bout, le pied dessiné en transparence](docs/wedged-tenon.png)
 
-Dans le modèle, un coin n'écarte pas le bois : il remplit une fente à sa propre forme dans le
-bout du tenon, si bien que les volumes restent justes. La mortaise n'est pas évasée.
+Un coin remplit une fente à sa propre forme dans le bout du tenon. Avec des coins, la mortaise
+s'évase vers la face de sortie du montant, comme on la taille à l'atelier : chaque côté du tenon de
+la moitié de l'épaisseur des coins réunis (2 mm avec un coin de 4 mm, 4 mm avec deux), de la pointe
+des coins à la face de sortie. Le tenon est dessiné écarté par ses coins, si bien qu'il remplit la
+mortaise évasée, et la réponse donne `flare_mm`. Décochez `flare` pour une mortaise droite.
 
 Le plugin refuse un assemblage impossible et dit pourquoi : un tenon borgne qui traverserait le
 montant, un tenon aussi épais que la traverse, une traverse qui ne touche pas le montant, un
