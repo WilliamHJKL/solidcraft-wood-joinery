@@ -702,6 +702,24 @@ This writes one package per language: `dist/wood-joinery-en.zip` (English) and
 `dist/wood-joinery-fr.zip` (French). The French package has a component of its own, built with
 the `fr` feature, so that its messages are in French.
 
+## Release
+
+The packages of a release are built by CI, not on a workstation
+(`.github/workflows/release.yml`). Set the new version in `Cargo.toml`, `plugin/plugin.json` and
+`solidcraft-workshop.json`, write `docs/release-notes-<version>.md`, then push a tag:
+
+```sh
+git tag v0.25.0 && git push origin v0.25.0
+```
+
+The workflow checks that the tag and the three versions agree, runs the tests, builds the
+packages from the tagged commit, attests their build provenance, and attaches them to the
+release with `SHA256SUMS.txt`. Check a downloaded package with:
+
+```sh
+gh attestation verify wood-joinery-fr.zip --repo WilliamHJKL/solidcraft-wood-joinery
+```
+
 ## Test
 
 ```sh

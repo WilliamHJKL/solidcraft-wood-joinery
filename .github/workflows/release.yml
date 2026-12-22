@@ -1,0 +1,69 @@
+# Publishes a release from a version tag (v0.25.0): the packages are built here, by public CI from
+# the tagged commit, never on a workstation, and each one gets a build provenance attestation
+# (who built it, from which commit, with which workflow). The SolidCraft Workshop asks for both
+# before an item can be reviewed for its Community badge.
+#
+# The tag must match the version in Cargo.toml, plugin/plugin.json and solidcraft-workshop.json,
+# and docs/release-notes-<version>.md must exist: it becomes the release text. A release made by
+# hand before the tag is kept; only its packages are replaced by the ones built here.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # create the release and upload its packages
+      id-token: write       # sign the attestation
+      attestations: write   # store it with the repository
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version agrees with the tag
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cargo_v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          plugin_v=$(python3 -c "import json; print(json.load(open('plugin/plugin.json'))['version'])")
+          workshop_v=$(python3 -c "import json; print(json.load(open('solidcraft-workshop.json'))['version'])")
+          echo "tag $v, Cargo.toml $cargo_v, plugin.json $plugin_v, solidcraft-workshop.json $workshop_v"
+          [ "$v" = "$cargo_v" ] && [ "$v" = "$plugin_v" ] && [ "$v" = "$workshop_v" ] \
+            || { echo "::error::the tag and the three version fields must agree"; exit 1; }
+          test -f "docs/release-notes-$v.md" \
+            || { echo "::error::docs/release-notes-$v.md is missing"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      # No build cache here: a release is built from the tagged sources only.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Tests
+        run: |
+          cargo test --workspace --locked
+          cargo test -p wood-joinery --features fr --locked
+
+      - name: Packages
+        run: |
+          ./build.sh
+          (cd dist && sha256sum -- *.zip | tee SHA256SUMS.txt)
+
+      - name: Build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.zip
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag \
+              --title "v$VERSION" --notes-file "docs/release-notes-$VERSION.md"
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --clobber

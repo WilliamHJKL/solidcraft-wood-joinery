@@ -764,6 +764,25 @@ Le script écrit un paquet par langue : `dist/wood-joinery-en.zip` (anglais) et
 `dist/wood-joinery-fr.zip` (français). Le paquet français a son propre composant, construit avec
 l'option `fr`, pour que ses messages soient en français.
 
+## Publier une version
+
+Les paquets d'une version sont construits par la CI, pas sur un poste
+(`.github/workflows/release.yml`). Mettre la nouvelle version dans `Cargo.toml`,
+`plugin/plugin.json` et `solidcraft-workshop.json`, écrire `docs/release-notes-<version>.md`, puis
+pousser un tag :
+
+```sh
+git tag v0.25.0 && git push origin v0.25.0
+```
+
+Le workflow vérifie que le tag et les trois versions concordent, lance les tests, construit les
+paquets depuis le commit tagué, atteste leur provenance et les joint à la version avec
+`SHA256SUMS.txt`. Pour vérifier un paquet téléchargé :
+
+```sh
+gh attestation verify wood-joinery-fr.zip --repo WilliamHJKL/solidcraft-wood-joinery
+```
+
 ## Tester
 
 ```sh
