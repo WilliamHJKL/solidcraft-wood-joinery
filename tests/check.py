@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """End-to-end check of the packed plugin (dist/wood-joinery) in a real SolidCraft.
 
-Usage: tests/check.py /path/to/solidcraft-cli [--inch] [--keep DIR]
+Usage: tests/check.py /path/to/solidcraft-cli [--keep DIR]
 
 It builds a 35 x 35 x 830 mm stile and a 360 x 18 x 45 mm rail, runs each joint, and compares the
 measured volumes with values worked out by hand: mortise and tenon, grooves, half laps, dowels,
 box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits. It also checks undo and redo, refusals, a saved design reopened without the
-plugin, and writes a picture. With --keep, the files stay in DIR. With --inch, every check runs in a
-design set to inches, the same boards given in mm.
+plugin, designs set to inches, and writes a picture. With --keep, the files stay in DIR.
 """
 import json
 import math
@@ -36,9 +35,8 @@ def boards(rail_corner, rail_size=(360, 18, 45)):
 
 MEASURE = {"command": "inspect.measure", "params": {}}
 
-# Lengths the checks' own commands give as bare numbers. With --inch the checks run in an inch
-# design, where such a number would be read in inches: they go as "x mm", so the boards are the same
-# and every expected volume holds. What the plugin sends is left as it is: that is what is checked.
+# Lengths the checks' own commands give as bare numbers. In a design set to inches such a number
+# would be read in inches: the inch checks send them as "x mm", so their boards are what they say.
 LENGTH_KEYS = {"length", "width", "height", "diameter", "radius", "distance", "translate", "origin"}
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
 
@@ -80,23 +78,18 @@ def select(*items):
 class Check:
     def __init__(self, binary, work):
         self.binary, self.work, self.failed, self.n = binary, work, False, 0
-        self.inch = False
         self.package = PLUGIN
 
     def cli(self, name, commands, *extra, expect_error=False):
         script = self.work / f"{name}.json"
         out = self.work / f"{name}.out.json"
-        if self.inch:
-            commands = [{"command": "document.units", "params": {"units": "in"}}, *map(in_mm, commands)]
         script.write_text(json.dumps(commands))
         r = subprocess.run([self.binary, "run", str(script), "--results", "--json-out", str(out), *extra], capture_output=True, text=True, cwd=self.work)
         if expect_error:
             return r.returncode, r.stdout + r.stderr
         if r.returncode != 0:
             raise SystemExit(f"{name}: solidcraft-cli failed\n{r.stdout}\n{r.stderr}")
-        results = json.loads(out.read_text())
-        # The checks read the results by position: the added units step is not one of theirs.
-        return results[1:] if self.inch and isinstance(results, list) else results
+        return json.loads(out.read_text())
 
     def report(self, ok, text):
         self.failed |= not ok
@@ -157,9 +150,6 @@ class Check:
 def main():
     args = sys.argv[1:]
     keep = None
-    inch = "--inch" in args
-    if inch:
-        args.remove("--inch")
     if "--keep" in args:
         i = args.index("--keep")
         keep = Path(args[i + 1]).resolve()
@@ -176,7 +166,6 @@ def main():
         if not binary.is_file():
             raise SystemExit(f"no solidcraft-cli at {binary}")
         c = Check(str(binary), work)
-        c.inch = inch
         version = subprocess.run([str(binary), "--version"], capture_output=True, text=True).stdout.split()[-1]
         c.conditions = tuple(int(n) for n in version.split("-")[0].split(".")[:2]) >= (0, 46)
         print(f"SolidCraft {version}: {'fields hide by condition' if c.conditions else 'no field conditions (before 0.46)'}")
@@ -1066,7 +1055,59 @@ def main():
             marks = len([b for b in got if b["name"].startswith("Joint preview")])
             c.report(code == 0 and marks > 0, f"a preview of {what} runs and is marked: {marks} marks" + ("" if code == 0 else f", {output.strip()[-200:]}"))
 
-        # 7. A picture, for a human to look at.
+        # 7. Designs set to inches. The plugin sends its lengths with their unit, so a joint whose
+        # sizes stay metric (Dominos, biscuits) or follow the boards is the same as in millimetres.
+        # The sizes it picks itself go to inch steps, and its messages speak inches.
+        c.package, c.approval = PLUGIN, c.cli("inspect_inch", [{"command": "plugin.inspect", "params": {"path": str(PLUGIN)}}])[0]["approval"]
+        inch_units = {"command": "document.units", "params": {"units": "in"}}
+
+        def near(got, want):
+            return all(g is not None and abs(g - w) < 1e-6 for g, w in zip(got, want))
+
+        def changes(name, units, setup, entry, params):
+            script = [*([inch_units] if units == "in" else []), *map(in_mm, setup), MEASURE, c.run(entry, params), MEASURE]
+            results = c.cli(f"{name}_{units}", script)
+            before = {b["name"]: b["volume_mm3"] for b in results[-3]["bodies"]}
+            after = {b["name"]: b["volume_mm3"] for b in results[-1]["bodies"]}
+            reply = results[-2].get("result", results[-2])
+            return {n: round(v - before.get(n, 0), 1) for n, v in after.items() if abs(v - before.get(n, 0)) >= 0.5}, reply
+
+        same = [("loose-tenon", mid, rs), ("biscuits", [box("A", [0, 0, 0], (220, 1360, 22)), box("B", [220, 0, 0], (220, 1360, 22))], two),
+                ("half-lap", cross, two), ("box-joint", drawer, sf), ("dovetail", drawer, sf), ("scarf", ends, two), ("miter", frame, two)]
+        for entry, setup, params in same:
+            metric, _ = changes(f"same_{entry}", "mm", setup, entry, params)
+            imperial, _ = changes(f"same_{entry}", "in", setup, entry, params)
+            c.report(metric == imperial and bool(metric), f"{entry} in an inch design, as in mm: {imperial}" + ("" if metric == imperial else f" (in mm: {metric})"))
+
+        # Boards of 3/4 in stock and a 1 3/4 in leg: the sizes a workshop would take.
+        i = 25.4
+        leg = [box("Leg", [0, 0, 0], (1.75 * i, 1.75 * i, 28 * i)), box("Rail", [1.75 * i, 0.5 * i, 16 * i], (15 * i, 0.75 * i, 3 * i))]
+        _, made = changes("inch_tenon", "in", leg, "mortise-tenon", {"rail": "Rail", "stile": "Leg"})
+        got = (made.get("tenon_thickness_mm"), made.get("tenon_length_mm"))
+        c.report(near(got, (0.25 * i, 1.25 * i)), f"an inch design: a 1/4 x 1 1/4 in tenon in a 3/4 in rail and a 1 3/4 in leg: {got}")
+        _, made = changes("inch_dowels", "in", leg, "dowels", {"first": "Rail", "second": "Leg"})
+        got = (made.get("diameter_mm"), made.get("length_mm"))
+        c.report(near(got, (0.375 * i, 2 * i)), f"an inch design: 3/8 x 2 in dowels in 3/4 in stock: {got}")
+        board = [box("Stile", [0, 0, 0], (0.75 * i, 3 * i, 24 * i))]
+        removed, _ = changes("inch_groove", "in", board, "groove", {"body": "Stile", "face": "+x"})
+        want = -0.25 * i * 0.3125 * i * 24 * i
+        c.report(abs(removed.get("Stile", 0) - want) < 0.5, f"an inch design: a 1/4 x 5/16 in groove: {removed} (expected {want:.1f})")
+        case = [box("Side", [0, 0, 0], (0.75 * i, 11.25 * i, 30 * i)), box("Shelf", [0.75 * i, 0, 12 * i], (20 * i, 11.25 * i, 0.75 * i))]
+        _, made = changes("inch_housing", "in", case, "housing", {"first": "Shelf", "second": "Side"})
+        c.report(near((made.get("depth_mm"),), (0.25 * i,)), f"an inch design: a 1/4 in deep housing in a 3/4 in side: {made.get('depth_mm')}")
+        boards_ = [box("A", [0, 0, 0], (24 * i, 4 * i, 0.75 * i)), box("B", [0, 4 * i, 0], (24 * i, 4 * i, 0.75 * i))]
+        got, _ = changes("inch_tongue", "in", boards_, "tongue-groove", {"first": "A", "second": "B"})
+        want = {"A": round(0.25 * i * 0.375 * i * 24 * i, 1)}
+        c.report(abs(got.get("A", 0) - want["A"]) < 0.5, f"an inch design: a 1/4 x 3/8 in tongue: {got} (expected {want})")
+        _, made = changes("inch_screws", "in", case, "screws", {"first": "Side", "second": "Shelf"})
+        got = (made.get("length_mm"), made.get("pilot_diameter_mm"))
+        c.report(near(got[:1], (2 * i,)), f"an inch design: 2 in screws through 3/4 in stock: {got}")
+        code, output = c.cli("inch_says", [inch_units, *map(in_mm, leg), c.run("mortise-tenon", {"rail": "Rail", "stile": "Leg", "thickness": 25.4})], expect_error=True)
+        c.report(code != 0 and "(1 in)" in output and "(0.75 in)" in output, f"an inch design: messages in inches: {output.strip()[-160:]}")
+        metric_code, metric_output = c.cli("mm_says", [*map(in_mm, leg), c.run("mortise-tenon", {"rail": "Rail", "stile": "Leg", "thickness": 25.4})], expect_error=True)
+        c.report(metric_code != 0 and "(25.400 mm)" in metric_output, f"a metric design: messages in mm: {metric_output.strip()[-120:]}")
+
+        # 8. A picture, for a human to look at.
         picture = work / "joint.png"
         cam = json.dumps({"target": [35, 9, 422], "yaw": 0.9, "pitch": 0.35, "distance": 260})
         r = subprocess.run([c.binary, "snapshot", "--in", str(saved), "--out", str(picture), "--no-grid", "--body", "Stile:opacity=0.3", "--camera", cam], capture_output=True, text=True)

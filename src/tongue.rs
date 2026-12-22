@@ -55,7 +55,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         && o.thickness.is_none()
         && second.size(m) - thin >= 3.0 - FIT
         && level_low != level_high;
-    let thickness = o.thickness.unwrap_or(if bastard { 0.5 * thin } else { short / 3.0 });
+    let thickness = o.thickness.unwrap_or(if bastard { 0.5 * thin } else { crate::units::cutter(short / 3.0) });
     if !(thickness.is_finite() && thickness > FIT) {
         return Err("thickness must be a positive length".into());
     }
@@ -64,7 +64,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             "a {thickness:.3} mm tongue leaves no cheek beside it: the boards touch over {short:.3} mm only"
         ));
     }
-    let depth = o.depth.unwrap_or((0.5 * short).round().clamp(1.0, 10.0));
+    let depth = o.depth.unwrap_or(crate::units::fine(0.5 * short).clamp(crate::units::either(1.0, 0.0625), crate::units::either(10.0, 0.375)));
     if !(depth.is_finite() && depth > FIT) {
         return Err("depth must be a positive length".into());
     }

@@ -48,7 +48,7 @@ pub fn plan(shelf: Aabb, side: Aabb, o: &Options) -> Result<Plan, String> {
     // `l` runs along the housing, `m` is the thickness of the shelf.
     let (l, m) = if c.hi[p] - c.lo[p] >= c.hi[q] - c.lo[q] { (p, q) } else { (q, p) };
     let thick = side.size(n);
-    let depth = o.depth.unwrap_or((thick / 3.0).round().max(1.0));
+    let depth = o.depth.unwrap_or(crate::units::fine(thick / 3.0).max(crate::units::either(1.0, 0.0625)));
     if !(depth.is_finite() && depth > FIT) {
         return Err("depth must be a positive length".into());
     }

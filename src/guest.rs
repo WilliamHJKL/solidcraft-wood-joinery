@@ -53,6 +53,7 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     NAMES.with(|n| *n.borrow_mut() = None);
     HIDDEN.with(|h| *h.borrow_mut() = None);
     FACES.with(|f| f.borrow_mut().clear());
+    crate::units::set(None);
     if entry == "panel-refresh" {
         // SolidCraft 0.53 also calls this entry as the panel's design listener, with
         // `{"design": …}`, after each change while the panel is open: with at most 1,000,000 fuel,
@@ -69,6 +70,7 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
         panel::show()?;
         return panel::refresh();
     }
+    crate::units::set(design_units().as_deref());
     let out = joint_entry(entry, params)?;
     // Every entry that changes the joints shows the change in the panel at once.
     panel::refresh()?;
@@ -91,6 +93,14 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
     fn on_exit(_workspace: String) -> Result<(), PluginError> {
         Ok(())
     }
+}
+
+/// The design's length unit (`mm`, `in`…), or none when SolidCraft does not say: the plugin then
+/// works and speaks in millimetres, as before 0.24.
+fn design_units() -> Option<String> {
+    let out = run_text("document.inspect", r#"{"timeline":false,"bodies":false}"#).ok()?;
+    let found: Value = serde_json::from_str(&out).ok()?;
+    found.get("units").and_then(Value::as_str).map(str::to_owned)
 }
 
 fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
@@ -820,6 +830,12 @@ fn warn(message: &str) {
 /// A message in the package's language: the French package is built with the feature `fr`, and
 /// carries the templates of plugin/messages/fr.json (see src/lang.rs).
 fn tr(message: &str) -> String {
+    // Lengths in the design's unit, after the translation: the templates name millimetres.
+    let decimal = if cfg!(feature = "fr") { ',' } else { '.' };
+    crate::units::say(&translated(message), decimal)
+}
+
+fn translated(message: &str) -> String {
     #[cfg(feature = "fr")]
     {
         thread_local! {

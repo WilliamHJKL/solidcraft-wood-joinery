@@ -65,7 +65,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
 
     let diameter = match o.diameter {
         Some(d) => d,
-        None => [12.0, 10.0, 8.0, 6.0, 5.0].into_iter().find(|d| *d <= 0.5 * short + FIT).unwrap_or(short / 3.0),
+        None => crate::units::dowel_diameters().into_iter().find(|d| *d <= 0.5 * short + FIT).unwrap_or(short / 3.0),
     };
     if !(diameter.is_finite() && diameter > FIT) {
         return Err("diameter must be a positive length".into());
@@ -89,7 +89,8 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if 0.5 * pitch < diameter - FIT {
         return Err(format!("{count} dowels of {diameter:.3} mm do not fit in {long:.3} mm; give fewer or thinner ones"));
     }
-    let length = o.length.unwrap_or(5.0 * diameter);
+    // Five diameters; to the quarter inch in an inch design, as dowel pins are sold.
+    let length = o.length.unwrap_or_else(|| if crate::units::imperial() { crate::units::coarse(5.0 * diameter) } else { 5.0 * diameter });
     if !(length.is_finite() && length > FIT) {
         return Err("length must be a positive length".into());
     }

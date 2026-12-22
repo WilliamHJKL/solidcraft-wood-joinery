@@ -10,6 +10,20 @@ groove**, **Scarf joint**, **Dovetails**, **Screws** and **Biscuits**.
 Each command adds ordinary features to the timeline (boxes, cylinders, moves and cuts), in one
 undo step. A design made with the plugin opens and rebuilds without it.
 
+What it does:
+
+- **Joints a furniture maker uses.** The mortise and tenon comes classic, haunched, through or as a
+  bridle, single or twin, with wedges, pegs and drawbore. Dovetails come in a cabinetmaker's or a
+  joiner's proportions, in hardwood or softwood.
+- **Sizes by the rules of the trade.** Leave a size empty and the plugin works it out from the
+  boards: a tenon a third of the rail, dowels to the board, a groove a third of the face. It warns
+  when a joint goes against common practice: a thin cheek, a mortise near the end of a stile.
+- **A Joints panel.** It lists the joints of the design. Edit one, replace it by another kind, or
+  update them all after the boards have changed.
+- **Millimetres or inches.** In a design set to inches, the sizes the plugin picks go to inch
+  steps (a 1/4 in tenon, 3/8 in dowels) and its messages give inches.
+- **In English or in French**, with a preview before each joint is made.
+
 ## Install
 
 The plugin is also on the [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery): open its page and click **Open in SolidCraft**. The Workshop has the English package; the French one is on the releases page below.

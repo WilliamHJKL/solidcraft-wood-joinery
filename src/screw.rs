@@ -111,12 +111,13 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if (if countersink { head } else { clearance_diameter }) > short - 2.0 + FIT {
         return Err(format!("a {diameter:.3} mm screw leaves no wood beside it: the boards touch over {short:.3} mm only"));
     }
-    // Empty: 2.5 times the first board, to 5 mm, but never through the second one; when the
-    // 5 mm steps leave too short a bite in thin boards, the longest whole millimetre that fits.
+    // Empty: 2.5 times the first board, to 5 mm (quarter inch), but never through the second one;
+    // when those steps leave too short a bite in thin boards, the longest whole millimetre
+    // (sixteenth of an inch) that fits.
     let longest = through + second.size(n) - 3.0;
     let length = o.length.unwrap_or_else(|| {
-        let stepped = ((2.5 * through / 5.0).round() * 5.0).min((longest / 5.0).floor() * 5.0);
-        if stepped - through >= 5.0 - FIT { stepped } else { longest.floor() }
+        let stepped = crate::units::coarse(2.5 * through).min(crate::units::coarse_down(longest));
+        if stepped - through >= 5.0 - FIT { stepped } else { crate::units::fine_down(longest) }
     });
     if !(length.is_finite() && length > FIT) {
         return Err("length must be a positive length".into());
@@ -145,9 +146,10 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if 0.5 * pitch < head - FIT {
         return Err(format!("{count} screws of {diameter:.3} mm do not fit in {long:.3} mm; give fewer"));
     }
-    // 0.7 of the screw, to the nearest half millimetre; less in softwood, which the thread needs to grip.
+    // 0.7 of the screw, to the nearest half millimetre (1/64 in); less in softwood, which the
+    // thread needs to grip.
     let share = if o.wood == crate::boards::Wood::Soft { 0.55 } else { 0.7 };
-    let pilot_diameter = ((share * diameter * 2.0).round() / 2.0).max(0.5);
+    let pilot_diameter = crate::units::drill(share * diameter).max(crate::units::either(0.5, 1.0 / 64.0));
     // A 90 degree countersink, from the head's diameter down to the clearance hole.
     let sink_depth = if countersink { 0.5 * (head - clearance_diameter) } else { 0.0 };
     if sink_depth >= through - FIT {

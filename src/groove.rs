@@ -138,8 +138,8 @@ pub fn plan(board: Aabb, face: Face, o: &Options) -> Result<Plan, String> {
 
     // A third of the wood across the face, the usual rule, and 6 mm at most: an 18 mm board and
     // thicker keep the 6 mm of earlier versions.
-    let width = size("width", o.width.unwrap_or((extent(across) / 3.0).round().clamp(2.0, 6.0)), false)?;
-    let depth = size("depth", o.depth.unwrap_or(8.0), false)?;
+    let width = size("width", o.width.unwrap_or(crate::units::fine(extent(across) / 3.0).clamp(crate::units::either(2.0, 0.0625), crate::units::either(6.0, 0.25))), false)?;
+    let depth = size("depth", o.depth.unwrap_or_else(|| crate::units::either(8.0, 0.3125)), false)?;
     if depth >= extent(n) - FIT {
         return Err(format!("depth ({depth:.3} mm) would cut through the {:.3} mm board", extent(n)));
     }

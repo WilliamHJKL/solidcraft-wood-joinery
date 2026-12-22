@@ -440,7 +440,7 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     let root_at = |pw: f64, pe: f64| if fit.is_some() { near_at(pw, pe) } else { end_at(pw, pe) };
 
     // A double tenon: two tenons a fifth of the rail thick, with as much wood between them.
-    let t = positive("thickness", o.thickness.unwrap_or(e_rail / if o.double { 5.0 } else { 3.0 }))?;
+    let t = positive("thickness", o.thickness.unwrap_or(crate::units::cutter(e_rail / if o.double { 5.0 } else { 3.0 })))?;
     if t >= e_rail - FIT {
         return Err(format!("thickness ({t:.3} mm) must be less than the rail thickness ({e_rail:.3} mm)"));
     }
@@ -466,10 +466,10 @@ pub fn plan_on(rail: Aabb, stile: Aabb, faces: &Faces, o: &Options) -> Result<Pl
     let length = match o.length {
         Some(l) => l,
         None if o.variant.blind() => {
-            // Three quarters of the stile, to the nearest 5 mm, the mortise 2 mm deeper (glue
-            // relief), leaving wood behind it.
+            // Three quarters of the stile, to the nearest 5 mm (quarter inch), the mortise 2 mm
+            // deeper (glue relief), leaving wood behind it.
             let most = (stile_depth - relief - 2.0).max(stile_depth * 0.5);
-            ((stile_depth * 0.75 / 5.0).round() * 5.0).clamp(5.0_f64.min(most), most)
+            crate::units::coarse(stile_depth * 0.75).clamp(crate::units::either(5.0, 0.25).min(most), most)
         }
         None => stile_depth,
     };
@@ -702,7 +702,7 @@ fn wedges(l: &Laid) -> Result<(Vec<Wedge>, f64), String> {
         if o.variant != Variant::Through {
             return Err("wedges go in a through tenon; choose the through joint".into());
         }
-        let thick = positive("wedge_thickness", o.wedge_thickness.unwrap_or(4.0))?;
+        let thick = positive("wedge_thickness", o.wedge_thickness.unwrap_or_else(|| crate::units::either(4.0, 0.125)))?;
         let room = width / f64::from(o.wedges + 1);
         if thick > 0.5 * room + FIT {
             return Err(format!("{} wedges {thick:.3} mm thick leave too little tenon between them; give fewer or thinner ones", o.wedges));
@@ -752,7 +752,7 @@ fn flares(l: &Laid) -> (Vec<Flare>, f64) {
     if o.wedges == 0 || o.no_flare || o.variant != Variant::Through {
         return (Vec::new(), 0.0);
     }
-    let f = f64::from(o.wedges) * o.wedge_thickness.unwrap_or(4.0) * 0.5;
+    let f = f64::from(o.wedges) * o.wedge_thickness.unwrap_or_else(|| crate::units::either(4.0, 0.125)) * 0.5;
     let tip = contact + dir * 0.25 * length;
     let exit = contact + dir * stile_depth;
     let d = (exit - tip) * dir;
@@ -808,7 +808,7 @@ fn pegs(l: &Laid) -> Result<Vec<Peg>, String> {
         return Err("drawbore must be 0 or more, and needs pegs".into());
     }
     if o.pegs > 0 {
-        let diameter = positive("peg_diameter", o.peg_diameter.unwrap_or(if length >= 30.0 - FIT { 8.0 } else { 6.0 }))?;
+        let diameter = positive("peg_diameter", o.peg_diameter.unwrap_or_else(|| if length >= 30.0 - FIT { crate::units::either(8.0, 0.3125) } else { crate::units::either(6.0, 0.25) }))?;
         let reach = length.min(stile_depth);
         // Pegs go in the tenons, never in the stub between twins: one each in twin tenons.
         let per_tenon = f64::from(o.pegs.div_ceil(parts.len() as u32));

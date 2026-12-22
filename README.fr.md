@@ -12,6 +12,22 @@ Chaque commande ajoute des fonctions ordinaires dans la timeline (boîtes, cylin
 et coupes), en une seule étape d'annulation. Un fichier créé avec le plugin s'ouvre et se
 reconstruit sans lui.
 
+Ce qu'il fait :
+
+- **Les assemblages du menuisier et de l'ébéniste.** Le tenon et mortaise se fait classique, à
+  renfort, traversant ou en enfourchement, simple ou double, avec coins, chevilles et tire-fort.
+  Les queues d'aronde suivent les proportions de l'ébéniste ou du menuisier, en bois dur ou tendre.
+- **Des cotes selon les règles du métier.** Laissez une cote vide et le plugin la calcule d'après
+  les planches : un tenon du tiers de la traverse, des tourillons à la mesure de la planche, une
+  rainure du tiers de la face. Il prévient quand un assemblage s'écarte des usages : joue trop
+  mince, mortaise trop près du bout d'un montant.
+- **Un panneau Assemblages.** Il liste les assemblages du fichier. Modifiez-en un, remplacez-le
+  par un autre type, ou mettez-les tous à jour après avoir changé les planches.
+- **En millimètres ou en pouces.** Dans un fichier réglé en pouces, les cotes que choisit le plugin
+  tombent sur des pas de pouce (tenon de 1/4 in, tourillons de 3/8 in) et ses messages parlent en
+  pouces.
+- **En français ou en anglais**, avec un aperçu avant de réaliser chaque assemblage.
+
 ## Installer
 
 Le module est aussi sur le [Workshop SolidCraft](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery) : ouvrez sa page et cliquez sur **Open in SolidCraft**. Le Workshop a le paquet anglais ; le paquet français est sur la page des versions, ci-dessous.
