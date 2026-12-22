@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """End-to-end check of the packed plugin (dist/wood-joinery) in a real SolidCraft.
 
-Usage: tests/check.py /path/to/solidcraft-cli [--keep DIR]
+Usage: tests/check.py /path/to/solidcraft-cli [--inch] [--keep DIR]
 
 It builds a 35 x 35 x 830 mm stile and a 360 x 18 x 45 mm rail, runs each joint, and compares the
 measured volumes with values worked out by hand: mortise and tenon, grooves, half laps, dowels,
 box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits. It also checks undo and redo, refusals, a saved design reopened without the
-plugin, and writes a picture. With --keep, the files stay in DIR.
+plugin, and writes a picture. With --keep, the files stay in DIR. With --inch, every check runs in a
+design set to inches, the same boards given in mm.
 """
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +36,32 @@ def boards(rail_corner, rail_size=(360, 18, 45)):
 
 MEASURE = {"command": "inspect.measure", "params": {}}
 
+# Lengths the checks' own commands give as bare numbers. With --inch the checks run in an inch
+# design, where such a number would be read in inches: they go as "x mm", so the boards are the same
+# and every expected volume holds. What the plugin sends is left as it is: that is what is checked.
+LENGTH_KEYS = {"length", "width", "height", "diameter", "radius", "distance", "translate", "origin"}
+NUMBER = re.compile(r"-?\d+(\.\d+)?")
+
+
+def in_mm(command):
+    name, params = command.get("command"), command.get("params", {})
+    if name == "plugin.run" or not isinstance(params, dict):
+        return command
+    def unit(v):
+        if isinstance(v, bool):
+            return v
+        if isinstance(v, (int, float)):
+            return f"{v} mm"
+        if isinstance(v, list):
+            return [unit(x) for x in v]
+        return v
+    params = dict(params)
+    for key in LENGTH_KEYS & params.keys():
+        params[key] = unit(params[key])
+    if name in ("parameters.add", "parameters.change") and NUMBER.fullmatch(str(params.get("expression", ""))):
+        params["expression"] = f"{params['expression']} mm"
+    return {**command, "params": params}
+
 # The fields that pick a board. A form sends a picked board as a list of one reference; a script
 # gives a list of one name. The scenarios below type plain names, wrapped here.
 PICK_FIELDS = ("rail", "stile", "first", "second", "body", "panel")
@@ -52,18 +80,23 @@ def select(*items):
 class Check:
     def __init__(self, binary, work):
         self.binary, self.work, self.failed, self.n = binary, work, False, 0
+        self.inch = False
         self.package = PLUGIN
 
     def cli(self, name, commands, *extra, expect_error=False):
         script = self.work / f"{name}.json"
         out = self.work / f"{name}.out.json"
+        if self.inch:
+            commands = [{"command": "document.units", "params": {"units": "in"}}, *map(in_mm, commands)]
         script.write_text(json.dumps(commands))
         r = subprocess.run([self.binary, "run", str(script), "--results", "--json-out", str(out), *extra], capture_output=True, text=True, cwd=self.work)
         if expect_error:
             return r.returncode, r.stdout + r.stderr
         if r.returncode != 0:
             raise SystemExit(f"{name}: solidcraft-cli failed\n{r.stdout}\n{r.stderr}")
-        return json.loads(out.read_text())
+        results = json.loads(out.read_text())
+        # The checks read the results by position: the added units step is not one of theirs.
+        return results[1:] if self.inch and isinstance(results, list) else results
 
     def report(self, ok, text):
         self.failed |= not ok
@@ -124,6 +157,9 @@ class Check:
 def main():
     args = sys.argv[1:]
     keep = None
+    inch = "--inch" in args
+    if inch:
+        args.remove("--inch")
     if "--keep" in args:
         i = args.index("--keep")
         keep = Path(args[i + 1]).resolve()
@@ -140,6 +176,7 @@ def main():
         if not binary.is_file():
             raise SystemExit(f"no solidcraft-cli at {binary}")
         c = Check(str(binary), work)
+        c.inch = inch
         version = subprocess.run([str(binary), "--version"], capture_output=True, text=True).stdout.split()[-1]
         c.conditions = tuple(int(n) for n in version.split("-")[0].split(".")[:2]) >= (0, 46)
         print(f"SolidCraft {version}: {'fields hide by condition' if c.conditions else 'no field conditions (before 0.46)'}")

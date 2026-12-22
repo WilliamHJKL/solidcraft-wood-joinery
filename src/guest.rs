@@ -975,6 +975,17 @@ fn r(v: f64) -> f64 {
     (v * 1e6).round() / 1e6
 }
 
+/// A length for a command field that takes an expression. A bare number there is read in the
+/// design's unit (inches in an inch design), so the length goes as text with its unit.
+fn mm(v: f64) -> Value {
+    Value::String(format!("{} mm", r(v)))
+}
+
+/// A point or a shift whose coordinates are lengths, each with its unit (see `mm`).
+fn mm3(p: [f64; 3]) -> Value {
+    json!([mm(p[0]), mm(p[1]), mm(p[2])])
+}
+
 /// What a body must look like once the entry has run.
 enum Want {
     /// Smaller than this volume: a cut took wood away.
@@ -1166,7 +1177,7 @@ fn pair(p: &Value, names: (&str, &str), shift: fn(&Aabb, &Aabb) -> Result<[f64; 
     if flag(p, "align", false)? {
             let by = shift(&a, &b).map_err(|reason| invalid("align", reason))?.map(r);
         if by.iter().any(|d| *d != 0.0) {
-            run("solid.move", json!({ "bodies": [first], "translate": by }))?;
+            run("solid.move", json!({ "bodies": [first], "translate": mm3(by) }))?;
             // Its faces moved with it: `flats` asks for them again.
             FACES.with(|f| f.borrow_mut().retain(|(name, _)| *name != first));
             for (i, d) in by.iter().enumerate() {
@@ -1281,9 +1292,9 @@ fn add(block: &Block, operation: &str, target: &str, name: &str) -> Result<(), P
         "solid.box",
         json!({
             "corner": [r(block.corner[0]), r(block.corner[1]), r(block.corner[2])],
-            "length": r(block.size[0]),
-            "width": r(block.size[1]),
-            "height": r(block.size[2]),
+            "length": mm(block.size[0]),
+            "width": mm(block.size[1]),
+            "height": mm(block.size[2]),
             "operation": operation,
             "targets": [target],
             "name": name,
@@ -1358,9 +1369,9 @@ fn body_from(block: &Block, body_name: &str, name: &str) -> Result<(), PluginErr
         "solid.box",
         json!({
             "corner": [r(block.corner[0]), r(block.corner[1]), r(block.corner[2])],
-            "length": r(block.size[0]),
-            "width": r(block.size[1]),
-            "height": r(block.size[2]),
+            "length": mm(block.size[0]),
+            "width": mm(block.size[1]),
+            "height": mm(block.size[2]),
             "operation": "new",
             "body_name": body_name,
             "name": name,
@@ -1375,7 +1386,7 @@ fn slanted_cut(target: &str, tool: &Tool, tool_name: &str, label: &str) -> Resul
     body_from(&tool.block, tool_name, &format!("{label} tool"))?;
     run(
         "solid.move",
-        json!({ "bodies": [tool_name], "origin": tool.origin.map(r), "axis": tool.axis, "angle": r(tool.angle), "name": format!("{label} tool turn") }),
+        json!({ "bodies": [tool_name], "origin": mm3(tool.origin), "axis": tool.axis, "angle": r(tool.angle), "name": format!("{label} tool turn") }),
     )?;
     run("solid.combine", json!({ "target": target, "tools": [tool_name], "operation": "cut", "name": label })).map(|_| ())
 }
@@ -1386,8 +1397,8 @@ fn bore(b: &Bore, operation: Value, name: &str) -> Result<(), PluginError> {
     let mut args = json!({
         "base": [r(b.base[0]), r(b.base[1]), r(b.base[2])],
         "axis": axis,
-        "diameter": r(b.diameter),
-        "height": r(b.height),
+        "diameter": mm(b.diameter),
+        "height": mm(b.height),
         "name": name,
     });
     if let (Some(args), Value::Object(operation)) = (args.as_object_mut(), operation) {
@@ -1637,7 +1648,7 @@ fn half_lap(params: &str) -> Result<String, PluginError> {
     let Pair { first, second, mut a, b, volume_a, volume_b, mut moved } = pair(&p, ("first", "second"), lap::align)?;
     // Boards edge to edge or end to end: the first slides over the second by the overlap.
     if let Some(by) = lap::slide(&a, &b, length(&p, "overlap")?, flag(&p, "align", false)?).map_err(|reason| invalid("overlap", reason))? {
-        run("solid.move", json!({ "bodies": [first], "translate": by }))?;
+        run("solid.move", json!({ "bodies": [first], "translate": mm3(by) }))?;
         for i in 0..3 {
             a.min[i] += by[i];
             a.max[i] += by[i];
@@ -1861,7 +1872,7 @@ fn miter(params: &str) -> Result<String, PluginError> {
             body_from(&body.block, &name, "Miter spline")?;
         run(
             "solid.move",
-            json!({ "bodies": [name], "origin": body.origin.map(r), "axis": body.axis, "angle": r(body.angle), "name": "Miter spline turn" }),
+            json!({ "bodies": [name], "origin": mm3(body.origin), "axis": body.axis, "angle": r(body.angle), "name": "Miter spline turn" }),
         )?;
         for board in [&first, &second] {
             run("solid.combine", json!({ "target": board, "tools": [name], "operation": "cut", "keep_tools": true, "name": "Spline slot" }))?;
@@ -1927,7 +1938,7 @@ fn scarf(params: &str) -> Result<String, PluginError> {
     let Pair { first, second, mut a, b, volume_a, volume_b, mut moved } = pair(&p, ("first", "second"), scarf::align)?;
     // Boards end to end that only meet: the first slides over the second by the slope's length.
     if let Some(by) = scarf::slide(&a, &b, number(&p, "slope")?, flag(&p, "align", false)?).map_err(|reason| invalid("slope", reason))? {
-        run("solid.move", json!({ "bodies": [first], "translate": by }))?;
+        run("solid.move", json!({ "bodies": [first], "translate": mm3(by) }))?;
         for i in 0..3 {
             a.min[i] += by[i];
             a.max[i] += by[i];
@@ -2038,7 +2049,7 @@ fn screws(params: &str) -> Result<String, PluginError> {
     }
     // Boards with their faces the same way, overlapping seen from above: the first is laid on the second.
     if let Some(by) = screw::stack(&a, &b, flag(&p, "align", false)?).map_err(|reason| invalid("first", reason))? {
-        run("solid.move", json!({ "bodies": [first], "translate": by }))?;
+        run("solid.move", json!({ "bodies": [first], "translate": mm3(by) }))?;
         for i in 0..3 {
             a.min[i] += by[i];
             a.max[i] += by[i];
@@ -2065,9 +2076,9 @@ fn screws(params: &str) -> Result<String, PluginError> {
             json!({
                 "base": sink.base.map(r),
                 "axis": axis,
-                "diameter": r(sink.diameter),
-                "top_diameter": r(sink.top_diameter),
-                "height": r(sink.height),
+                "diameter": mm(sink.diameter),
+                "top_diameter": mm(sink.top_diameter),
+                "height": mm(sink.height),
                 "operation": "cut",
                 "targets": [first],
                 "name": "Countersink",

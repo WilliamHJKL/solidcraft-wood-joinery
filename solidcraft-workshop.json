@@ -3,7 +3,7 @@
   "id": "wood-joinery",
   "name": "Wood joinery",
   "kind": "plugin",
-  "version": "0.23.1",
+  "version": "0.23.2",
   "licence": "Apache-2.0",
   "min_app_version": "0.55.0",
   "summary": "Woodworking joints between boards: mortise and tenon, dovetails, dowels, biscuits, half laps and more. In English; French package on GitHub.",
