@@ -59,7 +59,7 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
 4. **Find the commands.** They are in the *Plugins* group of the *Model* tab: three buttons with a
    drop-down, *Tenons and grooves* (mortise and tenon, loose tenon, groove, tongue and groove,
    housing), *Corners, dowels and screws* (miter, half lap, scarf, box joint, dovetails, dowels,
-   biscuits, screws) and *Joints* (edit, replace or delete a joint, update joints, refresh the
+   biscuits, screws) and *Joints* (edit, replace, repeat or delete a joint, update joints, refresh the
    Joints panel). Open a design, select two boards, then choose a command.
 
 From SolidCraft 0.49.1, each form shows the boards first, then the sizes, then the options, with
@@ -273,6 +273,11 @@ along the longer side of the contact, and adds each dowel as a new body named `D
 | Diameter | `diameter` | 5, 6, 8, 10 or 12 mm: the largest that is at most half the thinner side of the contact |
 | Dowel length | `length` | Five diameters. Half goes in each board. A thin board keeps 3 mm under the hole, and the other board takes the rest |
 | Number of dowels | `count` | Two when there is room, then one every 96 mm or so |
+| First one from the front edge | `front_distance` | Spread evenly by the number (see *Distances from the edges*) |
+| Last one from the back edge | `back_distance` | The same as from the front |
+| Max pitch | `max_pitch` | 96 mm, once a distance is given |
+| Fixed step | `step` | None: evenly spaced. 96 with 37 from the front is the 32 mm system |
+| Front edge on the far side | `flip_front` | Off: the front edge is the one at the smallest X, Y or Z |
 | Glue relief | `glue_relief` | 1 mm at the bottom of each hole |
 | Add the dowels | `dowel_bodies` | On. Off drills the holes only |
 
@@ -486,6 +491,11 @@ face, before it is screwed.
 | Screw diameter | `diameter` | 4 mm. The clearance hole is 0.5 mm wider, the pilot hole 0.7 of the screw |
 | Screw length | `length` | Two and a half times the first board, to the nearest 5 mm, but no longer than both boards less 3 mm |
 | Number of screws | `count` | One, two from 60 mm, then one every 150 mm or so |
+| First one from the front edge | `front_distance` | Spread evenly by the number (see *Distances from the edges*) |
+| Last one from the back edge | `back_distance` | The same as from the front |
+| Max pitch | `max_pitch` | 150 mm, once a distance is given |
+| Fixed step | `step` | None: evenly spaced. 96 with 37 from the front is the 32 mm system |
+| Front edge on the far side | `flip_front` | Off: the front edge is the one at the smallest X, Y or Z |
 | Countersink the heads | `countersink` | On: a 90 degree countersink as wide as two diameters |
 | Wood | `wood` | `any`: a pilot hole of 0.7 diameter; `softwood`: 0.55 diameter, the screw holds better in soft wood |
 
@@ -502,9 +512,77 @@ named `Biscuit 1`, `Biscuit 2` and so on.
 |---|---|---|
 | Biscuit size | `size` | 20. Sizes 0, 10 and 20 go 8, 10 and 12 mm into each board |
 | Number of biscuits | `count` | One every 150 mm or so |
+| First one from the front edge | `front_distance` | Spread evenly by the number (see *Distances from the edges*) |
+| Last one from the back edge | `back_distance` | The same as from the front |
+| Max pitch | `max_pitch` | 150 mm, once a distance is given |
+| Fixed step | `step` | None: evenly spaced. 96 with 37 from the front is the 32 mm system |
+| Front edge on the far side | `flip_front` | Off: the front edge is the one at the smallest X, Y or Z |
 | Add the biscuits as bodies | `biscuit_bodies` | On. Off cuts the slots only |
 
 The boards must be at least 10 mm thick where they touch.
+
+## Distances from the edges
+
+Dowels, screws and biscuits stand in a row along the contact of the two boards. With only a number,
+or nothing, the row is spread evenly, with half a pitch at each end. Four fields place it from the
+edges instead:
+
+- **First one from the front edge** and **Last one from the back edge**, to the centres. Give one
+  only, and the other end takes the same distance.
+- **Max pitch**: the row takes as few as keep the centres that close, evenly spaced between the
+  first and the last. Or give the number, not both. A max pitch alone spreads the row with half a
+  pitch at each end.
+- **Fixed step**, for the 32 mm system: the first at the front distance, then one every step, and none
+  nearer the back edge than the back distance (empty: that of the front). Nothing is spread, so what is
+  left over stays at the back. With a number, only that many. It needs the front distance, and does
+  not go with a max pitch.
+
+The plugin does not know which side of a cabinet is its front. The *front edge* is the end of the
+contact at the smallest X, Y or Z along the row: for a side and a bottom drawn with the front of
+the cabinet at Y = 0, the front. Tick **Front edge on the far side** when the front is at the other
+end. The distances are measured where the two boards touch: from the front of a shelf that is set
+back, not from the front of the side. A fixed step is the exception: its grid is that of the board
+bored in its face, so a shelf set back in a side is still joined at 37, 133, 229 mm... from the front of
+the side, on the same grid as the bottom and the top. A place too near the shelf's own front is left out.
+
+Example: `front_distance` 37 and `back_distance` 32 on a 597 mm deep side. With `step` 96, six screws, at
+37, 133, 229, 325, 421 and 517 mm. With `max_pitch` 96, seven: the first at 37 mm, then one every
+88 mm, the last 32 mm from the back.
+
+In a design in inches, type the unit with a metric size: `96 mm`. A bare 96 is 96 inches. A step or a
+max pitch over 800 mm is refused, so that this slip does not pass for a row of one.
+
+A distance too short for the fastener, or a row that does not fit, is refused with the reason.
+
+## Repeat a joint on many boards
+
+**Repeat joint** (ribbon), or **Repeat…** (under the Joints panel), makes a joint again on other
+boards, with the same settings. Make the joint once with its own form, on one pair, and check it.
+Then pick it in the panel, click **Repeat…**, and pick the first boards (say the bottom, the top and
+the fixed shelves) and the second boards (the two sides). Each first board gets the joint with each
+second board it touches.
+
+- *Joint* names the joint to repeat, by its boards (`Bottom / Left`). **Repeat…** fills it in; when the
+  design has only one joint, it may stay empty.
+- *First* and *second* are those of the joint: for screws, the boards under the heads, then the
+  boards they bite; for a mortise and tenon, the rails, then the stiles.
+- Each pair gets a joint of its own, with its folder in the timeline, its row in the panel and its
+  settings: edit, replace or delete one without the others. **Update joints** makes them again. The
+  whole run is one undo step.
+- For screws, a pair picked the other way round (a shelf first, then the side it stands against) is
+  swapped by itself: the screws go through the side into the shelf's edge. The plugin log names it.
+- A pair that already has this kind of joint is left as it is. So the joint you repeat may be among
+  the boards, and after you add a shelf you can run the same repeat again.
+- No board is moved, and boards that do not touch are not a pair. A first board that touches none of
+  the second ones is named in the plugin log.
+- If the joint does not fit one of the pairs, the message names the pair and nothing is changed.
+- It is a long job, as Update joints. On a very large run (some sixty rows of seven dowels) it makes
+  what fits and says how many are left: run it again on the same boards to finish.
+- A groove is cut in one board, so it cannot be repeated.
+- A script may give the kind of joint and its settings instead of a joint already made:
+  `{"with": "dowels", "settings": {"front_distance": 37, "step": 96}, "first": ["Bottom", "Top"], "second": ["Left", "Right"]}`.
+  With `joint`, `settings` holds the fields to change. The reply gives `made`, `remaining`,
+  `already_joined`, `touching_none` and `swapped`.
 
 ## Update joints after a change
 
@@ -534,6 +612,8 @@ nothing selected. All of it is one undo step.
   names the joint being made and fills its bar; its red X stops the update and leaves the design
   as it was. Before 0.16.0, an ordinary run had 256 commands, and a design with some thirty
   joints needed several runs.
+- A very large update (some sixty rows of seven dowels) makes what fits and says in the plugin log how
+  many joints are left: run it again to finish.
 - A script can still split the update: pass `call_budget` (for example 256) and it makes what fits
   in that many commands and keeps the rest for the next run (it reads `remaining` in its reply).
 - When nothing changed since the last update ran to its end (the same joints, and every body the
@@ -561,7 +641,7 @@ boards and their state. Its status line says whether the joints need an update.
   still in the timeline. Before SolidCraft 0.53 the panel does not follow the design by itself,
   and its list starts empty: Refresh fills it. Every joint the plugin makes or edits refreshes it
   too.
-- Under the table, **Edit**, **Replace…** and **Delete** act on the row you picked (SolidCraft
+- Under the table, **Edit**, **Replace…**, **Repeat…** and **Delete** act on the row you picked (SolidCraft
   0.53 and later; before, they take the boards selected in the view). **A double click on a row**
   opens that joint's form, as Edit does (SolidCraft 0.51 and later).
 
@@ -651,7 +731,8 @@ With `solidcraft-cli`, inspect the plugin, then pass the `approval` value it ret
 `plugin.run`. The entries are `mortise-tenon`, `groove`, `half-lap`,
 `dowels`, `box-joint`, `loose-tenon`, `housing`, `miter`, `tongue-groove`, `scarf`, `dovetail`,
 `screws` and `biscuits`, `update-joints`, which takes no params, `edit-joint` (see Edit a joint),
-`replace-joint` and `delete-joint` (see Replace a joint by another kind), and `panel-refresh`, whose reply
+`replace-joint` and `delete-joint` (see Replace a joint by another kind), `repeat-joint` (see Repeat a
+joint on many boards), and `panel-refresh`, whose reply
 lists each joint with its state and the status line.
 All joints but the first two take the two bodies as `first` and `second`.
 Each body is a list of one name, `["Rail"]`, or the reference a pick sends,

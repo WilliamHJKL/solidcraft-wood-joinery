@@ -635,7 +635,7 @@ def main():
         c.change("screws", "two countersunk screws", cabinet, "screws", fixed, {"Side": -2 * through, "Shelf": -2 * pilot})
         plain = {**fixed, "diameter": 5, "length": 50, "count": 3, "countersink": False}
         c.change("screws_plain", "three 5 x 50 screws, no countersink", cabinet, "screws", plain, {"Side": -3 * math.pi * 2.75 ** 2 * 18, "Shelf": -3 * math.pi * 1.75 ** 2 * 32})
-        c.refuse_entry("screws_wrong_way", "screws through the long board", cabinet, "screws", {"first": "Shelf", "second": "Side", "length": 45}, "the long way")
+        c.refuse_entry("screws_wrong_way", "screws through the long board", cabinet, "screws", {"first": "Shelf", "second": "Side", "length": 45}, "the long way; swap the two boards")
         # In softwood the pilot hole is 0.55 of the screw, 2 mm for a 4 mm screw.
         made = c.cli("screws_softwood", [*cabinet, c.run("screws", {**fixed, "wood": "softwood"})])[-1]["result"]
         c.report(made.get("pilot_diameter_mm") == 2, f"a 2 mm pilot hole in softwood: {made.get('pilot_diameter_mm')}")
@@ -648,7 +648,7 @@ def main():
         c.report(r["moved_first_mm"] == [0, 0, 22] and r["length_mm"] == 40 and abs(tops[0]["bbox"]["min"][2] - 22) < 1e-6,
                  f"planks in one plane: the top one laid on the other ({r['moved_first_mm']}, bottom at {tops[0]['bbox']['min'][2]:.3f}), {r['count']} screws of {r['length_mm']} mm")
         c.refuse_entry("screws_edge", "screws edge to edge through a plank's width",
-                       [flat[0], box("Top", [1063, 0, 0], (220, 1360, 22))], "screws", {"first": "Top", "second": "Bottom", "length": 20}, "the long way")
+                       [flat[0], box("Top", [1063, 0, 0], (220, 1360, 22))], "screws", {"first": "Top", "second": "Bottom", "length": 20}, "swapping the two boards would not help")
 
         # Mortise and tenon variants. A double tenon: two tenons 4 thick, each in its own mortise.
         c.expect("double", "double tenon", mid, {**both, "double": True, "thickness": 4, "shoulder": 6}, 2 * 4 * 33 * 25, 2 * 4 * 33 * 27)
@@ -937,6 +937,14 @@ def main():
         got = c.cli("listen_crowd", [*parametric(45), *crowd, c.joint(both), tight, set_h(60), tight])
         c.report(got[-3]["result"]["status"] == "Up to date." and got[-1]["result"]["status"] == "Changed: press Update joints. Refresh shows which joints.",
                  f"on 47 bodies, the listener compares the design's signature: {got[-3]['result']['status']} then {got[-1]['result']['status']}")
+        # A kitchen has hundreds of user parameters: the signature takes them in within the fuel. With
+        # far more, the listener says so instead of running out.
+        for name, extra, before, after in (("listen_parameters", 300, "Up to date.", "Changed: press Update joints. Refresh shows which joints."),
+                                           ("listen_too_many", 2500, *["Press Refresh to check the joints."] * 2)):
+            sizes = [{"command": "parameters.add", "params": {"name": f"Base{k}_overall_width", "expression": str(500 + k)}} for k in range(extra)]
+            got = c.cli(name, [*parametric(45), *sizes, *crowd, c.joint(both), tight, set_h(60), tight])
+            c.report(got[-3]["result"]["status"] == before and got[-1]["result"]["status"] == after,
+                     f"with {extra} parameters, the listener stays within its fuel: {got[-3]['result']['status']} then {got[-1]['result']['status']}")
 
         # Replace with…: another kind of joint on the same boards, in place of the first.
         dowels_both = {"first": "Rail", "second": "Stile"}
@@ -1107,7 +1115,139 @@ def main():
         metric_code, metric_output = c.cli("mm_says", [*map(in_mm, leg), c.run("mortise-tenon", {"rail": "Rail", "stile": "Leg", "thickness": 25.4})], expect_error=True)
         c.report(metric_code != 0 and "(25.400 mm)" in metric_output, f"a metric design: messages in mm: {metric_output.strip()[-120:]}")
 
-        # 8. A picture, for a human to look at.
+        # 8. Rows by their distances from the edges, and one joint repeated on many pairs of boards:
+        # an 18 mm cabinet 600 wide, 580 deep and 700 high, its front at Y = 0. The shelf starts
+        # 20 mm behind the front.
+        def carcass(shelves=1):
+            return [box("Left", [0, 0, 0], (18, 580, 700), first=True), box("Right", [582, 0, 0], (18, 580, 700)),
+                    box("Bottom", [18, 0, 0], (564, 580, 18)), box("Top", [18, 0, 682], (564, 580, 18)),
+                    *(box("Shelf" if shelves == 1 else f"Shelf {k + 1}", [18, 20, 341 if shelves == 1 else 30 + 32 * k], (564, 560, 18)) for k in range(shelves))]
+
+        def row(result, prefix="Dowel ", axis=1):
+            """The centres of the bodies named so, along an axis, front to back."""
+            return sorted(round((b["bbox"]["min"][axis] + b["bbox"]["max"][axis]) / 2, 3) for b in result["bodies"] if b["name"].startswith(prefix))
+
+        bl = {"first": "Bottom", "second": "Left"}
+        edges = {"front_distance": 37, "back_distance": 35, "max_pitch": 96}
+        # 508 mm between the first and the last: six spaces of 84.667 mm.
+        seven = [round(37 + 508 / 6 * k, 3) for k in range(7)]
+        for name, text, params, want in (
+            ("row_edges", "37 mm from the front, 35 from the back, 96 at most", edges, seven),
+            ("row_flip", "the same from the far edge", {**edges, "flip_front": True}, [round(580 - y, 3) for y in reversed(seven)]),
+            ("row_count", "three, 50 mm from the front and as much from the back", {"front_distance": 50, "count": 3}, [50, 290, 530]),
+            ("row_pitch", "a max pitch alone, half a pitch at each end", {"max_pitch": 200}, [round(580 / 3 * (k + 0.5), 3) for k in range(3)]),
+            ("row_step", "a fixed step of 96 from 37, stopping 32 from the back", {"front_distance": 37, "back_distance": 32, "step": 96}, [37, 133, 229, 325, 421, 517]),
+            ("row_step_count", "the first three of a fixed step", {"front_distance": 37, "step": 96, "count": 3}, [37, 133, 229]),
+            ("row_step_flip", "a fixed step from the far edge", {"front_distance": 37, "step": 96, "flip_front": True}, [63, 159, 255, 351, 447, 543]),
+            ("row_empty", "the new fields left empty, spread by the count", {"count": 4}, [72.5, 217.5, 362.5, 507.5]),
+        ):
+            got = row(c.cli(name, [*carcass(), c.run("dowels", {**bl, **params}), MEASURE])[-1])
+            c.report(got == want, f"dowels, {text}: {got}" + ("" if got == want else f" (expected {want})"))
+        got = row(c.cli("row_biscuits", [*carcass(), c.run("biscuits", {**bl, "front_distance": 60, "max_pitch": 160}), MEASURE])[-1], "Biscuit ")
+        c.report(got == [60, 213.333, 366.667, 520], f"biscuits, 60 mm from both edges, 160 at most: {got}")
+        # Seven 5 x 50 screws without a countersink: a 5.5 mm hole through the side, 3.5 x 32 in the bottom.
+        c.change("row_screws", "seven screws by the same distances", carcass(), "screws",
+                 {"first": "Left", "second": "Bottom", "diameter": 5, "length": 50, "countersink": False, **edges},
+                 {"Left": -7 * math.pi * 2.75 ** 2 * 18, "Bottom": -7 * math.pi * 1.75 ** 2 * 32})
+        for name, text, params, reason in (("row_both", "a count and a max pitch", {"count": 3, "max_pitch": 96}, "not both"),
+                                           ("row_near", "a dowel 5 mm from the front edge", {"front_distance": 5}, "too near"),
+                                           ("row_long", "distances longer than the joint", {"front_distance": 400, "back_distance": 200}, "do not fit")):
+            c.refuse_entry(name, text, carcass(), "dowels", {**bl, **params}, reason)
+
+        for name, text, params, reason in (("step_front", "a fixed step without a front distance", {"step": 96}, "front_distance too"),
+                                           ("step_pitch", "a fixed step and a max pitch", {"front_distance": 37, "step": 96, "max_pitch": 96}, "not both"),
+                                           ("step_many", "more dowels than the fixed step has places", {"front_distance": 37, "step": 96, "count": 9}, "only 6 of the 9")):
+            c.refuse_entry(name, text, carcass(), "dowels", {**bl, **params}, reason)
+        # The 32 mm system: the shelf starts 20 mm behind the front of the sides, and its dowels still
+        # fall on the sides' grid, 37 + 96 n from the front of the side, as those of the bottom and top.
+        system = {"front_distance": 37, "back_distance": 32, "step": 96, "diameter": 8, "length": 35}
+        got = c.cli("step_repeat", [*carcass(), c.run("dowels", {**bl, **system}), c.run("repeat-joint", {"joint": "Bottom / Left", "first": ["Bottom", "Top", "Shelf"], "second": ["Left", "Right"]}),
+                                    MEASURE, update, MEASURE])
+        grid = sorted([37, 133, 229, 325, 421, 517] * 6)
+        c.report(got[-4]["result"]["made"] == 5 and row(got[-3]) == grid and row(got[-1]) == grid, f"a fixed step repeated on six pairs stays on the sides' grid, a set-back shelf included: {sorted(set(row(got[-3])))}")
+
+        # Without a joint named, the only one in the design is repeated. The panel's Repeat… opens the
+        # form, which needs the window.
+        got = c.cli("repeat_only", [*carcass(), c.run("dowels", {**bl, **system}), c.run("repeat-joint", {"first": ["Top"], "second": ["Left"]})])
+        c.report(got[-1]["result"]["made"] == 1, f"the only joint of the design is repeated without naming it: {got[-1]['result']}")
+        code, output = c.cli("repeat_picked", [*carcass(), c.run("dowels", {**bl, **system}), c.run("repeat-picked", {})], expect_error=True)
+        c.report(code != 0 and "interactive" in output.lower(), f"the panel's Repeat opens the form of Repeat joint: {output.strip()[-120:]}")
+
+        # The dowels of Bottom / Left, repeated on every board between the two sides. The pair already
+        # joined is left alone; the others get one joint, one folder and one record each.
+        dowel = c.run("dowels", {**bl, **edges, "diameter": 8, "length": 35})
+        repeat = lambda first, **extra: c.run("repeat-joint", {"first": first, "second": ["Left", "Right"], **extra})
+        level = ["Bottom", "Top", "Shelf"]
+        one_by_one = [dowel, *(c.run("dowels", {"first": f, "second": s, **edges, "diameter": 8, "length": 35})
+                               for f in level for s in ("Left", "Right") if (f, s) != ("Bottom", "Left"))]
+        by_hand = c.cli("repeat_by_hand", [*carcass(), *one_by_one, MEASURE])[-1]
+        got = c.cli("repeat", [*carcass(), dowel, repeat(level, joint="Bottom / Left"), MEASURE, stored,
+                               repeat(level, joint="Bottom / Left"), MEASURE, update, MEASURE, c.run("panel-refresh", {})])
+        made, after, kept, again = got[-8]["result"], got[-7], got[-6]["document"]["joints"], got[-5]["result"]
+        c.report(made["made"] == 5 and made["already_joined"] == 1 and made["remaining"] == 0 and made["touching_none"] == [], f"one joint repeated on six pairs, one of them already joined: {made['joints']}")
+        c.report(bodies_of(after) == bodies_of(by_hand), f"the same boards and dowels as six joints made one by one: {len(after['bodies'])} bodies")
+        c.report([k["name"] for k in kept] == [f"Dowels: {f} / {s}" for f in level for s in ("Left", "Right")] and len({k["folder"] for k in kept}) == 6
+                 and all(k["params"]["max_pitch"] == 96 for k in kept), f"one record per pair, with the settings: {[k['name'] for k in kept]}")
+        c.report(again["made"] == 0 and again["already_joined"] == 6 and bodies_of(got[-4]) == bodies_of(after), f"repeated again, it makes nothing twice: {again}")
+        c.report(got[-3]["result"]["updated"] == 6 and bodies_of(got[-2]) == bodies_of(after), f"Update joints makes the repeated joints again: {got[-3]['result']['updated']}")
+        listed = got[-1]["result"]["rows"]
+        c.report(len(listed) == 6 and all(j["state"] == "made" for j in listed), f"the Joints panel lists them: {[(j['joint'], j['state']) for j in listed]}")
+        got = c.cli("repeat_undo", [*carcass(), dowel, MEASURE, repeat(level, joint="Bottom / Left"), {"command": "edit.undo", "params": {}}, MEASURE])
+        c.report(bodies_of(got[-1]) == bodies_of(got[-4]), "one undo removes the five joints of a run")
+        # A run that has no room for every pair makes what fits and says what is left; the next one ends it.
+        some = repeat(level, joint="Bottom / Left", call_budget=100)
+        got = c.cli("repeat_left", [*carcass(), dowel, some, repeat(level, joint="Bottom / Left"), MEASURE])
+        first, then = got[-3]["result"], got[-2]["result"]
+        c.report(0 < first["made"] < 5 and first["made"] + first["remaining"] == 5 and then["made"] == first["remaining"] and bodies_of(got[-1]) == bodies_of(after),
+                 f"a run cut short says what is left, the next one makes it: {first['made']} made, {first['remaining']} left, then {then['made']}")
+        # A script gives the kind and its settings instead of a joint. Tenons take their own two fields.
+        got = c.cli("repeat_with", [*carcass(), repeat(level, **{"with": "dowels", "settings": {**edges, "diameter": 8, "length": 35}}), MEASURE])
+        c.report(got[-2]["result"]["made"] == 6 and bodies_of(got[-1]) == bodies_of(by_hand), f"a kind and its settings, on six pairs: {got[-2]['result']['made']}")
+        rails = [*boards([35, 0, 100]), box("Rail 2", [35, 0, 600], (360, 18, 45)), box("Stile 2", [395, 0, 0], (35, 35, 830)), box("Loose", [35, 0, 900], (360, 18, 45))]
+        got = c.cli("repeat_tenons", [*rails, c.joint(both), c.run("repeat-joint", {"joint": "Rail / Stile", "first": ["Rail", "Rail 2", "Loose"], "second": ["Stile", "Stile 2"]}), MEASURE])
+        made, vol = got[-2]["result"], bodies_of(got[-1])
+        want = {"Rail": RAIL + 2 * 6 * 33 * 25, "Rail 2": RAIL + 2 * 6 * 33 * 25, "Stile": STILE - 2 * 6 * 33 * 27, "Stile 2": STILE - 2 * 6 * 33 * 27, "Loose": RAIL}
+        c.report(made["made"] == 3 and made["touching_none"] == ["Loose"] and vol == want, f"a tenon repeated at both ends of two rails, a board that touches nothing named: {made['made']} made, {made['touching_none']}; {vol}")
+        # Screws picked as shelf, then side, only fit the other way round: the pair is swapped, and said so.
+        screws = {**edges, "diameter": 4, "length": 45}
+        right = c.cli("repeat_screws", [*carcass(), *(c.run("screws", {"first": s, "second": "Top", **screws}) for s in ("Left", "Right")), MEASURE])[-1]
+        got = c.cli("repeat_swapped", [*carcass(), c.run("screws", {"first": "Left", "second": "Top", **screws}), c.run("repeat-joint", {"first": ["Top"], "second": ["Left", "Right"]}), MEASURE, stored])
+        made = got[-3]["result"]
+        c.report(made["made"] == 1 and made["already_joined"] == 1 and made["swapped"] == ["Screws: Right / Top"] and bodies_of(got[-2]) == bodies_of(right)
+                 and got[-1]["document"]["joints"][-1]["params"]["first"] == "Right",
+                 f"screws picked the other way round are swapped: {made['made']} made, {made['swapped']}")
+        # All or nothing: a rail too narrow for the row stops the run with its name, and nothing changes.
+        narrow = [*carcass(), box("Rail", [18, 0, 600], (564, 60, 18))]
+        c.refuse_entry("repeat_narrow", "a repeated row that does not fit one of the boards", [*narrow, dowel], "repeat-joint",
+                       {"joint": "Bottom / Left", "first": ["Top", "Rail"], "second": ["Left"]}, "`Dowels: Rail / Left` cannot be made, so nothing was changed")
+        c.refuse_entry("repeat_apart", "boards that touch none of the others", [*rails, c.joint(both)], "repeat-joint", {"joint": "Rail / Stile", "first": ["Loose"], "second": ["Stile"]}, "none of the first boards")
+        c.refuse_entry("repeat_groove", "a groove, cut in one board", [*carcass(), c.run("groove", {"body": "Left", "face": "+x"})], "repeat-joint", {"joint": "Groove", "first": ["Top"], "second": ["Left"]}, "a groove is cut in one board")
+        # Past an ordinary run's 256 commands: a job, 12 shelves on two sides in one run.
+        many = [f"Shelf {k + 1}" for k in range(12)]
+        got = c.cli("repeat_many", [*carcass(12), repeat(many, **{"with": "dowels", "settings": {**edges, "dowel_bodies": False}}), stored])
+        c.report(got[-2]["result"]["made"] == 24 and len(got[-1]["document"]["joints"]) == 24, f"24 pairs in one run: {got[-2]['result']['made']} joints")
+
+        # The same in a design set to inches, its boards 3/4 in and its distances in inches.
+        def inch_case(units):
+            case = [box("Left", [0, 0, 0], (0.75 * i, 23.5 * i, 30.5 * i)), box("Right", [23.25 * i, 0, 0], (0.75 * i, 23.5 * i, 30.5 * i)),
+                    box("Bottom", [0.75 * i, 0, 0], (22.5 * i, 23.5 * i, 0.75 * i)), box("Top", [0.75 * i, 0, 29.75 * i], (22.5 * i, 23.5 * i, 0.75 * i))]
+            run = c.run("repeat-joint", {"with": "dowels", "first": ["Bottom", "Top"], "second": ["Left", "Right"],
+                                         "settings": {"diameter": 0.375 * i, "length": 1.5 * i, "front_distance": 1.5 * i, "back_distance": 1.25 * i, "max_pitch": 4 * i}})
+            return c.cli(f"repeat_{units}", [*([inch_units] if units == "in" else []), *map(in_mm, case), run, MEASURE, update, MEASURE])
+        case = [box("Side", [0, 0, 0], (0.75 * i, 23.5 * i, 30.5 * i)), box("Shelf", [0.75 * i, 0.25 * i, 12 * i], (20 * i, 22 * i, 0.75 * i))]
+        got = row(c.cli("step_inch", [inch_units, *map(in_mm, case), c.run("dowels", {"first": "Shelf", "second": "Side", **system}), MEASURE])[-1])
+        c.report(got == [37, 133, 229, 325, 421, 517], f"an inch design: a fixed step stays in whole millimetres, a shelf set back 1/4 in: {got}")
+        # A bare 96 typed in an inch design is 96 inches: refused, in inches, rather than one lone dowel.
+        for field in ("step", "max_pitch"):
+            code, output = c.cli(f"bare_{field}", [inch_units, *map(in_mm, case), c.run("dowels", {"first": "Shelf", "second": "Side", "front_distance": 37, field: 96 * i})], expect_error=True)
+            c.report(code != 0 and "96 in between two centres is too much" in output, f"an inch design: a {field} of 96 in is refused: {output.strip()[-150:]}")
+        got, metric = inch_case("in"), inch_case("mm")
+        want = [round((1.5 + 20.75 / 6 * k) * i, 3) for k in range(7) for _ in range(4)]
+        c.report(got[-4]["result"]["made"] == 4 and len(row(got[-3])) == 28 and all(abs(a - b) < 0.002 for a, b in zip(row(got[-3]), want)),
+                 f"an inch design: four pairs, dowels from 1 1/2 in to 1 1/4 in of the edges: {sorted(set(row(got[-3])))}")
+        c.report(bodies_of(got[-3]) == bodies_of(metric[-3]) == bodies_of(got[-1]), "an inch design: the repeated joints are those of a metric one, and update the same")
+
+        # 9. A picture, for a human to look at.
         picture = work / "joint.png"
         cam = json.dumps({"target": [35, 9, 422], "yaw": 0.9, "pitch": 0.35, "distance": 260})
         r = subprocess.run([c.binary, "snapshot", "--in", str(saved), "--out", str(picture), "--no-grid", "--body", "Stile:opacity=0.3", "--camera", cam], capture_output=True, text=True)

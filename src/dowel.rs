@@ -1,6 +1,6 @@
 //! Dowels across two boards that touch: matching holes in both, and the dowels themselves.
 
-use crate::boards::{contact, measurable, share, FIT, OVERCUT, too_many};
+use crate::boards::{contact, measurable, Overrun, share, Row, Spacing, FIT, OVERCUT, too_many};
 use crate::joint::Aabb;
 
 /// The thinnest board that takes dowels, in mm.
@@ -18,6 +18,8 @@ pub struct Options {
     pub length: Option<f64>,
     /// Default: one every 96 mm or so, two as soon as there is room.
     pub count: Option<u32>,
+    /// Distances from the two edges, a max pitch or a fixed step, in place of `count`'s even spread.
+    pub spacing: Spacing,
     /// Extra depth at the bottom of each hole. Default: 1 mm.
     pub glue_relief: Option<f64>,
 }
@@ -76,19 +78,26 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             "a {diameter:.3} mm dowel leaves no wood beside it: the boards touch over {short:.3} mm only"
         ));
     }
-    let count = match o.count {
-        Some(0) => return Err("count must be at least 1".into()),
-        Some(k) if k > MAX => return Err(too_many(k, MAX, "dowels")),
-        Some(k) => k,
+    let row = Row { what: "dowels", every: 96.0, edge: diameter, apart: 2.0 * diameter, max: MAX };
+    let centres = match o.spacing.centres(long, o.count, &row, Overrun::of(&c, &first, &second, l))? {
+        Some(centres) => centres,
         None => {
-            let room = (long / (2.5 * diameter)).floor().max(1.0);
-            (room.min((long / 96.0).ceil().max(2.0)) as u32).min(MAX)
+            let count = match o.count {
+                Some(0) => return Err("count must be at least 1".into()),
+                Some(k) if k > MAX => return Err(too_many(k, MAX, "dowels")),
+                Some(k) => k,
+                None => {
+                    let room = (long / (2.5 * diameter)).floor().max(1.0);
+                    (room.min((long / 96.0).ceil().max(2.0)) as u32).min(MAX)
+                }
+            };
+            let pitch = long / f64::from(count);
+            if 0.5 * pitch < diameter - FIT {
+                return Err(format!("{count} dowels of {diameter:.3} mm do not fit in {long:.3} mm; give fewer or thinner ones"));
+            }
+            (0..count).map(|i| pitch * (f64::from(i) + 0.5)).collect()
         }
     };
-    let pitch = long / f64::from(count);
-    if 0.5 * pitch < diameter - FIT {
-        return Err(format!("{count} dowels of {diameter:.3} mm do not fit in {long:.3} mm; give fewer or thinner ones"));
-    }
     // Five diameters; to the quarter inch in an inch design, as dowel pins are sold.
     let length = o.length.unwrap_or_else(|| if crate::units::imperial() { crate::units::coarse(5.0 * diameter) } else { 5.0 * diameter });
     if !(length.is_finite() && length > FIT) {
@@ -112,9 +121,9 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         in_first,
         in_second,
     };
-    for i in 0..count {
+    for centre in centres {
         let mut at = [0.0; 3];
-        at[l] = c.lo[l] + pitch * (f64::from(i) + 0.5);
+        at[l] = c.lo[l] + centre;
         at[m] = 0.5 * (c.lo[m] + c.hi[m]);
         let bore = |from: f64, dir: f64, height: f64| {
             let mut base = at;

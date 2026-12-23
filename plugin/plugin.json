@@ -1145,6 +1145,35 @@
               "minimum": 1,
               "maximum": 30
             },
+            "front_distance": {
+              "type": "number",
+              "title": "First one from the front edge (empty = even spread)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "back_distance": {
+              "type": "number",
+              "title": "Last one from the back edge (empty = as the front)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "max_pitch": {
+              "type": "number",
+              "title": "Max pitch, instead of a number (empty = usual)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "step": {
+              "type": "number",
+              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "flip_front": {
+              "type": "boolean",
+              "title": "Front edge on the far side (larger X, Y or Z)",
+              "default": false
+            },
             "glue_relief": {
               "type": "number",
               "title": "Glue relief",
@@ -1227,6 +1256,35 @@
               "minimum": 1,
               "maximum": 30
             },
+            "front_distance": {
+              "type": "number",
+              "title": "First one from the front edge (empty = even spread)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "back_distance": {
+              "type": "number",
+              "title": "Last one from the back edge (empty = as the front)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "max_pitch": {
+              "type": "number",
+              "title": "Max pitch, instead of a number (empty = usual)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "step": {
+              "type": "number",
+              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "flip_front": {
+              "type": "boolean",
+              "title": "Front edge on the far side (larger X, Y or Z)",
+              "default": false
+            },
             "biscuit_bodies": {
               "type": "boolean",
               "title": "Add the biscuits as bodies",
@@ -1304,6 +1362,35 @@
               "title": "Number of screws (empty = by length)",
               "minimum": 1,
               "maximum": 15
+            },
+            "front_distance": {
+              "type": "number",
+              "title": "First one from the front edge (empty = even spread)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "back_distance": {
+              "type": "number",
+              "title": "Last one from the back edge (empty = as the front)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "max_pitch": {
+              "type": "number",
+              "title": "Max pitch, instead of a number (empty = usual)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "step": {
+              "type": "number",
+              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "unit": "mm",
+              "exclusiveMinimum": 0
+            },
+            "flip_front": {
+              "type": "boolean",
+              "title": "Front edge on the far side (larger X, Y or Z)",
+              "default": false
             },
             "countersink": {
               "type": "boolean",
@@ -1441,6 +1528,64 @@
         }
       },
       {
+        "name": "repeat-joint",
+        "effect": "edit",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Repeat a joint on more boards"
+          },
+          {
+            "kind": "ribbon",
+            "name": "Repeat joint"
+          }
+        ],
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/repeat-joint.svg",
+          "properties": {
+            "joint": {
+              "type": "string",
+              "title": "Joint (part of its folder name; empty = selection)"
+            },
+            "first": {
+              "type": "array",
+              "title": "First boards (as the joint's first)",
+              "maxItems": 100,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "second": {
+              "type": "array",
+              "title": "Second boards (as the joint's second)",
+              "maxItems": 100,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "job": true
+      },
+      {
+        "name": "repeat-picked",
+        "effect": "edit",
+        "slots": [],
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": true
+        }
+      },
+      {
         "name": "delete-joint",
         "effect": "edit",
         "slots": [
@@ -1570,6 +1715,7 @@
         "entries": [
           "edit-joint",
           "replace-joint",
+          "repeat-joint",
           "delete-joint",
           "update-joints",
           "panel-refresh"

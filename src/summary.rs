@@ -89,7 +89,7 @@ impl Summary {
             out.push_str(&format!("S\t{f}\n"));
         }
         if let Some(g) = self.sign {
-            out.push_str(&format!("G\t{g:016x}\n"));
+            out.push_str(&format!("H\t{g:016x}\n"));
         }
         out
     }
@@ -117,7 +117,10 @@ impl Summary {
                     s.prints.push((board, print));
                 }
                 Some("S") => s.stale.push(f.next()?.parse().ok()?),
-                Some("G") => s.sign = Some(u64::from_str_radix(f.next()?, 16).ok()?),
+                Some("H") => s.sign = Some(u64::from_str_radix(f.next()?, 16).ok()?),
+                // The signature up to 0.24.1, summed up another way: the next run that changes the
+                // joints writes the new one.
+                Some("G") => {}
                 Some("") | None => {}
                 Some(_) => return None,
             }
@@ -137,11 +140,11 @@ impl Summary {
     }
 
     /// After a run that made, changed or removed the joints on `touched` boards: those boards take
-    /// their print as it is `now`. A joint on one of them that is not `exempt` (the one just made)
+    /// their print as it is `now`. A joint on one of them that is not `exempt` (those just made)
     /// keeps showing "to update" when the board had changed by hand since its last print (`before`,
     /// measured when the run began): the run did not make that joint again. A board the summary
     /// has never seen takes its print as it is now.
-    pub fn record(&mut self, touched: &[String], before: &[(String, u64)], now: &[(String, u64)], exempt: Option<u64>) {
+    pub fn record(&mut self, touched: &[String], before: &[(String, u64)], now: &[(String, u64)], exempt: &[u64]) {
         let find = |list: &[(String, u64)], b: &str| list.iter().find(|(n, _)| n == b).map(|(_, p)| *p);
         // Each board once (a replaced joint and its replacement name the same boards), and every
         // comparison made with the prints as they were before this run.
@@ -159,7 +162,7 @@ impl Summary {
             if changed_by_hand {
                 for r in &self.rows {
                     if let Some(f) = r.folder {
-                        if Some(f) != exempt && r.boards.iter().any(|b| b == board) && !self.stale.contains(&f) {
+                        if !exempt.contains(&f) && r.boards.iter().any(|b| b == board) && !self.stale.contains(&f) {
                             self.stale.push(f);
                         }
                     }
@@ -232,6 +235,18 @@ pub fn affordable(rows: usize, measure_bytes: usize) -> bool {
     130_000 + rows * 11_000 + BLANK_UNTIL.saturating_sub(rows) * 5_000 + measure_bytes * 48 <= 900_000
 }
 
+/// What the listener can do on a design too large to compare board by board, by the length of the
+/// user's parameters: `(sign, table)`, whether it can compare the signature, and whether it can also
+/// fill the table. Reading and signing the parameters costs some 2.2 fuel a byte, counted as 2.5
+/// (measured on 300 and 1,000 parameters).
+pub fn signable(rows: usize, parameter_bytes: usize) -> (bool, bool) {
+    let sign = 140_000 + parameter_bytes * 5 / 2;
+    (sign <= 900_000, sign + rows * 11_000 + BLANK_UNTIL.saturating_sub(rows) * 5_000 <= 900_000)
+}
+
+/// What the listener says when the parameters are too many to compare.
+pub const UNKNOWN: &str = "Press Refresh to check the joints.";
+
 /// The listener empties the rows past the last one up to this one: it may not clear the table.
 pub const BLANK_UNTIL: usize = 64;
 
@@ -267,7 +282,7 @@ pub fn signature(measure: &str, parameters: &str) -> u64 {
             }
         }
     }
-    p.add(parameters.as_bytes());
+    p.text(parameters.as_bytes());
     p.0
 }
 
@@ -447,6 +462,19 @@ impl Print {
             self.0 ^= u64::from(byte);
             self.0 = self.0.wrapping_mul(0x0100_0000_01b3);
         }
+    }
+    /// A long text, eight bytes at a time: a kitchen has hundreds of parameters, some 200 bytes each,
+    /// and byte by byte they alone would use up the listener's fuel.
+    fn text(&mut self, bytes: &[u8]) {
+        let (words, rest) = bytes.as_chunks::<8>();
+        let mut h = self.0;
+        for word in words {
+            // The high half goes back into the low one: a product alone never moves a bit down.
+            h = (h ^ u64::from_le_bytes(*word)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            h ^= h >> 32;
+        }
+        self.0 = h;
+        self.add(rest);
     }
     /// A value in thousandths; `None` (no value, or `null`) counts as its own mark.
     fn milli(&mut self, tag: u8, v: Option<i64>) {
@@ -787,13 +815,13 @@ mod tests {
         s.rows.push(row(2, &["Rail2", "Stile"]));
         let before = vec![("Rail".into(), 10), ("Stile".into(), 31)];
         let now = vec![("Rail".into(), 10), ("Rail2".into(), 20), ("Stile".into(), 32)];
-        s.record(&["Rail2".into(), "Stile".into()], &before, &now, Some(2));
+        s.record(&["Rail2".into(), "Stile".into()], &before, &now, &[2]);
         assert_eq!(s.states(&now, None), [State::ToUpdate, State::Made]);
         // Without the change by hand, the second joint leaves the first one made.
         let mut t = Summary { rows: vec![row(1, &["Rail", "Stile"])], ..Default::default() };
         t.settle(&[("Rail".into(), 10), ("Stile".into(), 30)]);
         t.rows.push(row(2, &["Rail2", "Stile"]));
-        t.record(&["Rail2".into(), "Stile".into()], &[("Rail".into(), 10), ("Stile".into(), 30)], &now, Some(2));
+        t.record(&["Rail2".into(), "Stile".into()], &[("Rail".into(), 10), ("Stile".into(), 30)], &now, &[2]);
         assert_eq!(t.states(&now, None), [State::Made, State::Made]);
         // An update that ran to its end makes everything made again.
         s.settle(&now);
@@ -807,12 +835,20 @@ mod tests {
         assert_eq!(signature(&m("100.0"), p), signature(&m("100.0000001"), p));
         assert_ne!(signature(&m("100.0"), p), signature(&m("101.0"), p));
         assert_ne!(signature(&m("100.0"), p), signature(&m("100.0"), r#"{"parameters":[{"name":"H","value":45.0}]}"#));
+        // Wherever the change is in the text, the last bytes included.
+        let long = |k: usize| (0..203).map(|i| if i == k { 'x' } else { 'a' }).collect::<String>();
+        let signs: std::collections::HashSet<u64> = (0..=203).map(|k| signature(&m("100.0"), &long(k))).collect();
+        assert_eq!(signs.len(), 204);
     }
 
     #[test]
     fn the_listener_measures_board_by_board_only_when_it_can() {
         assert!(affordable(60, 600));
         assert!(!affordable(30, 19_319));
+        // A kitchen: 300 parameters, some 200 bytes each. Then 60 rows, then far more parameters.
+        assert_eq!(signable(1, 61_134), (true, true));
+        assert_eq!(signable(60, 61_134), (true, false));
+        assert_eq!(signable(1, 400_000), (false, false));
         let s = Summary { rows: vec![row(1, &["A", "B"]), Row { folder: None, entry: "groove".into(), name: "Groove: A".into(), boards: vec!["A".into()] }], stale: vec![], prints: vec![], sign: Some(7) };
         assert_eq!(s.stored_states(), [State::Made, State::ToUpdate]);
         assert_eq!(Summary::parse(&s.to_text()), Some(s));
@@ -826,7 +862,7 @@ mod tests {
         // Joint 1 replaced by joint 3 on the same boards: both name A and B.
         s.rows[0].folder = Some(3);
         let now = vec![("A".into(), 11), ("B".into(), 12), ("C".into(), 3)];
-        s.record(&["A".into(), "B".into(), "A".into(), "B".into()], &was, &now, Some(3));
+        s.record(&["A".into(), "B".into(), "A".into(), "B".into()], &was, &now, &[3]);
         assert_eq!(s.states(&now, None), [State::Made, State::Made]);
     }
 

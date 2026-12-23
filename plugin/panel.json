@@ -96,6 +96,11 @@
                   "entry": "replace-joint"
                 },
                 {
+                  "label": "Repeat…",
+                  "icon": null,
+                  "entry": "repeat-picked"
+                },
+                {
                   "label": "Delete",
                   "icon": null,
                   "entry": "delete-joint"
@@ -158,6 +163,7 @@
               "entries": [
                 "edit-joint",
                 "replace-joint",
+                "repeat-joint",
                 "delete-joint",
                 "update-joints",
                 "panel-refresh"

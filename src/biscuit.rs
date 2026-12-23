@@ -1,6 +1,6 @@
 //! Biscuits across two boards that touch: the slot a 100 mm blade leaves in each, and the biscuit.
 
-use crate::boards::{contact, measurable, FIT, too_many};
+use crate::boards::{contact, measurable, Overrun, Row, Spacing, FIT, too_many};
 use crate::dowel::Bore;
 use crate::joint::Aabb;
 
@@ -18,6 +18,8 @@ pub struct Options {
     pub size: Option<u32>,
     /// Default: one every 150 mm or so.
     pub count: Option<u32>,
+    /// Distances from the two edges, a max pitch or a fixed step, in place of `count`'s even spread.
+    pub spacing: Spacing,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,19 +85,26 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     }
     let radius = 0.5 * BLADE;
     let slot_length = 2.0 * (2.0 * radius * depth - depth * depth).sqrt();
-    let count = match o.count {
-        Some(0) => return Err("count must be at least 1".into()),
-        Some(k) if k > MAX => return Err(too_many(k, MAX, "biscuits")),
-        Some(k) => k,
-        None => ((long / 150.0).round().max(1.0) as u32).min(MAX),
+    let row = Row { what: "biscuits", every: 150.0, edge: 0.5 * slot_length + 5.0, apart: slot_length + 10.0, max: MAX };
+    let centres = match o.spacing.centres(long, o.count, &row, Overrun::of(&c, &first, &second, l))? {
+        Some(centres) => centres,
+        None => {
+            let count = match o.count {
+                Some(0) => return Err("count must be at least 1".into()),
+                Some(k) if k > MAX => return Err(too_many(k, MAX, "biscuits")),
+                Some(k) => k,
+                None => ((long / 150.0).round().max(1.0) as u32).min(MAX),
+            };
+            let pitch = long / f64::from(count);
+            if pitch < slot_length + 10.0 - FIT {
+                return Err(format!(
+                    "{count} size {size} biscuits need {:.3} mm each and do not fit in {long:.3} mm; give fewer or a smaller size",
+                    slot_length + 10.0
+                ));
+            }
+            (0..count).map(|i| pitch * (f64::from(i) + 0.5)).collect()
+        }
     };
-    let pitch = long / f64::from(count);
-    if pitch < slot_length + 10.0 - FIT {
-        return Err(format!(
-            "{count} size {size} biscuits need {:.3} mm each and do not fit in {long:.3} mm; give fewer or a smaller size",
-            slot_length + 10.0
-        ));
-    }
     let mut plan = Plan {
         slots_first: Vec::new(),
         slots_second: Vec::new(),
@@ -105,11 +114,11 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         // A segment of the blade's circle, as thick as the kerf.
         slot_volume: (radius * radius * ((radius - depth) / radius).acos() - (radius - depth) * 0.5 * slot_length) * KERF,
     };
-    for i in 0..count {
+    for centre in centres {
         let disc = |side: f64| {
             // The blade's centre stays outside the board it cuts, on the other board's side.
             let mut base = [0.0; 3];
-            base[l] = c.lo[l] + pitch * (f64::from(i) + 0.5);
+            base[l] = c.lo[l] + centre;
             base[m] = 0.5 * (c.lo[m] + c.hi[m]) - 0.5 * KERF;
             base[n] = c.plane() + side * c.dir * (radius - depth);
             Bore { base, axis: m, dir: 1.0, diameter: BLADE, height: KERF }

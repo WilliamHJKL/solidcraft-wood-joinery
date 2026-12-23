@@ -50,6 +50,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
 fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     // Each run starts its own count of host calls, with no body names known yet.
     CALLS.with(|c| c.set(0));
+    READ.with(|c| c.set(0));
     NAMES.with(|n| *n.borrow_mut() = None);
     HIDDEN.with(|h| *h.borrow_mut() = None);
     FACES.with(|f| f.borrow_mut().clear());
@@ -109,6 +110,8 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
         "edit-joint" => return edit_joint(&params),
         "replace-joint" => return replace_joint(&params),
         "delete-joint" => return delete_joint(&params),
+        "repeat-joint" => return repeat_joint(&params),
+        "repeat-picked" => return repeat_picked(&params),
         _ => {}
     }
     // A form opened by "Edit a joint" names, in its greyed `replaces` field, the joint it
@@ -136,7 +139,7 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
         touched.extend(kept.boards(i));
         exempt = kept.folder(i);
     }
-    sync_summary(&mut kept, &touched, &before, exempt, false)?;
+    sync_summary(&mut kept, &touched, &before, exempt.as_slice(), false)?;
     kept.save()?;
     show_hidden()?;
     let mut out: Value = serde_json::from_str(&out).unwrap_or_else(|_| json!({}));
@@ -416,7 +419,12 @@ fn prints_now() -> Result<Vec<(String, u64)>, PluginError> {
 
 /// The design's signature (see `summary::signature`), from a measure already read.
 fn signature(measure: &str) -> Result<u64, PluginError> {
-    Ok(summary::signature(measure, &run_text("parameters.list", r#"{"filter":"user"}"#)?))
+    Ok(summary::signature(measure, &parameters_text()?))
+}
+
+/// The user's parameters, as SolidCraft writes them.
+fn parameters_text() -> Result<String, PluginError> {
+    run_text("parameters.list", r#"{"filter":"user"}"#)
 }
 
 /// The panel's summary as the last run that changed the joints left it; none in a design last
@@ -432,7 +440,7 @@ fn read_summary() -> Result<Option<Summary>, PluginError> {
 
 /// Writes the panel's summary after a run that changed the joints: the rows, and the prints of
 /// the `touched` boards (all of them when `settle`, after an update). Part of the run's undo step.
-fn sync_summary(kept: &mut Joints, touched: &[String], before: &[(String, u64)], exempt: Option<u64>, settle: bool) -> Result<(), PluginError> {
+fn sync_summary(kept: &mut Joints, touched: &[String], before: &[(String, u64)], exempt: &[u64], settle: bool) -> Result<(), PluginError> {
     let old = read_summary()?;
     let fresh = old.is_none();
     let mut s = old.unwrap_or_default();
@@ -565,7 +573,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
             if let (Some(settled), Some(now)) = (settled.as_ref(), fingerprint(&mut kept)) {
                 if settled.as_str() == Some(now.as_str()) {
                     if read_summary()?.is_none() {
-                        sync_summary(&mut kept, &[], &[], None, true)?;
+                        sync_summary(&mut kept, &[], &[], &[], true)?;
                     }
                     craft::plugin::log::log(craft::plugin::log::Level::Info, "Nothing changed since the last update: no joint made again.");
                     return Ok(json!({ "updated": 0, "remaining": 0, "forgotten": 0, "joints": [], "unchanged": true }).to_string());
@@ -584,7 +592,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
     let budget = update_budget(&p);
     for (k, joint) in queue.iter().enumerate() {
         let need = joint.get("calls").and_then(Value::as_u64).map_or(CALL_GUESS, |c| c as usize + 4);
-        if k > 0 && calls() + need + CALL_RESERVE > budget {
+        if k > 0 && !room(need, budget) {
             left = queue[k..].to_vec();
             break;
         }
@@ -609,7 +617,7 @@ fn update_joints(params: &str) -> Result<String, PluginError> {
     } else if let Some(now) = fingerprint(&mut kept) {
         kept.document["settled"] = json!(now);
     }
-    sync_summary(&mut kept, &[], &[], None, true)?;
+    sync_summary(&mut kept, &[], &[], &[], true)?;
     kept.save()?;
     if reopen && !left.is_empty() {
         // The app shows only "finished": the window coming back is what says joints are left.
@@ -678,7 +686,7 @@ fn delete_joint(params: &str) -> Result<String, PluginError> {
     let before = prints_now()?;
     kept.unmake(&[i])?;
     kept.list().remove(i);
-    sync_summary(&mut kept, &touched, &before, None, false)?;
+    sync_summary(&mut kept, &touched, &before, &[], false)?;
     kept.save()?;
     Ok(json!({ "deleted": name }).to_string())
 }
@@ -723,7 +731,7 @@ fn replace_joint(params: &str) -> Result<String, PluginError> {
         kept.cost(Some(i), calls() - start);
         touched.extend(kept.boards(i));
         let exempt = kept.folder(i);
-        sync_summary(&mut kept, &touched, &before, exempt, false)?;
+        sync_summary(&mut kept, &touched, &before, exempt.as_slice(), false)?;
         kept.save()?;
         return Ok(json!({ "replaced": name, "by": now }).to_string());
     }
@@ -731,6 +739,173 @@ fn replace_joint(params: &str) -> Result<String, PluginError> {
     as_picks(&mut stored);
     craft::plugin::forms::open(entry, &stored.to_string())?;
     Ok(json!({ "replacing": name, "with": entry }).to_string())
+}
+
+/// "Repeat a joint": makes the joint picked again, with the same settings, on every pair of a first
+/// and a second board that touch. One joint and one record per pair, all of it one undo step. It is a
+/// long job, as Update joints, so the 30 s of an ordinary run do not bound it. A pair that already
+/// has a joint of this kind is left alone: the joint repeated may be among the boards, and a second
+/// run makes only what is missing. A script may give the kind in `with` and its `settings` instead of
+/// a joint, or on top of one.
+fn repeat_joint(params: &str) -> Result<String, PluginError> {
+    let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
+    let mut kept = Joints::load()?;
+    kept.take_editing();
+    let with = p.get("with").and_then(Value::as_str).map(choice).filter(|k| !k.is_empty());
+    let (entry, mut stored) = match with {
+        Some(kind) => (entry_of_kind(kind).ok_or_else(|| invalid("with", format!("unknown kind of joint `{kind}`")))?, json!({})),
+        None => {
+            let i = pick_to_repeat(&mut kept, &p)?;
+            let joint = &kept.list()[i];
+            let kind = joint.get("entry").and_then(Value::as_str).unwrap_or_default();
+            let entry = entry_of_kind(kind).ok_or_else(|| invalid("joint", format!("unknown kind of joint `{kind}`")))?;
+            (entry, joint.get("params").cloned().unwrap_or_else(|| json!({})))
+        }
+    };
+    let [one, other] = summary::pick_fields(entry) else {
+        return Err(invalid("joint", "a groove is cut in one board; only a joint between two boards can be repeated"));
+    };
+    if let Some(settings) = p.get("settings") {
+        let Some(settings) = settings.as_object() else {
+            return Err(invalid("settings", "expected an object of the joint's fields and their new values"));
+        };
+        for (field, value) in settings {
+            stored[field] = value.clone();
+        }
+    }
+    // Only boards that touch are joined: none is moved.
+    stored["align"] = json!(false);
+
+    let (firsts, seconds) = (many(&p, "first")?, many(&p, "second")?);
+    let named: Vec<(&str, &str)> = firsts.iter().map(|n| ("first", n.as_str())).chain(seconds.iter().map(|n| ("second", n.as_str()))).collect();
+    known(&named)?;
+    let measured = run("inspect.measure", json!({}))?;
+    let boxed = |names: &[String]| names.iter().map(|n| bbox(&measured, n)).collect::<Result<Vec<_>, _>>();
+    // Found before anything is cut: a tenon or a finger changes its board's box.
+    let (first_boxes, second_boxes) = (boxed(&firsts)?, boxed(&seconds)?);
+    let pairs = boards::pairs(&first_boxes, &second_boxes, |a, b| firsts[a] == seconds[b], |a, b, c, d| {
+        firsts[a] == seconds[d] && firsts[c] == seconds[b]
+    });
+    let alone: Vec<&String> = (0..firsts.len()).filter(|a| pairs.iter().all(|(x, _)| x != a)).map(|a| &firsts[a]).collect();
+    if pairs.is_empty() {
+        return Err(invalid("first", "none of the first boards touches one of the second boards; move them against each other, where the joints go"));
+    }
+    let live = kept.live()?;
+    let mut joined: Vec<Vec<String>> = Vec::new();
+    for i in live {
+        if kept.list()[i].get("entry").and_then(Value::as_str) == Some(entry) {
+            joined.push(kept.boards(i));
+        }
+    }
+    let total = pairs.len();
+    // Screws picked the other way round, a shelf then the side it stands against, would run through the
+    // shelf from end to end: that pair is taken as side, then shelf. The other joints take either order.
+    let backwards = |a: usize, b: usize| entry == "screws" && crate::screw::backwards(&first_boxes[a], &second_boxes[b]);
+    let todo: Vec<(&String, &String, bool)> = pairs
+        .iter()
+        .map(|&(a, b)| if backwards(a, b) { (&seconds[b], &firsts[a], true) } else { (&firsts[a], &seconds[b], false) })
+        .filter(|(a, b, _)| !joined.iter().any(|boards| boards.contains(a) && boards.contains(b)))
+        .collect();
+    let already = total - todo.len();
+
+    let before = prints_now()?;
+    let budget = update_budget(&p);
+    let (mut names, mut touched, mut fresh, mut swapped) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut need = CALL_GUESS;
+    for (k, (a, b, turned)) in todo.iter().enumerate() {
+        if k > 0 && !room(need, budget) {
+            break;
+        }
+        let was = format!("{}: {a} / {b}", label(entry));
+        craft::plugin::control::progress(k as f32 / todo.len() as f32, &format!("{was} ({}/{})", k + 1, todo.len()));
+        stored[*one] = json!(a);
+        stored[*other] = json!(b);
+        let params = stored.to_string();
+        let start = calls();
+        joint(entry, &params).map_err(|e| explained(e, |reason| format!("`{was}` cannot be made, so nothing was changed: {reason}")))?;
+        if let Some(name) = kept.keep_at(entry, &params, None)? {
+            need = need.max(calls() - start + 4);
+            kept.cost(None, calls() - start);
+            let i = kept.list().len() - 1;
+            fresh.extend(kept.folder(i));
+            if *turned {
+                swapped.push(name.clone());
+            }
+            names.push(name);
+        }
+        touched.extend([(*a).clone(), (*b).clone()]);
+    }
+    let remaining = todo.len() - names.len();
+    let note = |level, text: String| craft::plugin::log::log(level, &tr(&text));
+    use craft::plugin::log::Level;
+    if remaining > 0 {
+        note(Level::Warn, format!("{} joints made, {remaining} left: run Repeat a joint again on the same boards to finish.", names.len()));
+    }
+    if !swapped.is_empty() {
+        let list = swapped.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", ");
+        note(Level::Info, format!("screwed the other way round, as the screws only fit through the second board: {list}"));
+    }
+    if already > 0 {
+        note(Level::Info, format!("{already} pairs already have this kind of joint: left as they are."));
+    }
+    if !alone.is_empty() {
+        let list = alone.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", ");
+        note(Level::Warn, format!("these boards touch none of the second boards, so they got no joint: {list}"));
+    }
+    if !names.is_empty() {
+        sync_summary(&mut kept, &touched, &before, &fresh, false)?;
+        kept.save()?;
+    }
+    Ok(json!({
+        "kind": entry,
+        "made": names.len(),
+        "remaining": remaining,
+        "already_joined": already,
+        "touching_none": alone,
+        "swapped": swapped,
+        "joints": names,
+    })
+    .to_string())
+}
+
+/// The joint to repeat: the one named or picked, or the only one in the design.
+fn pick_to_repeat(kept: &mut Joints, p: &Value) -> Result<usize, PluginError> {
+    let named = p.get("joint").and_then(Value::as_str).is_some_and(|t| !t.trim().is_empty());
+    match kept.live()?.as_slice() {
+        [only] if !named => Ok(*only),
+        _ => pick_joint(kept, p),
+    }
+}
+
+/// The panel's **Repeat…**: opens the form of Repeat a joint with the joint of the row picked. An entry
+/// of its own, as Repeat a joint is a long job: SolidCraft runs a job apart from the click, and the row
+/// clicked does not reach it.
+fn repeat_picked(params: &str) -> Result<String, PluginError> {
+    let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
+    let mut kept = Joints::load()?;
+    let i = pick_to_repeat(&mut kept, &p)?;
+    let tagged = tag(&mut kept, i);
+    craft::plugin::forms::open("repeat-joint", &json!({ "joint": tagged }).to_string())?;
+    Ok(json!({ "repeating": tagged }).to_string())
+}
+
+/// The boards a field with several picks gives, each once: names, or what a pick sends (see
+/// `one_board`).
+fn many(p: &Value, field: &str) -> Result<Vec<String>, PluginError> {
+    let mut names: Vec<String> = Vec::new();
+    for item in p.get(field).and_then(Value::as_array).into_iter().flatten() {
+        let name = one_board(&json!([item])).map(str::trim).unwrap_or_default().to_owned();
+        if name.is_empty() {
+            return Err(invalid(field, "expected the names of the boards"));
+        }
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    if names.is_empty() {
+        return Err(invalid(field, "pick one board or more"));
+    }
+    Ok(names)
 }
 
 /// Opens a joint's own form, filled with the settings it was made with. Run in that form, on the
@@ -766,7 +941,7 @@ fn edit_joint(params: &str) -> Result<String, PluginError> {
         let now = kept.keep_at(&entry, &stored, Some(i))?;
         touched.extend(kept.boards(i));
         let exempt = kept.folder(i);
-        sync_summary(&mut kept, &touched, &before, exempt, false)?;
+        sync_summary(&mut kept, &touched, &before, exempt.as_slice(), false)?;
         kept.save()?;
         return Ok(json!({ "edited": now }).to_string());
     }
@@ -800,14 +975,16 @@ fn as_picks(stored: &mut Value) {
 
 /// Runs one joint again, and names it in the error when it no longer fits.
 fn joint_named(entry: &str, params: &str, name: &str) -> Result<String, PluginError> {
-    joint(entry, params).map_err(|e| {
-        let say = |reason: String| format!("`{name}` cannot be made again, so nothing was changed: {reason}");
-        match e {
-            PluginError::InvalidInput(f) => invalid(&f.field, say(f.reason)),
-            PluginError::CommandFailed(f) => PluginError::CommandFailed(CommandFailure { command: f.command, reason: say(f.reason) }),
-            other => other,
-        }
-    })
+    joint(entry, params).map_err(|e| explained(e, |reason| format!("`{name}` cannot be made again, so nothing was changed: {reason}")))
+}
+
+/// An error with its reason put in a sentence that names the joint.
+fn explained(e: PluginError, say: impl Fn(String) -> String) -> PluginError {
+    match e {
+        PluginError::InvalidInput(f) => invalid(&f.field, say(f.reason)),
+        PluginError::CommandFailed(f) => PluginError::CommandFailed(CommandFailure { command: f.command, reason: say(f.reason) }),
+        other => other,
+    }
 }
 
 /// Runs one joint entry. Each run starts afresh: the bodies of the design, the features made
@@ -962,6 +1139,23 @@ fn count(p: &Value, field: &str) -> Result<Option<u32>, PluginError> {
     params::count(p, field).map_err(|reason| invalid(field, reason))
 }
 
+/// The row of dowels, screws or biscuits: its distances from the edges, its max pitch or its step.
+fn spacing(p: &Value) -> Result<boards::Spacing, PluginError> {
+    // In an inch design a form reads a bare 96 as 96 inches: one fastener, and no reason why.
+    for field in ["max_pitch", "step"] {
+        if let Some(v) = length(p, field)?.filter(|v| *v > boards::WIDEST_PITCH) {
+            return Err(invalid(field, format!("{v:.3} mm between two centres is too much; if you meant millimetres, type the unit after the number")));
+        }
+    }
+    Ok(boards::Spacing {
+        front: length(p, "front_distance")?,
+        back: length(p, "back_distance")?,
+        max_pitch: length(p, "max_pitch")?,
+        step: length(p, "step")?,
+        flip: flag(p, "flip_front", false)?,
+    })
+}
+
 /// The wood field of a dovetail or of screws: empty or `any` keeps the defaults.
 fn wood(p: &Value) -> Result<boards::Wood, PluginError> {
     match p.get("wood") {
@@ -1054,6 +1248,8 @@ thread_local! {
     /// The commands this run has sent to SolidCraft: an ordinary run may send 256 (`MAX_CALLS` in
     /// craft-plugin-wasm), a long job far more (`JOB_CALL_BUDGET`).
     static CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The bytes of JSON this run has read from those commands: what its fuel goes on.
+    static READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// What `model.faces` gave for each board this joint measured, for `flats`.
     static FACES: std::cell::RefCell<Vec<(String, Value)>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The two boards of the joint and the pieces it hides in them, for the preview's marks.
@@ -1097,10 +1293,20 @@ fn show_hidden() -> Result<(), PluginError> {
 /// What a long job may call: "Update joints" is one (`"job": true` in the manifest), and SolidCraft
 /// gives a job at least 1,048,576 host calls, so it makes every joint again in one run.
 const JOB_CALL_BUDGET: usize = 1_048_576;
+/// What a long job may read. The fuel of a run (1,000,000,000, in the manifest) goes on parsing the
+/// answers of its commands, some 170 to 250 for each byte, and the answers grow with the holes in the
+/// boards: this keeps a quarter of the fuel. It is some sixty rows of seven dowels in two sides.
+const JOB_READ_BUDGET: usize = 4_000_000;
 /// Calls kept back for what "Update joints" does after the last joint: saving the list, the log.
 const CALL_RESERVE: usize = 24;
 /// What a joint is taken to cost when its record does not say: more than any entry uses.
 const CALL_GUESS: usize = 40;
+
+/// Whether a job has room for one more joint that takes `need` calls. A run stopped by SolidCraft
+/// keeps nothing, so it makes what fits, keeps it, and says what is left.
+fn room(need: usize, budget: usize) -> bool {
+    calls() + need + CALL_RESERVE <= budget && READ.with(std::cell::Cell::get) < JOB_READ_BUDGET
+}
 
 fn calls() -> usize {
     CALLS.with(std::cell::Cell::get)
@@ -1269,6 +1475,7 @@ fn flats(body: &str) -> Vec<Flat> {
 fn run(command: &str, args: Value) -> Result<Value, PluginError> {
     CALLS.with(|c| c.set(c.get() + 1));
     let out = commands::run(command, &args.to_string())?;
+    READ.with(|c| c.set(c.get() + out.len()));
     let out: Value = serde_json::from_str(&out).map_err(|e| PluginError::Trap(format!("{command} returned invalid JSON: {e}")))?;
     if let Some(feature) = out.get("feature").and_then(Value::as_u64) {
         CREATED.with(|c| c.borrow_mut().push(feature));
@@ -1695,6 +1902,7 @@ fn dowels(params: &str) -> Result<String, PluginError> {
         diameter: length(&p, "diameter")?,
         length: length(&p, "length")?,
         count: count(&p, "count")?,
+        spacing: spacing(&p)?,
         glue_relief: length(&p, "glue_relief")?,
     };
     let with_bodies = flag(&p, "dowel_bodies", true)?;
@@ -2077,6 +2285,7 @@ fn screws(params: &str) -> Result<String, PluginError> {
         diameter: length(&p, "diameter")?,
         length: length(&p, "length")?,
         count: count(&p, "count")?,
+        spacing: spacing(&p)?,
         countersink: Some(flag(&p, "countersink", true)?),
         wood: wood(&p)?,
     };
@@ -2132,7 +2341,7 @@ fn biscuits(params: &str) -> Result<String, PluginError> {
                 .ok_or_else(|| invalid("size", "expected 0, 10 or 20"))?,
         ),
     };
-    let options = biscuit::Options { size, count: count(&p, "count")? };
+    let options = biscuit::Options { size, count: count(&p, "count")?, spacing: spacing(&p)? };
     let with_bodies = flag(&p, "biscuit_bodies", true)?;
     let plan = biscuit::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     for slot in &plan.slots_first {

@@ -186,5 +186,15 @@
   "A pin is the wood of the pin board between two tails.": "Un tenon est le bois de la pièce à tenons entre deux queues.",
   "Stile without grain (plywood, MDF)": "Montant sans fil (contreplaqué, MDF)",
   "No warning of a mortise across the grain of the stile.": "Pas d'avertissement pour une mortaise en travers du fil du montant.",
-  "A through tenon or a bridle: empty runs through the stile, longer stands proud of it, to plane flush after glue-up.": "Tenon traversant ou enfourchement : vide, il traverse le montant ; plus long, il dépasse, pour araser après collage."
+  "A through tenon or a bridle: empty runs through the stile, longer stands proud of it, to plane flush after glue-up.": "Tenon traversant ou enfourchement : vide, il traverse le montant ; plus long, il dépasse, pour araser après collage.",
+  "First one from the front edge (empty = even spread)": "Premier, depuis le bord avant (vide = répartis)",
+  "Last one from the back edge (empty = as the front)": "Dernier, depuis le bord arrière (vide = comme l'avant)",
+  "Max pitch, instead of a number (empty = usual)": "Entraxe maximal, au lieu d'un nombre (vide = habituel)",
+  "Front edge on the far side (larger X, Y or Z)": "Bord avant du côté éloigné (X, Y ou Z le plus grand)",
+  "Repeat a joint on more boards": "Répéter un assemblage sur d'autres pièces",
+  "Repeat joint": "Répéter",
+  "Repeat…": "Répéter…",
+  "First boards (as the joint's first)": "Premières pièces (comme la première de l'assemblage)",
+  "Second boards (as the joint's second)": "Deuxièmes pièces (comme la deuxième de l'assemblage)",
+  "Fixed step from the front, 32 mm system (empty = none)": "Pas fixe depuis l'avant, système 32 mm (vide = aucun)"
 }
