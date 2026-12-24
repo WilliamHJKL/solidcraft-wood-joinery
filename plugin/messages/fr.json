@@ -224,5 +224,6 @@
   "a {} mm Domino is too long for this miter: its mortises would come out of the faces; take one at most {} mm long": "un Domino de {} mm est trop long pour cet onglet : ses mortaises sortiraient des faces ; prenez-en un de {} mm de long au plus",
   "at most {} Dominos across one miter": "{} Dominos au plus par onglet",
   "no Domino this size fits across this miter: {} mm for its mortises; take a smaller one": "aucun Domino de cette taille ne tient dans cet onglet : {} mm pour ses mortaises ; prenez-en un plus petit",
-  "{} Dominos {} mm wide do not fit across this miter, in {} mm; give fewer, or a smaller Domino": "{} Dominos de {} mm de large ne tiennent pas dans cet onglet, en {} mm ; mettez-en moins, ou un plus petit"
+  "{} Dominos {} mm wide do not fit across this miter, in {} mm; give fewer, or a smaller Domino": "{} Dominos de {} mm de large ne tiennent pas dans cet onglet, en {} mm ; mettez-en moins, ou un plus petit",
+  "this design keeps {} joints, more than the plugin can record in one design (1 MiB); delete the joints you no longer need, or split the design into several": "cette conception garde {} assemblages, plus que le module ne peut en enregistrer dans une conception (1 Mio) : supprimez ceux dont vous n'avez plus besoin, ou répartissez-les dans plusieurs conceptions"
 }

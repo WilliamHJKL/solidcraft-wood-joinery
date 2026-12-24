@@ -939,4 +939,4 @@ composant ; un message sans modèle reste en anglais.
 ## Licence
 
 MIT OR Apache-2.0, comme SolidCraft. `wit/plugin.wit` est l'interface de plugin de SolidCraft
-(`craft:plugin@0.1.0`), copiée de son dépôt sous la même licence.
+(`craft:plugin@0.2.0`), copiée de son dépôt sous la même licence.

@@ -870,4 +870,4 @@ no template stays in English.
 ## Licence
 
 MIT OR Apache-2.0, like SolidCraft. `wit/plugin.wit` is SolidCraft's plugin interface
-(`craft:plugin@0.1.0`), copied from its repository under the same licence.
+(`craft:plugin@0.2.0`), copied from its repository under the same licence.
