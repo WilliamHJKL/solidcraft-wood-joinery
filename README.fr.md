@@ -483,6 +483,7 @@ sauf si vous en donnez une autre, puis les deux sont coupées. L'ensemble perd d
 |---|---|---|
 | Retourner la pente | `flip` | Décoché : la pente part de la face opposée à l'origine |
 | À redans, avec une clef | `key` | Décoché : une pente simple. Coché : une enture à redans, voir plus bas |
+| Largeur de la clef | `key_width` | La moitié de l'épaisseur des pièces, au plus un tiers du chevauchement. Affiché quand la clef est cochée |
 | Pente 1:N de pièces jointives | `slope` | 8. Des pièces qui se chevauchent déjà gardent leur chevauchement |
 
 Avec **Aligner d'abord les pièces**, la première pièce est déplacée pour que les deux se
@@ -493,8 +494,8 @@ chevauchent de huit épaisseurs, alignées en largeur et en épaisseur.
 Une enture à redans a deux marches à la place de la pente. Chaque pièce garde un crochet,
 3/8 de l'épaisseur jusqu'au milieu du chevauchement et 5/8 au-delà, et une clef remplit la
 marche entre les deux crochets : elle empêche les pièces de se séparer. La clef est un nouveau
-corps nommé `Scarf key 1`. Elle fait une demi-épaisseur de long ; un script peut fixer
-`key_width`. Le chevauchement doit faire au moins trois épaisseurs. Les bouts sont coupés
+corps nommé `Scarf key 1`. Elle fait une demi-épaisseur de long, sauf si **Largeur de la clef**
+en décide autrement (au plus un tiers du chevauchement). Le chevauchement doit faire au moins trois épaisseurs. Les bouts sont coupés
 d'équerre, sans sifflet.
 
 ## Queues d'aronde
@@ -747,7 +748,10 @@ la mise à jour garde ses nouveaux réglages.
 - Ouvrir la fenêtre ne change rien : Appliquer marche au premier clic, et la modification tient
   en un pas d'annulation.
 - Un script ne peut pas ouvrir de fenêtre. Il donne les champs à changer dans `settings`, et
-  l'assemblage est refait aussitôt : `{"joint": "Rail / Stile", "settings": {"length": 20}}`.
+  l'assemblage est refait aussitôt : `{"joint": "Rail / Stile", "settings": {"length": 20}}`. Les
+  outils MCP de SolidCraft l'acceptent aussi : Modifier, Remplacer, Répéter et Mettre à jour les
+  assemblages prennent des champs en plus de leur fenêtre (`settings`, `with`, `call_budget`),
+  là où les autres entrées ne prennent que les leurs.
 
 ## Remplacer un assemblage par une autre sorte
 

@@ -108,6 +108,7 @@
   "this Domino needs a {} mm mortise, and the {} cuts {} mm deep at most; take a shorter one": "ce Domino demande une mortaise de {} mm, et la {} ne creuse qu'à {} mm au plus ; prenez-en un plus court",
   "type the name of the board, or select it alone": "choisissez la pièce dans la fenêtre, ou sélectionnez-la seule",
   "unknown body name `{}`. The bodies of this design are: {}": "aucune pièce ne s'appelle `{}`. Les pièces de cette conception sont : {}",
+  "unknown body name `{}`. The bodies of this design are: {}, and {} more": "aucune pièce ne s'appelle `{}`. Les pièces de cette conception sont : {}, et {} autres",
   "wedges go in a through tenon; choose the through joint": "les coins vont dans un tenon traversant : choisissez le tenon traversant",
   "wedges must be 0, 1 or 2": "les coins doivent être 0, 1 ou 2",
   "width ({} mm) is more than the {} mm face": "la largeur ({} mm) dépasse la face de {} mm",

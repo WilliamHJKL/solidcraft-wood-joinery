@@ -35,6 +35,19 @@ def boards(rail_corner, rail_size=(360, 18, 45)):
 
 MEASURE = {"command": "inspect.measure", "params": {}}
 
+
+def manifest_at(path):
+    """A packed manifest as SolidCraft reads it: each shared field of `$defs` in place of its
+    `$ref`, the keys beside the reference winning."""
+    manifest = json.loads(Path(path).read_text(encoding="utf-8"))
+    defs = manifest.pop("$defs", {})
+    for entry in manifest["runtime"]["entries"]:
+        props = entry["input_schema"].get("properties", {})
+        for key, prop in list(props.items()):
+            if "$ref" in prop:
+                props[key] = {**defs[prop["$ref"].removeprefix("#/$defs/")], **{k: v for k, v in prop.items() if k != "$ref"}}
+    return manifest
+
 # Lengths the checks' own commands give as bare numbers. In a design set to inches such a number
 # would be read in inches: the inch checks send them as "x mm", so their boards are what they say.
 LENGTH_KEYS = {"length", "width", "height", "diameter", "radius", "distance", "translate", "origin"}
@@ -174,7 +187,7 @@ def main():
         # package (the French one translates the choices).
         for path in sorted((ROOT / "dist").glob("**/plugin.json")):
             bad = []
-            for e in json.loads(path.read_text(encoding="utf-8"))["runtime"]["entries"]:
+            for e in manifest_at(path)["runtime"]["entries"]:
                 props = e["input_schema"].get("properties", {})
 
                 def walk(cond, field):
@@ -208,7 +221,7 @@ def main():
                    "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum", "oneOf"},
                    "array": {"minItems", "maxItems", "x-solidcraft-selection"}}
         for package in [PLUGIN, *sorted((ROOT / "dist").glob("*/wood-joinery"))]:
-            manifest = json.loads((package / "plugin.json").read_text())
+            manifest = manifest_at(package / "plugin.json")
             # The docked panel's own entries (panel-refresh, panel-update, panel-edit) have no
             # button and no form: the panel runs them.
             manifest["runtime"]["entries"] = [e for e in manifest["runtime"]["entries"] if e.get("slots")]
@@ -224,8 +237,8 @@ def main():
             # 0.19.1: SolidCraft calls the workspace's on_enter entry with {"workspace": <id>} and
             # checks it against the entry's schema; declared properties without
             # `additionalProperties` refuse it, and the Joinery workspace then opens without its panel.
-            entries = {e["name"]: e for e in json.loads((package / "plugin.json").read_text())["runtime"]["entries"]}
-            hooks = [w["on_enter"] for w in json.loads((package / "plugin.json").read_text())["runtime"].get("ui", {}).get("workspaces", []) if w.get("on_enter")]
+            entries = {e["name"]: e for e in manifest_at(package / "plugin.json")["runtime"]["entries"]}
+            hooks = [w["on_enter"] for w in manifest_at(package / "plugin.json")["runtime"].get("ui", {}).get("workspaces", []) if w.get("on_enter")]
             refused = [h for h in hooks if "workspace" not in entries[h]["input_schema"].get("properties", {})
                        and entries[h]["input_schema"].get("additionalProperties") is not True]
             c.report(bool(hooks) and not refused, f"the workspace hook of {package.parent.name}/{package.name} accepts {{\"workspace\": …}}: {hooks}" + (f", refused by {refused}" if refused else ""))
@@ -257,6 +270,12 @@ def main():
                 thick = {"command": "plugin.run", "params": {"path": str(package), "approval": approval, "entry": "mortise-tenon", "params": picks({**both, "thickness": 25})}}
                 code, output = c.cli(f"refusal_{lang}", [*mid, thick], expect_error=True)
                 c.report(code != 0 and "25,000 mm" in output and "rail thickness" not in output, f"the {lang} package refuses in its language: {output.strip().splitlines()[-1][-160:]}")
+                # A wrong name in a design of 14 boards: 12 are named, and the count of the two others
+                # is in the same language.
+                many = [*mid, *[box(f"Board {i}", [100 * i, 200, 0], (50, 18, 50)) for i in range(1, 13)]]
+                wrong = {"command": "plugin.run", "params": {"path": str(package), "approval": approval, "entry": "mortise-tenon", "params": picks({"rail": "Nope", "stile": "Stile"})}}
+                code, output = c.cli(f"unknown_{lang}", [*many, wrong], expect_error=True)
+                c.report(code != 0 and "et 2 autres" in output and " more" not in output, f"the {lang} package counts the bodies it does not name in its language: {output.strip().splitlines()[-1][-120:]}")
 
         # 2. The four variants. Tenon 6 thick; classic: 33 wide, 25 long, mortise 27 deep.
         c.expect("classic", "classic", mid, both, 6 * 33 * 25, 6 * 33 * 27)
@@ -773,6 +792,13 @@ def main():
         whole = sum(b["volume_mm3"] for b in got[-1]["bodies"])
         c.report(abs(whole - (2 * 400 - 144) * 45 * 18) < 0.5, f"the two boards and the key fill a 656 mm board exactly: {whole:.1f} mm3")
         c.change("scarf_key_flip", "tabled scarf turned over", ends, "scarf", {**two, "key": True, "flip": True}, {"A": -table, "B": -table, "Scarf key 1": 9 * 4.5 * 45})
+        # A wider key, set by a script: 20 mm, so each hook is 62 mm on one side and 82 on the other.
+        wide_table = (82 * 11.25 + 62 * 6.75) * 45
+        got = c.change("scarf_key_width", "tabled scarf with a 20 mm key", ends, "scarf", {**two, "key": True, "key_width": 20},
+                       {"A": -wide_table, "B": -wide_table, "Scarf key 1": 20 * 4.5 * 45})
+        whole = sum(b["volume_mm3"] for b in got[-1]["bodies"])
+        c.report(abs(whole - (2 * 400 - 144) * 45 * 18) < 0.5, f"with a 20 mm key too, the three pieces fill a 656 mm board exactly: {whole:.1f} mm3")
+        c.refuse_entry("scarf_key_too_wide", "a key wider than a third of the overlap", ends, "scarf", {**two, "key": True, "key_width": 50}, "at most 48.000 mm")
         c.refuse_entry("scarf_key_short", "an overlap too short for a tabled scarf", [ends[0], box("B", [370, 0, 0], (400, 45, 18))], "scarf", {**two, "key": True}, "three thicknesses")
 
         # 6. A saved design reopens without the plugin: the joint is ordinary features.

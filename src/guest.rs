@@ -1376,11 +1376,13 @@ fn known(names: &[(&str, &str)]) -> Result<(), PluginError> {
     let bodies: Vec<&str> = listed.iter().map(String::as_str).collect();
     for (field, name) in names {
         if !bodies.contains(name) {
-            let mut shown = bodies.iter().take(12).map(|b| format!("`{b}`")).collect::<Vec<_>>().join(", ");
-            if bodies.len() > 12 {
-                shown.push_str(&format!(" and {} more", bodies.len() - 12));
-            }
-            return Err(invalid(field, format!("unknown body name `{name}`. The bodies of this design are: {shown}")));
+            let shown = bodies.iter().take(12).map(|b| format!("`{b}`")).collect::<Vec<_>>().join(", ");
+            // The count of the others is in the sentence, so that it is translated with it.
+            let reason = match bodies.len().saturating_sub(12) {
+                0 => format!("unknown body name `{name}`. The bodies of this design are: {shown}"),
+                more => format!("unknown body name `{name}`. The bodies of this design are: {shown}, and {more} more"),
+            };
+            return Err(invalid(field, reason));
         }
     }
     Ok(())

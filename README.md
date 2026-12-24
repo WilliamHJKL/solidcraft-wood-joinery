@@ -446,6 +446,7 @@ both are cut. The two boards are then shorter end to end by that length.
 |---|---|---|
 | Turn the slope over | `flip` | Off: the slope starts on the face away from the origin |
 | Tabled, with a key | `key` | Off: one plain slope. On: a tabled scarf, see below |
+| Key width | `key_width` | Half the boards' thickness, at most a third of the overlap. Shown when the key is on |
 | Slope 1:N for boards that only meet | `slope` | 8. Boards that already overlap keep their overlap |
 
 With **Align the boards first**, the first board is moved so that the two overlap by eight
@@ -456,7 +457,7 @@ thicknesses, level across their width and thickness.
 A tabled scarf has two steps in place of the slope. Each board keeps a hook, 3/8 of the
 thickness up to the middle of the overlap and 5/8 past it, and a key fills the step between
 the two hooks: it stops the boards from pulling apart. The key is a new body named
-`Scarf key 1`. It is half a thickness long; a script may set `key_width`. The overlap must be
+`Scarf key 1`. It is half a thickness long, unless **Key width** says otherwise (at most a third of the overlap). The overlap must be
 three thicknesses or more. The ends are cut square, not squinted.
 
 ## Dovetails
@@ -693,7 +694,9 @@ joint is made again in its place, and Update joints keeps its new settings.
 - Opening the form changes nothing, so Apply works at the first click, and the edit is one undo
   step.
 - A script cannot open a form. It gives the fields to change in `settings`, and the joint is made
-  again at once: `{"joint": "Rail / Stile", "settings": {"length": 20}}`.
+  again at once: `{"joint": "Rail / Stile", "settings": {"length": 20}}`. SolidCraft's MCP tools
+  take it too: Edit, Replace, Repeat and Update joints accept fields beyond their form
+  (`settings`, `with`, `call_budget`), where the other entries take only their own.
 
 ## Replace a joint by another kind
 

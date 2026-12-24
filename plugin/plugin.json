@@ -11,6 +11,18 @@
     "ui@0.1",
     "design@0.1"
   ],
+  "$defs": {
+    "domino_fit": {
+      "type": "string",
+      "title": "Second mortise width",
+      "enum": [
+        "tight",
+        "medium",
+        "wide"
+      ],
+      "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm."
+    }
+  },
   "runtime": {
     "module": "plugin.wasm",
     "data_format": 1,
@@ -288,32 +300,13 @@
               "description": "A Domino gives the tenon's thickness, width and length, and rounded ends. custom: the sizes below."
             },
             "domino_fit": {
-              "type": "string",
-              "title": "Second mortise width",
+              "$ref": "#/$defs/domino_fit",
               "default": "medium",
-              "enum": [
-                "tight",
-                "medium",
-                "wide"
-              ],
-              "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm.",
               "x-solidcraft-visible-when": {
-                "field": "domino",
-                "in": [
-                  "4x20",
-                  "5x30",
-                  "6x40",
-                  "8x40",
-                  "8x50",
-                  "10x50",
-                  "8x80",
-                  "8x100",
-                  "10x80",
-                  "10x100",
-                  "12x100",
-                  "14x100",
-                  "14x140"
-                ]
+                "not": {
+                  "field": "domino",
+                  "eq": "custom"
+                }
               }
             },
             "thickness": {
@@ -322,24 +315,8 @@
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "domino",
-                  "in": [
-                    "4x20",
-                    "5x30",
-                    "6x40",
-                    "8x40",
-                    "8x50",
-                    "10x50",
-                    "8x80",
-                    "8x100",
-                    "10x80",
-                    "10x100",
-                    "12x100",
-                    "14x100",
-                    "14x140"
-                  ]
-                }
+                "field": "domino",
+                "eq": "custom"
               }
             },
             "width": {
@@ -348,24 +325,8 @@
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "domino",
-                  "in": [
-                    "4x20",
-                    "5x30",
-                    "6x40",
-                    "8x40",
-                    "8x50",
-                    "10x50",
-                    "8x80",
-                    "8x100",
-                    "10x80",
-                    "10x100",
-                    "12x100",
-                    "14x100",
-                    "14x140"
-                  ]
-                }
+                "field": "domino",
+                "eq": "custom"
               }
             },
             "length": {
@@ -374,24 +335,8 @@
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "domino",
-                  "in": [
-                    "4x20",
-                    "5x30",
-                    "6x40",
-                    "8x40",
-                    "8x50",
-                    "10x50",
-                    "8x80",
-                    "8x100",
-                    "10x80",
-                    "10x100",
-                    "12x100",
-                    "14x100",
-                    "14x140"
-                  ]
-                }
+                "field": "domino",
+                "eq": "custom"
               }
             },
             "count": {
@@ -869,51 +814,20 @@
               "minimum": 1,
               "maximum": 8,
               "x-solidcraft-visible-when": {
-                "field": "domino",
-                "in": [
-                  "4x20",
-                  "5x30",
-                  "6x40",
-                  "8x40",
-                  "8x50",
-                  "10x50",
-                  "8x80",
-                  "8x100",
-                  "10x80",
-                  "10x100",
-                  "12x100",
-                  "14x100",
-                  "14x140"
-                ]
+                "not": {
+                  "field": "domino",
+                  "eq": "none"
+                }
               }
             },
             "domino_fit": {
-              "type": "string",
-              "title": "Second mortise width",
+              "$ref": "#/$defs/domino_fit",
               "default": "tight",
-              "enum": [
-                "tight",
-                "medium",
-                "wide"
-              ],
-              "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm.",
               "x-solidcraft-visible-when": {
-                "field": "domino",
-                "in": [
-                  "4x20",
-                  "5x30",
-                  "6x40",
-                  "8x40",
-                  "8x50",
-                  "10x50",
-                  "8x80",
-                  "8x100",
-                  "10x80",
-                  "10x100",
-                  "12x100",
-                  "14x100",
-                  "14x140"
-                ]
+                "not": {
+                  "field": "domino",
+                  "eq": "none"
+                }
               }
             },
             "tenon_bodies": {
@@ -921,22 +835,10 @@
               "title": "Add the Dominos as bodies",
               "default": true,
               "x-solidcraft-visible-when": {
-                "field": "domino",
-                "in": [
-                  "4x20",
-                  "5x30",
-                  "6x40",
-                  "8x40",
-                  "8x50",
-                  "10x50",
-                  "8x80",
-                  "8x100",
-                  "10x80",
-                  "10x100",
-                  "12x100",
-                  "14x100",
-                  "14x140"
-                ]
+                "not": {
+                  "field": "domino",
+                  "eq": "none"
+                }
               }
             },
             "align": {
@@ -1005,6 +907,16 @@
             "key": {
               "type": "boolean",
               "title": "Tabled, with a key"
+            },
+            "key_width": {
+              "type": "number",
+              "title": "Key width along the boards (empty = half their thickness)",
+              "unit": "mm",
+              "exclusiveMinimum": 0,
+              "x-solidcraft-visible-when": {
+                "field": "key",
+                "eq": true
+              }
             },
             "align": {
               "type": "boolean",
@@ -1531,6 +1443,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/edit-joint.svg",
           "properties": {
@@ -1556,6 +1469,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/replace-joint.svg",
           "properties": {
@@ -1640,6 +1554,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/repeat-joint.svg",
           "properties": {
@@ -1723,6 +1638,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/update-joints.svg",
           "properties": {

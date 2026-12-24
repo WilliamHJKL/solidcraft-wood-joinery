@@ -54,6 +54,23 @@ def texts(manifest):
                         yield option, key
 
 
+def inline_refs(manifest):
+    """Puts each shared field of `$defs` in place of its `{"$ref": "#/$defs/<name>"}`, with the keys
+    beside the reference winning, as SolidCraft does when it loads the manifest: the translated
+    manifest then carries each field whole, translated with its entry."""
+    defs = manifest.pop("$defs", {})
+    for entry in manifest["runtime"]["entries"]:
+        props = entry["input_schema"].get("properties", {})
+        for key, prop in list(props.items()):
+            ref = prop.get("$ref")
+            if ref is None:
+                continue
+            name = ref.removeprefix("#/$defs/")
+            if not ref.startswith("#/$defs/") or name not in defs:
+                raise SystemExit(f"{entry['name']}.{key}: unknown reference {ref!r}")
+            props[key] = {**json.loads(json.dumps(defs[name])), **{k: v for k, v in prop.items() if k != "$ref"}}
+
+
 def translate_condition(cond, props, words):
     """Turns the choice values a condition names into their translations, in place."""
     if not isinstance(cond, dict):
@@ -76,6 +93,7 @@ def main():
     source, locale, out = sys.argv[1:]
     with open(source, encoding="utf-8") as f:
         manifest = json.load(f)
+    inline_refs(manifest)
     with open(locale, encoding="utf-8") as f:
         words = json.load(f)
     missing, used = [], set()
