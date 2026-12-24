@@ -390,6 +390,23 @@ The spline depth and the loose tenons show only when there is a spline.
 | Spline thickness | `spline` | 0: no spline. Otherwise a loose spline of that thickness across the cut, half way along it. It is a new body named `Miter spline 1`… |
 | Spline depth in each board | `spline_depth` | A third of the thinner board |
 | Loose tenons instead | `keys` | 0: one spline the length of the cut. Otherwise that many keys (up to 8), each half its share of the cut long, named `Miter key 1`… |
+| Festool Dominos across the cut | `domino` | `none`. Otherwise Dominos of that size, in place of a spline: see below |
+| Number of Dominos | `count` | As many as fit along the cut of a frame; one every 120 mm or so up the corner of a box. At most 8 |
+| Second mortise width | `domino_fit` | `tight`, as Festool cuts a frame. `medium` or `wide` widen the second board's mortises along the row |
+| Add the Dominos as bodies | `tenon_bodies` | Yes: bodies named `Domino 1`… |
+
+**Dominos across a miter.** Each Domino stands square to the cut, half its length in each board,
+as the DF 500 or DF 700 cuts it into a mitered face. The row follows the longer way of the cut:
+
+- In a frame lying flat, it runs along the cut from the outer tip to the inner corner, the
+  Dominos at mid-thickness. Each mortise keeps 2 mm of wood towards the faces, so the row stays
+  clear of both tips. Festool's stool top, 60 x 20 rails, takes two 5 x 30 Dominos, 15 mm deep
+  in each rail.
+- In a mitered box, it runs up the corner, the Dominos across the middle of the cut. A 22 mm
+  miter takes 4 x 20 Dominos; a longer one is refused, with the longest that fits.
+
+The command refuses a Domino with a spline. Loose tenon refuses two boards a miter already joins:
+its tenons would follow the boards' boxes instead of the cut.
 
 ![A miter with a loose spline across the cut, the boards drawn see-through](docs/miter-spline.png)
 

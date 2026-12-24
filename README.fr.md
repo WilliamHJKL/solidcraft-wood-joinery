@@ -424,6 +424,25 @@ y a une languette.
 | Épaisseur de la languette | `spline` | 0 : pas de languette. Sinon, une languette rapportée de cette épaisseur en travers de la coupe, à mi-longueur. C'est un nouveau corps nommé `Miter spline 1`… |
 | Profondeur dans chaque pièce | `spline_depth` | Un tiers de la pièce la plus mince |
 | Faux tenons à la place | `keys` | 0 : une languette sur toute la coupe. Sinon, autant de faux tenons (8 au plus), chacun de la moitié de sa part de coupe, nommés `Miter key 1`… |
+| Dominos Festool en travers de la coupe | `domino` | `none`, aucun. Sinon des Dominos de cette taille, à la place d'une languette : voir plus bas |
+| Nombre de Dominos | `count` | Autant qu'il en tient le long de la coupe d'un cadre ; un tous les 120 mm environ le long de l'angle d'une boîte. 8 au plus |
+| Largeur de la 2e mortaise | `domino_fit` | `tight`, serrée, comme Festool pour un cadre. `medium` ou `wide` élargissent les mortaises de la deuxième pièce dans le sens de la rangée |
+| Ajouter les Dominos comme corps | `tenon_bodies` | Oui : des corps nommés `Domino 1`… |
+
+**Des Dominos dans un onglet.** Chaque Domino est d'équerre à la coupe, la moitié de sa longueur
+dans chaque pièce, comme la DF 500 ou la DF 700 le fraise dans une face d'onglet. La rangée suit
+le grand côté de la coupe :
+
+- Dans un cadre posé à plat, elle suit la coupe, de la pointe extérieure vers le coin intérieur,
+  les Dominos à mi-épaisseur. Chaque mortaise garde 2 mm de bois vers les faces : la rangée
+  s'écarte donc des deux pointes. Le plateau de tabouret de Festool, en traverses de 60 × 20,
+  prend deux Dominos 5 × 30, à 15 mm de profondeur dans chaque traverse.
+- Dans une boîte en onglet, elle suit l'arête de l'angle, les Dominos au milieu de la coupe. Un
+  onglet de 22 mm prend des Dominos 4 × 20 ; un plus long est refusé, avec la plus grande longueur
+  qui tient.
+
+La commande refuse un Domino avec une languette. Le faux tenon refuse deux pièces déjà assemblées
+en onglet : ses tenons suivraient les boîtes des pièces au lieu de la coupe.
 
 ![Une coupe d'onglet avec une languette rapportée, les pièces dessinées en transparence](docs/miter-spline.png)
 

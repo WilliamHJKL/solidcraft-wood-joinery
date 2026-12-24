@@ -1,5 +1,6 @@
 {
   "`{}` and `{}` are already joined (a tenon, a lap…); screw them before cutting that joint, or pick two boards that lie face on face": "`{}` et `{}` sont déjà assemblées (un tenon, un mi-bois…) : vissez-les avant de tailler cet assemblage, ou choisissez deux pièces posées face contre face",
+  "`{}` and `{}` are joined by a miter, and loose tenons would not go across it; give the miter Dominos, a spline or keys, or delete the miter first": "`{}` et `{}` sont assemblées en onglet, et des faux tenons ne le traverseraient pas : donnez à l'onglet des Dominos, une fausse languette ou des faux tenons, ou supprimez d'abord l'onglet",
   "`{}` cannot be made again, so nothing was changed: {}": "`{}` ne peut pas être refait, rien n'a donc été changé : {}",
   "`{}` is not a width: tight, medium or wide": "`{}` n'est pas une largeur : serrée, moyenne ou large",
   "a body has no measurable size": "un corps n'a pas de taille mesurable",
@@ -216,5 +217,11 @@
   "{} would be {} mm apart, {} mm at least; give a longer step": "{} seraient à {} mm d'écart, il faut au moins {} mm : donnez un pas plus long",
   "no place of the fixed step falls in the {} mm where the boards touch, between the distances from the edges": "aucune position du pas fixe ne tombe dans les {} mm où les pièces se touchent, entre les distances depuis les bords",
   "only {} of the {} {} fit at this step before the back edge; give fewer, or a shorter step": "à ce pas, seulement {} sur {} {} tiennent avant le bord arrière : donnez-en moins, ou un pas plus court",
-  "{} mm between two centres is too much; if you meant millimetres, type the unit after the number": "{} mm entre deux centres, c'est trop ; si vous pensiez en millimètres, tapez l'unité après le nombre"
+  "{} mm between two centres is too much; if you meant millimetres, type the unit after the number": "{} mm entre deux centres, c'est trop ; si vous pensiez en millimètres, tapez l'unité après le nombre",
+  "a miter takes a spline or Dominos, not both; set the spline to 0": "un onglet prend une fausse languette ou des Dominos, pas les deux : mettez la languette à 0",
+  "a {} mm Domino leaves no cheek beside it: the boards are {} mm thick at the miter": "un Domino de {} mm ne laisse pas de joue à côté : les pièces n'ont que {} mm d'épaisseur à l'onglet",
+  "a {} mm Domino is too long for this miter: its mortises would come out of the faces; take one at most {} mm long": "un Domino de {} mm est trop long pour cet onglet : ses mortaises sortiraient des faces ; prenez-en un de {} mm de long au plus",
+  "at most {} Dominos across one miter": "{} Dominos au plus par onglet",
+  "no Domino this size fits across this miter: {} mm for its mortises; take a smaller one": "aucun Domino de cette taille ne tient dans cet onglet : {} mm pour ses mortaises ; prenez-en un plus petit",
+  "{} Dominos {} mm wide do not fit across this miter, in {} mm; give fewer, or a smaller Domino": "{} Dominos de {} mm de large ne tiennent pas dans cet onglet, en {} mm ; mettez-en moins, ou un plus petit"
 }

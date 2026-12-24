@@ -1961,19 +1961,8 @@ fn box_joint(params: &str) -> Result<String, PluginError> {
 fn loose_tenon(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_a, volume_b, moved } = pair(&p, ("first", "second"), boards::align_end)?;
-    let domino = match p.get("domino").and_then(Value::as_str).map(choice) {
-        None | Some("") | Some("custom") => None,
-        Some(name) => Some(loose::domino(name).ok_or_else(|| {
-            let names: Vec<&str> = loose::DOMINOS.iter().map(|(n, _)| *n).collect();
-            invalid("domino", format!("no Domino `{name}`; the sizes are {}", names.join(", ")))
-        })?),
-    };
-    let fit = match p.get("domino_fit").and_then(Value::as_str).map(choice) {
-        None | Some("") | Some("medium") => loose::Fit::Medium,
-        Some("tight") => loose::Fit::Tight,
-        Some("wide") => loose::Fit::Wide,
-        Some(other) => return Err(invalid("domino_fit", format!("`{other}` is not a width: tight, medium or wide"))),
-    };
+    let domino = domino_field(&p)?;
+    let fit = fit_field(&p, loose::Fit::Medium)?;
     let with_bodies = flag(&p, "tenon_bodies", true)?;
     let options = loose::Options {
         thickness: length(&p, "thickness")?,
@@ -1985,6 +1974,17 @@ fn loose_tenon(params: &str) -> Result<String, PluginError> {
         fit,
         bodies: with_bodies,
     };
+    // A miter already cut between these boards leaves their boxes overlapping at the corner, and
+    // the tenons would be placed by the boxes, along the inner edge of one board instead of
+    // across the cut (#12). The miter's own spline or keys go across the cut.
+    if mitered(&first, &second)? {
+        return Err(invalid(
+            "first",
+            format!(
+                "`{first}` and `{second}` are joined by a miter, and loose tenons would not go across it; give the miter Dominos, a spline or keys, or delete the miter first"
+            ),
+        ));
+    }
     let plan = loose::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let (label, body) = if domino.is_some() { ("Domino mortise", "Domino") } else { ("Loose tenon mortise", "Loose tenon") };
     for mortise in &plan.mortises_first {
@@ -2071,11 +2071,82 @@ fn housing(params: &str) -> Result<String, PluginError> {
     .to_string())
 }
 
+/// The `domino` field: none for `custom` (Loose tenon) or `none` (Miter).
+fn domino_field(p: &Value) -> Result<Option<loose::Domino>, PluginError> {
+    match p.get("domino").and_then(Value::as_str).map(choice) {
+        None | Some("") | Some("custom") | Some("none") => Ok(None),
+        Some(name) => Ok(Some(loose::domino(name).ok_or_else(|| {
+            let names: Vec<&str> = loose::DOMINOS.iter().map(|(n, _)| *n).collect();
+            invalid("domino", format!("no Domino `{name}`; the sizes are {}", names.join(", ")))
+        })?)),
+    }
+}
+
+/// The `domino_fit` field, the second mortise's width setting.
+fn fit_field(p: &Value, default: loose::Fit) -> Result<loose::Fit, PluginError> {
+    match p.get("domino_fit").and_then(Value::as_str).map(choice) {
+        None | Some("") => Ok(default),
+        Some("tight") => Ok(loose::Fit::Tight),
+        Some("medium") => Ok(loose::Fit::Medium),
+        Some("wide") => Ok(loose::Fit::Wide),
+        Some(other) => Err(invalid("domino_fit", format!("`{other}` is not a width: tight, medium or wide"))),
+    }
+}
+
+/// Rounded shapes as new bodies, turned as `turn` is: Dominos, or their mortises before they cut.
+fn turned_shapes(shapes: &[loose::Shape], prefix: &str, turn: &Tool, label: &str) -> Result<Vec<String>, PluginError> {
+    let names = free_names(prefix, shapes.len())?;
+    for (shape, name) in shapes.iter().zip(&names) {
+        match shape {
+            loose::Shape::Square(block) => body_from(block, name, label)?,
+            loose::Shape::Rounded { core, ends } => {
+                body_from(core, name, label)?;
+                for end in ends {
+                    bore(end, json!({ "operation": "join", "targets": [name] }), &format!("{label} end"))?;
+                }
+            }
+        }
+    }
+    run(
+        "solid.move",
+        json!({ "bodies": names, "origin": mm3(turn.origin), "axis": turn.axis, "angle": r(turn.angle), "name": format!("{label} turn") }),
+    )?;
+    Ok(names)
+}
+
+/// Whether a miter made by this plugin, still in the timeline, joins these two boards.
+fn mitered(first: &str, second: &str) -> Result<bool, PluginError> {
+    let mut kept = Joints::load()?;
+    let miters: Vec<usize> = (0..kept.list().len())
+        .filter(|&i| kept.list()[i].get("entry").and_then(Value::as_str) == Some("miter"))
+        .collect();
+    if miters.is_empty() {
+        return Ok(false);
+    }
+    let live = kept.live()?;
+    let same = |a: &str, b: &str| a.trim() == b.trim();
+    Ok(miters.into_iter().filter(|i| live.contains(i)).any(|i| {
+        let boards = kept.boards(i);
+        boards.len() == 2
+            && ((same(&boards[0], first) && same(&boards[1], second)) || (same(&boards[0], second) && same(&boards[1], first)))
+    }))
+}
+
 fn miter(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_a, volume_b, moved } = pair(&p, ("first", "second"), finger::align)?;
     let keys = count(&p, "keys")?.unwrap_or(0);
-    let options = miter::Options { spline: length(&p, "spline")?, spline_depth: length(&p, "spline_depth")?, keys };
+    let domino = domino_field(&p)?;
+    let options = miter::Options {
+        spline: length(&p, "spline")?,
+        spline_depth: length(&p, "spline_depth")?,
+        keys,
+        domino,
+        // Festool's mitered frames: the first mortise tight, the second tight or wider.
+        fit: fit_field(&p, loose::Fit::Tight)?,
+        domino_count: if domino.is_some() { count(&p, "count")? } else { None },
+        bodies: flag(&p, "tenon_bodies", true)?,
+    };
     let plan = miter::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
     let names = free_names("Miter tool", 2)?;
     let mut grown_by = [0.0; 2];
@@ -2102,11 +2173,24 @@ fn miter(params: &str) -> Result<String, PluginError> {
             run("solid.combine", json!({ "target": board, "tools": [name], "operation": "cut", "keep_tools": true, "name": "Spline slot" }))?;
         }
     }
+    // Dominos: each board's mortises, turned square to the cut, then cut from it; the Dominos.
+    let mut domino_bodies = Vec::new();
+    if let Some(d) = &plan.dominos {
+        for (board, mortises) in [(&first, &d.mortises_first), (&second, &d.mortises_second)] {
+            let tools = turned_shapes(mortises, "Domino mortise", &d.turn, "Domino mortise")?;
+            run("solid.combine", json!({ "target": board, "tools": tools, "operation": "cut", "name": "Domino mortise" }))?;
+        }
+        if !d.bodies.is_empty() {
+            domino_bodies = turned_shapes(&d.bodies, "Domino", &d.turn, "Domino")?;
+        }
+    }
     // The slots come after the landing check: they must not cut a board in two either.
     whole([first.as_str(), second.as_str()].into_iter())?;
     Ok(json!({
         "first": first,
         "second": second,
+        "dominos": plan.dominos.as_ref().map_or(0, |d| d.mortises_first.len()),
+        "domino_bodies": domino_bodies,
         "spline": !plan.splines.is_empty(),
         "keys": keys,
         "angle_deg": plan.angle,

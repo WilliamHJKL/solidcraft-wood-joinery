@@ -4,7 +4,9 @@
 //! The cut is at an angle: each board is cut by a tool box turned about the outer corner.
 
 use crate::boards::{measurable, FIT, TOUCH};
+use crate::dowel::Bore;
 use crate::joint::{Aabb, Block};
+use crate::loose::{Domino, Fit, Shape};
 use crate::slant::{beyond, cross, dot, Tool};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -22,6 +24,26 @@ pub struct Plan {
     /// Loose splines across the cut, one or one per key: each body, built along the axes and then
     /// turned like a tool, and the volume of the slot it leaves in each board.
     pub splines: Vec<(Tool, f64)>,
+    /// Dominos square to the cut, in place of a spline.
+    pub dominos: Option<Dominos>,
+}
+
+/// Dominos across a miter. Each shape is built along the axes, then turned as `turn` is, about
+/// the outer corner: it then stands square to the cut, as deep on each side of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dominos {
+    pub mortises_first: Vec<Shape>,
+    pub mortises_second: Vec<Shape>,
+    /// The Dominos themselves, when they are made as bodies.
+    pub bodies: Vec<Shape>,
+    pub turn: Tool,
+    /// How deep each mortise is, from the cut.
+    pub depth: f64,
+    /// The row runs along the cut, from the outer corner to the inner one, as in a flat frame;
+    /// otherwise along the corner, as in a mitered box.
+    pub along_cut: bool,
+    /// The second board's mortises across the row.
+    pub width_second: f64,
 }
 
 /// The most keys one cut takes.
@@ -93,6 +115,23 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     if o.keys > MAX_KEYS {
         return Err(format!("at most {MAX_KEYS} keys"));
     }
+    // Where the cut runs, seen along the axes before the turn: the point `s` along the cut from
+    // the outer corner is at `outer[b] + along * s`, and the cut's normal is along `a`.
+    let turn = tool(&first);
+    let along = {
+        let mut u = [0.0; 3];
+        u[l] = 1.0;
+        let mut e = [0.0; 3];
+        e[a] = 1.0;
+        let angle = turn.angle.to_radians();
+        let across = cross(u, e);
+        let d = [e[0] * angle.cos() + across[0] * angle.sin(), e[1] * angle.cos() + across[1] * angle.sin(), e[2] * angle.cos() + across[2] * angle.sin()];
+        (if dot(cross(u, d), w) > 0.0 { 1.0 } else { -1.0 }) * across[b]
+    };
+    let (l_lo, l_hi) = (first.min[l].max(second.min[l]), first.max[l].min(second.max[l]));
+    if o.domino.is_some() && thickness > 0.0 {
+        return Err("a miter takes a spline or Dominos, not both; set the spline to 0".into());
+    }
     let splines = if thickness > 0.0 {
         let depth = o.spline_depth.unwrap_or(ta.min(tb) / 3.0);
         // Half way along the cut, the wood on each side is half the diagonal deep at most; the
@@ -104,20 +143,10 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         if thickness > 0.5 * diagonal {
             return Err(format!("a {thickness:.3} mm spline is too thick for a cut {diagonal:.3} mm long"));
         }
-        let tool = tool(&first);
+        let tool = turn;
         // The spline lies square to the cut: `depth` each way across it, `thickness` along it,
         // around the middle of the cut. It is built along the axes, then turned as the tool is.
-        let mut u = [0.0; 3];
-        u[l] = 1.0;
-        let mut e = [0.0; 3];
-        e[a] = 1.0;
-        let turn = tool.angle.to_radians();
-        let across = cross(u, e);
-        // Where `e` and `across` point after the turn about `u`.
-        let d = [e[0] * turn.cos() + across[0] * turn.sin(), e[1] * turn.cos() + across[1] * turn.sin(), e[2] * turn.cos() + across[2] * turn.sin()];
-        let along = if dot(cross(u, d), w) > 0.0 { 1.0 } else { -1.0 } * across[b];
         let (from, to) = (along * (0.5 * diagonal - 0.5 * thickness), along * (0.5 * diagonal + 0.5 * thickness));
-        let (l_lo, l_hi) = (first.min[l].max(second.min[l]), first.max[l].min(second.max[l]));
         // One spline over all the boards share, or `keys` keys, each half its share long.
         let pieces: Vec<(f64, f64)> = if o.keys == 0 {
             vec![(l_lo, l_hi)]
@@ -142,8 +171,13 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     } else {
         Vec::new()
     };
+    let dominos = match o.domino {
+        None => None,
+        Some(domino) => Some(dominos(domino, o, Corner { outer, a, b, l, along, diagonal, k: (ta / tb).min(tb / ta), l_lo, l_hi, turn })?),
+    };
     Ok(Plan {
         splines,
+        dominos,
         extend_first: extend(&first, a, b),
         extend_second: extend(&second, b, a),
         tool_first: tool(&first),
@@ -151,6 +185,113 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         angle: tb.atan2(ta).to_degrees(),
         cut_first: 0.5 * ta * tb * first.size(l),
         cut_second: 0.5 * ta * tb * second.size(l),
+    })
+}
+
+/// The corner as `plan` reads it, for the Dominos.
+struct Corner {
+    outer: [f64; 3],
+    a: usize,
+    b: usize,
+    l: usize,
+    along: f64,
+    diagonal: f64,
+    /// The thinner board's thickness over the thicker one's: how fast the wood thins towards the
+    /// tips of the cut.
+    k: f64,
+    l_lo: f64,
+    l_hi: f64,
+    turn: Tool,
+}
+
+/// Wood kept round a Domino's mortise, towards a face of the board.
+const WALL: f64 = 2.0;
+
+/// Dominos in a row across the cut, square to it, half their length in each board: along the
+/// cut in a flat frame (the cut is longer than the boards are thick), along the corner in a box.
+fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
+    let Corner { outer, a, b, l, along, diagonal, k, l_lo, l_hi, turn } = c;
+    let (t, w) = (domino.thickness, domino.width);
+    let width_second = match o.fit {
+        Fit::Tight => w,
+        Fit::Medium => w + domino.medium,
+        Fit::Wide => w + domino.wide,
+    };
+    let depth = 0.5 * domino.length;
+    let span = l_hi - l_lo;
+    let along_cut = diagonal >= span;
+    // The row, in mm along the cut from the outer corner, or along the corner.
+    let (row_lo, row_hi) = if along_cut {
+        if t > span - 6.0 + FIT {
+            return Err(format!("a {t:.0} mm Domino leaves no cheek beside it: the boards are {span:.3} mm thick at the miter"));
+        }
+        // Towards either tip of the cut the wood thins: a mortise `depth` deep keeps its wall
+        // from `(depth + WALL) / k` along the cut.
+        let margin = (depth + WALL) / k;
+        (margin, diagonal - margin)
+    } else {
+        // Across the middle of the cut, a mortise `t` thick keeps its wall on both faces.
+        let most = 0.5 * (diagonal - t) * k - WALL;
+        if depth > most + FIT {
+            return Err(format!(
+                "a {:.0} mm Domino is too long for this miter: its mortises would come out of the faces; take one at most {:.0} mm long",
+                domino.length,
+                (2.0 * most).max(0.0).floor()
+            ));
+        }
+        (l_lo, l_hi)
+    };
+    let room = row_hi - row_lo;
+    let fits = if room > 0.0 { (room / (width_second + WALL) + 1e-9).floor() as u32 } else { 0 };
+    let count = match o.domino_count {
+        Some(0) => return Err("count must be at least 1".into()),
+        Some(n) if n > MAX_KEYS => return Err(format!("at most {MAX_KEYS} Dominos across one miter")),
+        Some(n) => n,
+        None if along_cut => fits.min(MAX_KEYS),
+        None => ((room / 120.0).ceil().max(1.0) as u32).min(fits.max(1)).min(MAX_KEYS),
+    };
+    if count == 0 {
+        return Err(format!("no Domino this size fits across this miter: {:.3} mm for its mortises; take a smaller one", room.max(0.0)));
+    }
+    let pitch = room / f64::from(count);
+    if width_second > pitch - WALL + FIT {
+        return Err(format!("{count} Dominos {width_second:.1} mm wide do not fit across this miter, in {room:.3} mm; give fewer, or a smaller Domino"));
+    }
+    let middle_l = 0.5 * (l_lo + l_hi);
+    let at = |s: f64| outer[b] + along * s;
+    // One rounded shape: `width` along the row, `t` across it, `h` each way from the cut.
+    let shape = |centre: f64, width: f64, h: f64| {
+        let half = 0.5 * (width - t);
+        let mut corner = [0.0; 3];
+        let mut size = [0.0; 3];
+        corner[a] = outer[a] - h;
+        size[a] = 2.0 * h;
+        let mut base = [0.0; 3];
+        base[a] = outer[a] - h;
+        let (row, rows_at, across, across_at): (usize, &dyn Fn(f64) -> f64, usize, f64) =
+            if along_cut { (b, &at, l, middle_l) } else { (l, &|s: f64| s, b, at(0.5 * diagonal)) };
+        let (r0, r1) = (rows_at(centre - half), rows_at(centre + half));
+        corner[row] = r0.min(r1);
+        size[row] = (r1 - r0).abs();
+        corner[across] = across_at - 0.5 * t;
+        size[across] = t;
+        let ends = [r0, r1].map(|r| {
+            let mut base = base;
+            base[row] = r;
+            base[across] = across_at;
+            Bore { base, axis: a, dir: 1.0, diameter: t, height: 2.0 * h }
+        });
+        Shape::Rounded { core: Block { corner, size }, ends }
+    };
+    let centres: Vec<f64> = (0..count).map(|i| row_lo + pitch * (f64::from(i) + 0.5)).collect();
+    Ok(Dominos {
+        mortises_first: centres.iter().map(|&s| shape(s, w, depth)).collect(),
+        mortises_second: centres.iter().map(|&s| shape(s, width_second, depth)).collect(),
+        bodies: if o.bodies { centres.iter().map(|&s| shape(s, w, depth)).collect() } else { Vec::new() },
+        turn,
+        depth,
+        along_cut,
+        width_second,
     })
 }
 
@@ -164,6 +305,15 @@ pub struct Options {
     /// Loose tenons (keys) in place of one spline the whole length of the cut: 0, one spline.
     /// Each key is half the length its share of the cut gives it, in the middle of that share.
     pub keys: u32,
+    /// Festool Dominos square to the cut, in place of a spline.
+    pub domino: Option<Domino>,
+    /// How many Dominos. Default: as many as fit along the cut of a flat frame, one every
+    /// 120 mm or so along a box's corner.
+    pub domino_count: Option<u32>,
+    /// The second board's mortise width setting. The first is tight.
+    pub fit: Fit,
+    /// The Dominos are made as bodies too.
+    pub bodies: bool,
 }
 
 #[cfg(test)]
@@ -239,10 +389,10 @@ mod tests {
         // The middle of the cut is 12.73 mm from the outer corner.
         let middle = body.block.corner[0].abs() + 2.0;
         assert!((middle - 0.5 * (2.0_f64 * 18.0 * 18.0).sqrt()).abs() < 1e-9);
-        assert!(plan(x, y, &Options { spline: Some(4.0), spline_depth: Some(12.0), keys: 0 }).unwrap_err().contains("at most"));
+        assert!(plan(x, y, &Options { spline: Some(4.0), spline_depth: Some(12.0), ..Options::default() }).unwrap_err().contains("at most"));
         // A 6 mm spline in 18 mm boards: at most (25.456 - 6) / 2 - 2 = 7.728 mm into each, or it
         // comes out of the outer faces.
-        assert!(plan(x, y, &Options { spline: Some(6.0), spline_depth: Some(10.0), keys: 0 }).unwrap_err().contains("at most 7.728"));
+        assert!(plan(x, y, &Options { spline: Some(6.0), spline_depth: Some(10.0), ..Options::default() }).unwrap_err().contains("at most 7.728"));
     }
 
     #[test]
@@ -255,6 +405,66 @@ mod tests {
         assert_eq!((p.splines[1].0.block.corner[2], p.splines[1].0.block.size[2]), (62.5, 25.0));
         assert_eq!(p.splines[1].1, 4.0 * 6.0 * 25.0);
         assert!(plan(x, y, &Options { keys: 2, ..Options::default() }).unwrap_err().contains("need a spline"));
+    }
+
+    fn dominos(name: &str) -> Options {
+        Options { domino: crate::loose::domino(name), fit: Fit::Tight, bodies: true, ..Options::default() }
+    }
+
+    #[test]
+    fn dominos_lie_in_a_row_along_the_cut_of_a_flat_frame() {
+        // Festool's stool top: rails 60 wide and 20 thick, two 5 x 30 Dominos across each miter,
+        // 15 mm deep in each rail (system book, p. 44 and 45).
+        let x = bx([0.0, 0.0, 0.0], [300.0, 60.0, 20.0]);
+        let y = bx([0.0, 0.0, 0.0], [60.0, 300.0, 20.0]);
+        let p = plan(x, y, &dominos("5x30")).unwrap();
+        let d = p.dominos.unwrap();
+        assert!(d.along_cut);
+        assert_eq!((d.mortises_first.len(), d.mortises_second.len(), d.bodies.len(), d.depth), (2, 2, 2, 15.0));
+        assert_eq!((d.turn.origin, d.turn.angle), (p.tool_first.origin, p.tool_first.angle));
+        // Before the turn the cut runs along X from the outer corner, its normal along Y. The row
+        // keeps (15 + 2) mm from each tip of the 84.85 mm cut; the Dominos sit at mid-thickness.
+        let Shape::Rounded { core, ends } = d.mortises_first[0] else { panic!("rounded") };
+        let room = (2.0_f64).sqrt() * 60.0 - 34.0;
+        let centre = 17.0 + room / 4.0;
+        assert_eq!((core.corner[1], core.size[1]), (-15.0, 30.0));
+        assert!((core.corner[2] - 7.5).abs() < 1e-9 && (core.size[2] - 5.0).abs() < 1e-9);
+        assert!((core.size[0] - 13.8).abs() < 1e-9);
+        let middle = ends.iter().map(|e| e.base[0].abs()).sum::<f64>() / 2.0;
+        assert!((middle - centre).abs() < 1e-9, "{middle} {centre}");
+        assert_eq!((ends[0].axis, ends[0].diameter, ends[0].height, ends[0].base[1], ends[0].base[2]), (1, 5.0, 30.0, -15.0, 10.0));
+        // A wider second mortise: three do not fit.
+        let wide = Options { fit: Fit::Medium, ..dominos("5x30") };
+        assert_eq!(plan(x, y, &wide).unwrap().dominos.unwrap().width_second, 24.8);
+        assert!(plan(x, y, &Options { domino_count: Some(3), ..dominos("5x30") }).unwrap_err().contains("do not fit"));
+        // An 8 mm Domino 40 long: 22 mm from each tip, 40.85 mm left, room for one only.
+        assert_eq!(plan(x, y, &dominos("8x40")).unwrap().dominos.unwrap().mortises_first.len(), 1);
+        // No Domino with a spline.
+        assert!(plan(x, y, &Options { spline: Some(4.0), ..dominos("5x30") }).unwrap_err().contains("not both"));
+        // A 10 mm Domino in 12 mm thick rails leaves no cheek.
+        let thin_x = bx([0.0, 0.0, 0.0], [300.0, 60.0, 12.0]);
+        let thin_y = bx([0.0, 0.0, 0.0], [60.0, 300.0, 12.0]);
+        assert!(plan(thin_x, thin_y, &dominos("10x50")).unwrap_err().contains("no cheek"));
+    }
+
+    #[test]
+    fn dominos_lie_along_the_corner_of_a_box() {
+        // Two 22 mm sides 400 high, mitered: the row runs up the corner, the Dominos across the
+        // middle of the 31.1 mm cut.
+        let x = bx([0.0, 0.0, 0.0], [300.0, 22.0, 400.0]);
+        let y = bx([0.0, 0.0, 0.0], [22.0, 300.0, 400.0]);
+        let p = plan(x, y, &dominos("4x20")).unwrap();
+        let d = p.dominos.unwrap();
+        assert!(!d.along_cut);
+        assert_eq!(d.mortises_first.len(), 4);
+        let Shape::Rounded { core, ends } = d.mortises_first[0] else { panic!("rounded") };
+        assert_eq!((core.size[0], core.size[1]), (4.0, 20.0));
+        assert!((core.size[2] - 12.6).abs() < 1e-9);
+        // Four over 400 mm: the first centred at 50, its round ends 6.3 mm each side.
+        assert!((ends[0].base[2] - 50.0 + 6.3).abs() < 1e-9 && (ends[1].base[2] - 50.0 - 6.3).abs() < 1e-9);
+        assert!((ends[0].base[0].abs() - 0.5 * (2.0_f64).sqrt() * 22.0).abs() < 1e-9);
+        // 15 mm deep in a 22 mm miter: 0.5 * (31.1 - 5) - 2 = 11.06 at most.
+        assert!(plan(x, y, &dominos("5x30")).unwrap_err().contains("at most 22 mm long"));
     }
 
     #[test]

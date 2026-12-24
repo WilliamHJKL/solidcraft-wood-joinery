@@ -841,6 +841,104 @@
                 }
               }
             },
+            "domino": {
+              "type": "string",
+              "title": "Festool Dominos across the cut",
+              "default": "none",
+              "enum": [
+                "none",
+                "4x20",
+                "5x30",
+                "6x40",
+                "8x40",
+                "8x50",
+                "10x50",
+                "8x80",
+                "8x100",
+                "10x80",
+                "10x100",
+                "12x100",
+                "14x100",
+                "14x140"
+              ],
+              "description": "Dominos square to the cut, half their length in each board, in place of a spline. none: no Domino."
+            },
+            "count": {
+              "type": "integer",
+              "title": "Number of Dominos (empty = as many as fit)",
+              "minimum": 1,
+              "maximum": 8,
+              "x-solidcraft-visible-when": {
+                "field": "domino",
+                "in": [
+                  "4x20",
+                  "5x30",
+                  "6x40",
+                  "8x40",
+                  "8x50",
+                  "10x50",
+                  "8x80",
+                  "8x100",
+                  "10x80",
+                  "10x100",
+                  "12x100",
+                  "14x100",
+                  "14x140"
+                ]
+              }
+            },
+            "domino_fit": {
+              "type": "string",
+              "title": "Second mortise width",
+              "default": "tight",
+              "enum": [
+                "tight",
+                "medium",
+                "wide"
+              ],
+              "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm.",
+              "x-solidcraft-visible-when": {
+                "field": "domino",
+                "in": [
+                  "4x20",
+                  "5x30",
+                  "6x40",
+                  "8x40",
+                  "8x50",
+                  "10x50",
+                  "8x80",
+                  "8x100",
+                  "10x80",
+                  "10x100",
+                  "12x100",
+                  "14x100",
+                  "14x140"
+                ]
+              }
+            },
+            "tenon_bodies": {
+              "type": "boolean",
+              "title": "Add the Dominos as bodies",
+              "default": true,
+              "x-solidcraft-visible-when": {
+                "field": "domino",
+                "in": [
+                  "4x20",
+                  "5x30",
+                  "6x40",
+                  "8x40",
+                  "8x50",
+                  "10x50",
+                  "8x80",
+                  "8x100",
+                  "10x80",
+                  "10x100",
+                  "12x100",
+                  "14x100",
+                  "14x140"
+                ]
+              }
+            },
             "align": {
               "type": "boolean",
               "title": "Align the boards first"

@@ -196,5 +196,10 @@
   "Repeat…": "Répéter…",
   "First boards (as the joint's first)": "Premières pièces (comme la première de l'assemblage)",
   "Second boards (as the joint's second)": "Deuxièmes pièces (comme la deuxième de l'assemblage)",
-  "Fixed step from the front, 32 mm system (empty = none)": "Pas fixe depuis l'avant, système 32 mm (vide = aucun)"
+  "Fixed step from the front, 32 mm system (empty = none)": "Pas fixe depuis l'avant, système 32 mm (vide = aucun)",
+  "Festool Dominos across the cut": "Dominos Festool en travers de la coupe",
+  "Dominos square to the cut, half their length in each board, in place of a spline. none: no Domino.": "Des Dominos d'équerre à la coupe, la moitié de leur longueur dans chaque pièce, à la place d'une fausse languette. Aucun : sans Domino.",
+  "none": "aucun (none)",
+  "Number of Dominos (empty = as many as fit)": "Nombre de Dominos (vide = autant qu'il en tient)",
+  "Add the Dominos as bodies": "Ajouter les Dominos comme corps"
 }

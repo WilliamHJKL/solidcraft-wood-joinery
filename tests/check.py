@@ -557,6 +557,36 @@ def main():
         flat = [box("A", [0, 0, 0], (300, 45, 18), first=True), box("B", [0, 0, 0], (45, 300, 18))]
         c.change("miter_flat", "miter of a flat frame", flat, "miter", two, {"A": -45 * 45 / 2 * 18, "B": -45 * 45 / 2 * 18})
         c.refuse_entry("miter_apart", "boards that do not meet", [frame[0], box("B", [60, 60, 0], (18, 300, 100))], "miter", two, "do not meet")
+        # Loose tenons after a miter between the same boards would be placed by the boards' boxes,
+        # along the inner edge of one rail instead of across the cut (#12): they are refused.
+        stool = [box("A", [0, 0, 0], (300, 60, 20), first=True), box("B", [0, 0, 0], (60, 300, 20))]
+        c.refuse_entry("loose_after_miter", "loose tenons across a miter", [*stool, c.run("miter", two)], "loose-tenon", {**two, "domino": "5x30", "count": 2}, "joined by a miter")
+        # Dominos square to the cut (#12). Festool's stool top: 60 x 20 rails, two 5 x 30 Dominos
+        # side by side along each miter, 15 mm deep in each rail, at mid-thickness. A mortise is
+        # 13.8 x 5 with round ends, 15 deep; a Domino 30 long.
+        face = lambda w, t: (w - t) * t + math.pi * t * t / 4
+        stool_cut = 60 * 60 / 2 * 20
+        m5 = 15 * face(18.8, 5)
+        dm_got = c.change("miter_dominos", "miter with two Dominos 5 x 30", stool, "miter", {**two, "domino": "5x30"},
+                       {"A": -stool_cut - 2 * m5, "B": -stool_cut - 2 * m5, "Domino 1": 2 * m5, "Domino 2": 2 * m5})
+        dm_boxes = {b["name"]: b["bbox"] for b in dm_got[-1]["bodies"]}
+        dm_mid = [round((dm_boxes[n]["min"][2] + dm_boxes[n]["max"][2]) / 2, 3) for n in ("Domino 1", "Domino 2")]
+        # Their middles lie on the cut x = y, 17 mm (15 deep, 2 of dm_wood) and more from either tip.
+        dm_on_cut = all(abs((dm_boxes[n]["min"][0] + dm_boxes[n]["max"][0]) - (dm_boxes[n]["min"][1] + dm_boxes[n]["max"][1])) < 1e-3 for n in ("Domino 1", "Domino 2"))
+        c.report(dm_mid == [10.0, 10.0] and dm_on_cut, f"the Dominos sit on the cut at mid-thickness: z {dm_mid}, on x = y {dm_on_cut}")
+        dm_clash = c.cli("miter_dominos_fit", [*stool, c.run("miter", {**two, "domino": "5x30"}), {"command": "inspect.interference", "params": {"bodies": ["Domino 1", "Domino 2"], "against": ["A", "B"]}}])
+        dm_wood = sum(p.get("volume_mm3", 0) for p in dm_clash[-1].get("interferences", []))
+        c.report(dm_wood < 0.5, f"the Dominos fill their mortises without cutting into the dm_wood: {dm_wood:.3f} mm3")
+        c.change("miter_dominos_medium", "a wider second mortise, no Domino bodies", stool, "miter", {**two, "domino": "5x30", "count": 1, "domino_fit": "medium", "tenon_bodies": False},
+                 {"A": -stool_cut - m5, "B": -stool_cut - 15 * face(24.8, 5)})
+        c.refuse_entry("miter_dominos_three", "three 5 x 30 Dominos in a 60 mm miter", stool, "miter", {**two, "domino": "5x30", "count": 3}, "do not fit")
+        c.refuse_entry("miter_dominos_spline", "Dominos and a spline", stool, "miter", {**two, "domino": "5x30", "spline": 4}, "not both")
+        # A mitered box: 22 mm dm_sides 400 high, four 4 x 20 Dominos up the corner.
+        dm_sides = [box("A", [0, 0, 0], (300, 22, 400), first=True), box("B", [0, 0, 0], (22, 300, 400))]
+        m4 = 10 * face(16.6, 4)
+        c.change("miter_dominos_box", "a mitered box with four Dominos 4 x 20", dm_sides, "miter", {**two, "domino": "4x20"},
+                 {"A": -22 * 22 / 2 * 400 - 4 * m4, "B": -22 * 22 / 2 * 400 - 4 * m4, **{f"Domino {i}": 2 * m4 for i in range(1, 5)}})
+        c.refuse_entry("miter_dominos_long", "a 5 x 30 Domino in a 22 mm miter", dm_sides, "miter", {**two, "domino": "5x30"}, "at most 22 mm long")
         undone = c.cli("miter_undo", [*frame, c.run("miter", two), {"command": "edit.undo", "params": {}}, MEASURE])
         back = {b["name"]: round(b["volume_mm3"]) for b in undone[-1]["bodies"]}
         c.report(back == {"A": 540000, "B": 540000}, f"one undo removes the whole miter: {back}")
