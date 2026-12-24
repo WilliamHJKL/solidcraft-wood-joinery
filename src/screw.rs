@@ -1,7 +1,7 @@
 //! Screws through one board into another: a clearance hole with a countersink in the first
 //! board, a pilot hole in the second.
 
-use crate::boards::{contact, measurable, FIT, OVERCUT, too_many};
+use crate::boards::{contact, measurable, Overrun, Row, Spacing, FIT, OVERCUT, too_many};
 use crate::dowel::Bore;
 use crate::joint::Aabb;
 
@@ -17,6 +17,8 @@ pub struct Options {
     pub length: Option<f64>,
     /// Default: one, two from 60 mm, then one every 150 mm or so.
     pub count: Option<u32>,
+    /// Distances from the two edges, a max pitch or a fixed step, in place of `count`'s even spread.
+    pub spacing: Spacing,
     /// A countersink for the head. Default: true.
     pub countersink: Option<bool>,
     /// The pilot hole: 0.55 of the screw in softwood, 0.7 in hardwood and by default.
@@ -82,6 +84,17 @@ pub fn stack(first: &Aabb, second: &Aabb, unlimited: bool) -> Result<Option<[f64
     Ok(Some(shift))
 }
 
+/// Whether a screw along `axis` would run through `board` the long way, not through its thickness.
+fn long_way(board: &Aabb, axis: usize) -> bool {
+    board.size(axis) > 2.5 * board.size(crate::boards::thinnest(board)) + FIT
+}
+
+/// Whether the two boards can only be screwed the other way round: the screws would run the long way
+/// through `first`, but through the thickness of `second`.
+pub fn backwards(first: &Aabb, second: &Aabb) -> bool {
+    contact(first, second).is_some_and(|c| long_way(first, c.axis) && !long_way(second, c.axis))
+}
+
 /// Plan screws through `first` into `second`, where the two touch.
 pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     measurable(&first)?;
@@ -93,12 +106,18 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     let (l, m) = if c.hi[p] - c.lo[p] >= c.hi[q] - c.lo[q] { (p, q) } else { (q, p) };
     let (long, short) = (c.hi[l] - c.lo[l], c.hi[m] - c.lo[m]);
     let through = first.size(n);
-    let thinnest = (0..3).map(|a| first.size(a)).fold(f64::INFINITY, f64::min);
-    if through > 2.5 * thinnest + FIT {
-        return Err(format!(
-            "the screws would run {through:.3} mm through the first board, the long way; lay it on the other \
-             board face on face, where the screws go, or take the thinner board as the first one"
-        ));
+    if long_way(&first, n) {
+        return Err(if long_way(&second, n) {
+            format!(
+                "the screws would run {through:.3} mm through the first board, the long way, and swapping the two \
+                 boards would not help; lay one on the other face on face, where the screws go"
+            )
+        } else {
+            format!(
+                "the screws would run {through:.3} mm through the first board, the long way; swap the two boards: \
+                 first the one under the screw heads, second the one whose edge the screws go into"
+            )
+        });
     }
 
     let diameter = o.diameter.unwrap_or(4.0);
@@ -135,17 +154,24 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             through + second.size(n) - 3.0
         ));
     }
-    let count = match o.count {
-        Some(0) => return Err("count must be at least 1".into()),
-        Some(k) if k > MAX => return Err(too_many(k, MAX, "screws")),
-        Some(k) => k,
-        None if long < 60.0 => 1,
-        None => ((long / 150.0).ceil().max(2.0) as u32).min(MAX),
+    let row = Row { what: "screws", every: 150.0, edge: head, apart: 2.0 * head, max: MAX };
+    let centres = match o.spacing.centres(long, o.count, &row, Overrun::of(&c, &first, &second, l))? {
+        Some(centres) => centres,
+        None => {
+            let count = match o.count {
+                Some(0) => return Err("count must be at least 1".into()),
+                Some(k) if k > MAX => return Err(too_many(k, MAX, "screws")),
+                Some(k) => k,
+                None if long < 60.0 => 1,
+                None => ((long / 150.0).ceil().max(2.0) as u32).min(MAX),
+            };
+            let pitch = long / f64::from(count);
+            if 0.5 * pitch < head - FIT {
+                return Err(format!("{count} screws of {diameter:.3} mm do not fit in {long:.3} mm; give fewer"));
+            }
+            (0..count).map(|i| pitch * (f64::from(i) + 0.5)).collect()
+        }
     };
-    let pitch = long / f64::from(count);
-    if 0.5 * pitch < head - FIT {
-        return Err(format!("{count} screws of {diameter:.3} mm do not fit in {long:.3} mm; give fewer"));
-    }
     // 0.7 of the screw, to the nearest half millimetre (1/64 in); less in softwood, which the
     // thread needs to grip.
     let share = if o.wood == crate::boards::Wood::Soft { 0.55 } else { 0.7 };
@@ -170,9 +196,9 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     let plane = c.plane();
     // The head is on the face of the first board away from the second one.
     let outside = plane - c.dir * through;
-    for i in 0..count {
+    for centre in centres {
         let mut at = [0.0; 3];
-        at[l] = c.lo[l] + pitch * (f64::from(i) + 0.5);
+        at[l] = c.lo[l] + centre;
         at[m] = 0.5 * (c.lo[m] + c.hi[m]);
         let mut from_outside = at;
         from_outside[n] = outside - c.dir * OVERCUT;
@@ -243,7 +269,8 @@ mod tests {
         let bottom = bx([843.0, 0.0, 0.0], [220.0, 1360.0, 22.0]);
         let beside = bx([1063.0, 0.0, 0.0], [220.0, 1360.0, 22.0]);
         let err = plan(beside, bottom, &Options { length: Some(20.0), ..Options::default() }).unwrap_err();
-        assert!(err.contains("the long way"), "{err}");
+        assert!(err.contains("the long way") && err.contains("would not help"), "{err}");
+        assert!(!backwards(&beside, &bottom));
     }
 
     #[test]
@@ -272,7 +299,8 @@ mod tests {
         let (side, shelf) = side_and_shelf();
         let err = |o: Options| plan(side, shelf, &o).unwrap_err();
         // The other way round, the screw would have to go 300 mm through the shelf, the long way.
-        assert!(plan(shelf, side, &Options { length: Some(45.0), ..Options::default() }).unwrap_err().contains("the long way"));
+        assert!(plan(shelf, side, &Options { length: Some(45.0), ..Options::default() }).unwrap_err().contains("the long way; swap the two boards"));
+        assert!(backwards(&shelf, &side) && !backwards(&side, &shelf));
         assert!(err(Options { length: Some(400.0), ..Options::default() }).contains("come through"));
         assert!(err(Options { diameter: Some(10.0), ..Options::default() }).contains("no wood beside"));
         // 15 heads of 8 mm in a 100 mm deep shelf: under 7 mm apart.

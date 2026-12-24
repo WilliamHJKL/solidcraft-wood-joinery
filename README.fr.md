@@ -70,7 +70,7 @@ pas dessiner un tel formulaire.
    boutons à liste déroulante, *Tenons et rainures* (tenon et mortaise, faux tenon, rainure,
    rainure et languette, entaille d'étagère), *Angles, chevilles et vis* (coupe d'onglet, mi-bois,
    enture, queues droites, queues d'aronde, tourillons, lamelles, vis) et *Assemblages* (modifier,
-   remplacer ou supprimer un assemblage, mettre à jour les assemblages, actualiser le panneau
+   remplacer, répéter ou supprimer un assemblage, mettre à jour les assemblages, actualiser le panneau
    Assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
 
 À partir de SolidCraft 0.49.1, chaque formulaire montre d'abord les pièces, puis les cotes, puis
@@ -300,6 +300,11 @@ corps nommé `Dowel 1`, `Dowel 2`, etc.
 | Diamètre | `diameter` | 5, 6, 8, 10 ou 12 mm : le plus grand qui ne dépasse pas la moitié du petit côté du contact |
 | Longueur du tourillon | `length` | Cinq diamètres. Une moitié dans chaque pièce. Une pièce mince garde 3 mm sous le trou, et l'autre pièce reçoit le reste |
 | Nombre de tourillons | `count` | Deux s'il y a la place, puis un tous les 96 mm environ |
+| Premier, depuis le bord avant | `front_distance` | Répartis selon le nombre (voir *Distances depuis les bords*) |
+| Dernier, depuis le bord arrière | `back_distance` | Comme depuis l'avant |
+| Entraxe maximal | `max_pitch` | 96 mm, dès qu'une distance est donnée |
+| Pas fixe | `step` | Aucun : répartis régulièrement. 96 avec 37 depuis l'avant donne le système 32 mm |
+| Bord avant du côté éloigné | `flip_front` | Décoché : le bord avant est celui du plus petit X, Y ou Z |
 | Réserve de colle | `glue_relief` | 1 mm au fond de chaque trou |
 | Ajouter les tourillons | `dowel_bodies` | Coché. Décoché, seuls les trous sont percés |
 
@@ -526,6 +531,11 @@ chevauchent vues de dessus n'ont pas besoin de se toucher : dessinées dans le m
 | Diamètre de la vis | `diameter` | 4 mm. Le trou de passage fait 0,5 mm de plus, l'avant-trou 0,7 fois la vis |
 | Longueur de la vis | `length` | Deux fois et demie la première pièce, arrondie à 5 mm, sans dépasser les deux pièces moins 3 mm |
 | Nombre de vis | `count` | Une, deux à partir de 60 mm, puis une tous les 150 mm environ |
+| Premier, depuis le bord avant | `front_distance` | Répartis selon le nombre (voir *Distances depuis les bords*) |
+| Dernier, depuis le bord arrière | `back_distance` | Comme depuis l'avant |
+| Entraxe maximal | `max_pitch` | 150 mm, dès qu'une distance est donnée |
+| Pas fixe | `step` | Aucun : répartis régulièrement. 96 avec 37 depuis l'avant donne le système 32 mm |
+| Bord avant du côté éloigné | `flip_front` | Décoché : le bord avant est celui du plus petit X, Y ou Z |
 | Fraiser les têtes | `countersink` | Coché : une fraisure à 90 degrés, large de deux diamètres |
 | Bois | `wood` | `any` : un avant-trou de 0,7 diamètre ; `softwood` : 0,55 diamètre, la vis tient mieux dans un bois tendre |
 
@@ -542,9 +552,79 @@ lamelle comme un nouveau corps nommé `Biscuit 1`, `Biscuit 2`, etc.
 |---|---|---|
 | Taille de la lamelle | `size` | 20. Les tailles 0, 10 et 20 entrent de 8, 10 et 12 mm dans chaque pièce |
 | Nombre de lamelles | `count` | Une tous les 150 mm environ |
+| Premier, depuis le bord avant | `front_distance` | Répartis selon le nombre (voir *Distances depuis les bords*) |
+| Dernier, depuis le bord arrière | `back_distance` | Comme depuis l'avant |
+| Entraxe maximal | `max_pitch` | 150 mm, dès qu'une distance est donnée |
+| Pas fixe | `step` | Aucun : répartis régulièrement. 96 avec 37 depuis l'avant donne le système 32 mm |
+| Bord avant du côté éloigné | `flip_front` | Décoché : le bord avant est celui du plus petit X, Y ou Z |
 | Ajouter les lamelles comme corps | `biscuit_bodies` | Coché. Décoché, seules les fentes sont creusées |
 
 Les pièces doivent faire au moins 10 mm d'épaisseur à l'endroit du contact.
+
+## Distances depuis les bords
+
+Les tourillons, les vis et les lamelles se suivent le long du contact des deux pièces. Avec un nombre
+seul, ou rien, ils sont répartis régulièrement, avec un demi-entraxe à chaque bout. Quatre champs les
+placent plutôt depuis les bords :
+
+- **Premier, depuis le bord avant** et **Dernier, depuis le bord arrière**, jusqu'aux centres. Si
+  vous n'en donnez qu'un, l'autre bout prend la même distance.
+- **Entraxe maximal** : le plugin en met le moins possible sans dépasser cet écart, répartis
+  régulièrement entre le premier et le dernier. Ou donnez le nombre, mais pas les deux. Un entraxe
+  maximal seul laisse un demi-entraxe à chaque bout.
+- **Pas fixe**, pour le système 32 mm : le premier à la distance avant, puis un à chaque pas, et aucun
+  plus près du bord arrière que la distance arrière (vide : celle de l'avant). Rien n'est réparti : le
+  reste va à l'arrière. Avec un nombre, seulement autant. Il demande la distance avant, et ne va pas
+  avec un entraxe maximal.
+
+Le plugin ne sait pas où est la façade d'un meuble. Le *bord avant* est le bout du contact au plus
+petit X, Y ou Z le long de la rangée : pour un côté et un dessous dessinés avec la façade à Y = 0,
+c'est l'avant. Cochez **Bord avant du côté éloigné** quand la façade est à l'autre bout. Les distances
+se mesurent là où les deux pièces se touchent : depuis l'avant d'une étagère en retrait, pas depuis
+l'avant du côté. Le pas fixe fait exception : sa grille est celle de la pièce percée dans sa face. Une
+étagère en retrait est donc assemblée à 37, 133, 229 mm… de l'avant du côté, sur la même grille que le
+dessous et le dessus. Une position trop près de l'avant de l'étagère est laissée de côté.
+
+Exemple : `front_distance` 37 et `back_distance` 32 sur un côté profond de 597 mm. Avec `step` 96, six
+vis, à 37, 133, 229, 325, 421 et 517 mm. Avec `max_pitch` 96, sept : la première à 37 mm, puis une tous
+les 88 mm, la dernière à 32 mm de l'arrière.
+
+Dans une conception en pouces, tapez l'unité d'une cote métrique : `96 mm`. Un 96 seul vaut 96 pouces.
+Un pas ou un entraxe maximal de plus de 800 mm est refusé, pour que cette étourderie se voie.
+
+Une distance trop courte pour la quincaillerie, ou une rangée qui ne tient pas, est refusée avec la
+raison.
+
+## Répéter un assemblage sur plusieurs pièces
+
+**Répéter** (ruban), ou **Répéter…** (sous le panneau Assemblages), refait un assemblage sur d'autres
+pièces, avec les mêmes réglages. Faites l'assemblage une fois avec sa propre fenêtre, sur deux pièces,
+et vérifiez-le. Choisissez-le ensuite dans le panneau, cliquez **Répéter…**, puis cliquez les
+premières pièces (par exemple le dessous, le dessus et les étagères fixes) et les deuxièmes (les deux
+côtés). Chaque première pièce reçoit l'assemblage avec chaque deuxième pièce qu'elle touche.
+
+- *Assemblage* nomme l'assemblage à répéter, par ses pièces (`Bottom / Left`). **Répéter…** le remplit ;
+  si la conception n'a qu'un assemblage, il peut rester vide.
+- *Première* et *deuxième* sont celles de l'assemblage : pour des vis, les pièces sous les têtes, puis
+  celles où elles mordent ; pour un tenon et mortaise, les traverses, puis les montants.
+- Chaque paire reçoit son propre assemblage, avec son dossier dans l'historique, sa ligne dans le
+  panneau et ses réglages : modifiez, remplacez ou supprimez l'un sans toucher aux autres. **Mettre à
+  jour les assemblages** les refait. Le tout s'annule en une fois.
+- Pour des vis, une paire choisie dans l'autre sens (une étagère, puis le côté qu'elle touche) est
+  inversée d'elle-même : les vis traversent le côté et entrent dans le chant de l'étagère. Le journal
+  du plugin la nomme.
+- Une paire qui a déjà cette sorte d'assemblage est laissée telle quelle. L'assemblage répété peut donc
+  être parmi les pièces, et après avoir ajouté une étagère vous pouvez relancer la même répétition.
+- Aucune pièce n'est déplacée, et deux pièces qui ne se touchent pas ne font pas une paire. Une
+  première pièce qui ne touche aucune des deuxièmes est nommée dans le journal du plugin.
+- Si l'assemblage ne tient pas dans une des paires, le message la nomme et rien n'est changé.
+- C'est une tâche longue, comme la mise à jour. Pour un très grand nombre (une soixantaine de rangées de
+  sept tourillons), le plugin fait ce qui tient et dit combien il en reste : relancez sur les mêmes pièces.
+- Une rainure se taille dans une seule pièce : elle ne se répète pas.
+- Un script peut donner la sorte d'assemblage et ses réglages au lieu d'un assemblage déjà fait :
+  `{"with": "dowels", "settings": {"front_distance": 37, "step": 96}, "first": ["Bottom", "Top"], "second": ["Left", "Right"]}`.
+  Avec `joint`, `settings` contient les champs à changer. La réponse donne `made`, `remaining`,
+  `already_joined`, `touching_none` et `swapped`.
 
 ## Mettre à jour les assemblages après un changement
 
@@ -577,6 +657,8 @@ en une fois.
   rouge arrête la mise à jour et laisse le fichier tel qu'il était. Avant 0.16.0, une exécution
   ordinaire avait droit à 256 commandes, et un fichier d'une trentaine d'assemblages demandait
   plusieurs passes.
+- Une très grande mise à jour (une soixantaine de rangées de sept tourillons) fait ce qui tient et dit
+  dans le journal du plugin combien d'assemblages il reste : relancez-la pour finir.
 - Un script peut encore découper la mise à jour : avec `call_budget` (par exemple 256), elle refait
   ce qui tient dans ce nombre de commandes et garde le reste pour la passe suivante (il lit
   `remaining` dans la réponse).
@@ -606,7 +688,7 @@ leurs pièces et leur état. Sa ligne d'état dit s'il faut les mettre à jour.
   toujours dans l'historique. Avant SolidCraft 0.53, le panneau ne suit pas le fichier tout seul
   et sa liste est vide au départ : Actualiser la remplit. Chaque assemblage que le plugin fait ou
   modifie l'actualise aussi.
-- Sous le tableau, **Modifier**, **Remplacer…** et **Supprimer** agissent sur la ligne choisie
+- Sous le tableau, **Modifier**, **Remplacer…**, **Répéter…** et **Supprimer** agissent sur la ligne choisie
   (SolidCraft 0.53 et suivants ; avant, ils prennent les pièces sélectionnées dans la vue). **Un
   double clic sur une ligne** ouvre la fenêtre de cet assemblage, comme Modifier (SolidCraft 0.51
   et suivants).
@@ -710,7 +792,8 @@ Avec `solidcraft-cli`, inspectez le plugin, puis passez la valeur `approval` qu'
 `plugin.run`. Les entrées sont `mortise-tenon`, `groove`, `half-lap`,
 `dowels`, `box-joint`, `loose-tenon`, `housing`, `miter`, `tongue-groove`, `scarf`, `dovetail`,
 `screws` et `biscuits`, plus `update-joints`, sans paramètre, `edit-joint` (voir Modifier un assemblage),
-`replace-joint` et `delete-joint` (voir Remplacer un assemblage par une autre sorte), et `panel-refresh`,
+`replace-joint` et `delete-joint` (voir Remplacer un assemblage par une autre sorte), `repeat-joint`
+(voir Répéter un assemblage sur plusieurs pièces), et `panel-refresh`,
 dont la réponse donne chaque assemblage avec son état et la ligne d'état.
 Tous les assemblages sauf les deux premiers reçoivent les deux corps dans `first` et `second`.
 Chaque corps est une liste d'un nom, `["Rail"]`, ou la référence qu'envoie un clic,

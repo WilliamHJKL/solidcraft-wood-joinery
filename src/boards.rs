@@ -18,6 +18,200 @@ pub fn too_many(count: u32, max: u32, what: &str) -> String {
     format!("{count} {what} are more than the {max} one call can make before SolidCraft stops it; give {max} or fewer")
 }
 
+/// Where a row of dowels, screws or biscuits starts and ends along the contact, and how far apart
+/// they may be. With every length empty, the row is spread evenly over the contact, half a pitch at
+/// each end, as `count` alone has always done.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Spacing {
+    /// From the front edge to the centre of the first fastener. The front edge is the end of the
+    /// contact at its smallest X, Y or Z.
+    pub front: Option<f64>,
+    /// From the back edge, the other end, to the centre of the last one.
+    pub back: Option<f64>,
+    /// The most there may be between two centres. Not with a count.
+    pub max_pitch: Option<f64>,
+    /// A fixed step instead, as the 32 mm system bores: the first at `front`, then one every step,
+    /// none nearer the back edge than `back`. Nothing is spread. It is counted on the board bored in
+    /// its face (see `Overrun`), so that every row in one cabinet side falls on one grid.
+    pub step: Option<f64>,
+    /// Takes the front edge at the largest X, Y or Z instead.
+    pub flip: bool,
+}
+
+/// How far the board bored in its face reaches past the contact, at its low and high ends: 6 mm at
+/// the front of a side, when the shelf is set back 6 mm. Zero at both when neither board, or both,
+/// have their face there: the contact then counts alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Overrun {
+    pub low: f64,
+    pub high: f64,
+}
+
+impl Overrun {
+    /// For a row along the axis `l` of the contact `c`.
+    pub fn of(c: &Contact, first: &Aabb, second: &Aabb, l: usize) -> Self {
+        let face = match (thinnest(first) == c.axis, thinnest(second) == c.axis) {
+            (true, false) => first,
+            (false, true) => second,
+            _ => return Self::default(),
+        };
+        Self { low: c.lo[l] - face.min[l], high: face.max[l] - c.hi[l] }
+    }
+}
+
+/// The most a max pitch or a fixed step may be, in mm. Under 32 inches, so that the usual steps of the
+/// 32 mm system (32, 64, 96...) are refused when they were read in inches.
+pub const WIDEST_PITCH: f64 = 800.0;
+
+/// What a kind of fastener asks of its row.
+pub struct Row {
+    /// Their name, for the messages.
+    pub what: &'static str,
+    /// The pitch aimed for when neither a count nor a max pitch is given.
+    pub every: f64,
+    /// The least from an end of the contact to a centre, and between two centres.
+    pub edge: f64,
+    pub apart: f64,
+    /// The most one call makes: see `too_many`.
+    pub max: u32,
+}
+
+impl Spacing {
+    /// The centres along a contact `long` mm long, from its low end, front to back or, with `flip`,
+    /// the same row seen from the other end. `None` when every length is empty: `count` alone then
+    /// decides, as before these fields.
+    pub fn centres(&self, long: f64, count: Option<u32>, row: &Row, over: Overrun) -> Result<Option<Vec<f64>>, String> {
+        let what = row.what;
+        let front = self.front.map(|v| positive("front_distance", v)).transpose()?;
+        let back = self.back.map(|v| positive("back_distance", v)).transpose()?;
+        let max_pitch = self.max_pitch.map(|v| positive("max_pitch", v)).transpose()?;
+        if count == Some(0) {
+            return Err("count must be at least 1".into());
+        }
+        if let Some(step) = self.step {
+            let step = positive("step", step)?;
+            if max_pitch.is_some() {
+                return Err("give step or max_pitch, not both".into());
+            }
+            let Some(front) = front else {
+                return Err("a fixed step starts from the front edge: give front_distance too".into());
+            };
+            let ahead = if self.flip { over.high } else { over.low };
+            let centres = stepped(long, count, row, front - ahead, back.unwrap_or(front), step)?;
+            return Ok(Some(self.turned(long, centres)));
+        }
+        if count.is_some() && max_pitch.is_some() {
+            return Err("give count or max_pitch, not both".into());
+        }
+        // As few as keep the pitch, a hair of rounding error aside.
+        let spaces = |length: f64, pitch: f64| (length / pitch - FIT).ceil().max(0.0);
+        let fits = |k: f64| if k > f64::from(row.max) { Err(too_many(k.min(f64::from(u32::MAX)) as u32, row.max, what)) } else { Ok(k) };
+        let (first, last) = match (front, back, max_pitch) {
+            (None, None, None) => return Ok(None),
+            // No distances: half a pitch at each end, as with a count.
+            (None, None, Some(pitch)) => {
+                let k = fits(spaces(long, pitch).max(1.0))?;
+                (0.5 * long / k, long - 0.5 * long / k)
+            }
+            // One distance only: the same at the other end.
+            (front, back, _) => {
+                let (f, b) = (front.or(back).unwrap_or(0.0), back.or(front).unwrap_or(0.0));
+                (f, long - b)
+            }
+        };
+        let near = first.min(long - last);
+        if near < row.edge - FIT {
+            return Err(format!("{what} {near:.3} mm from an edge are too near it: {:.3} mm at least", row.edge));
+        }
+        let span = last - first;
+        let no_room = || Err(format!("the distances from the edges do not fit in {long:.3} mm, where the boards touch"));
+        let centres = if count == Some(1) && (front.is_none() || back.is_none()) {
+            // One alone goes at the one distance given.
+            let at = if front.is_some() { first } else { last };
+            if at < row.edge - FIT || at > long - row.edge + FIT {
+                return no_room();
+            }
+            vec![at]
+        } else {
+            if span < -FIT {
+                return no_room();
+            }
+            if count == Some(1) && span > FIT {
+                return Err("one alone cannot keep both distances from the edges; give one of them".into());
+            }
+            let between = match count {
+                Some(k) => f64::from(k) - 1.0,
+                None => fits(spaces(span, max_pitch.unwrap_or(row.every)) + 1.0)? - 1.0,
+            };
+            if count.is_some() {
+                fits(between + 1.0)?;
+            }
+            // The two distances meet: one fastener does for both.
+            if between == 0.0 || (count.is_none() && span <= FIT) {
+                vec![0.5 * (first + last)]
+            } else {
+                let pitch = span / between;
+                if pitch < row.apart - FIT {
+                    return Err(format!("{what} would be {pitch:.3} mm apart, {:.3} mm at least; give fewer, or smaller distances from the edges", row.apart));
+                }
+                (0..=between as u32).map(|i| first + pitch * f64::from(i)).collect()
+            }
+        };
+        Ok(Some(self.turned(long, centres)))
+    }
+
+    /// The same row seen from the other end, with `flip`.
+    fn turned(&self, long: f64, centres: Vec<f64>) -> Vec<f64> {
+        if self.flip { centres.iter().rev().map(|at| long - at).collect() } else { centres }
+    }
+}
+
+/// The places of a fixed step along a contact `long` mm long: `start`, then every `step`, those
+/// before the contact or too near its front edge left out, up to `back` from its back edge.
+fn stepped(long: f64, count: Option<u32>, row: &Row, start: f64, back: f64, step: f64) -> Result<Vec<f64>, String> {
+    let what = row.what;
+    if back < row.edge - FIT {
+        return Err(format!("{what} {back:.3} mm from an edge are too near it: {:.3} mm at least", row.edge));
+    }
+    if step < row.apart - FIT {
+        return Err(format!("{what} would be {step:.3} mm apart, {:.3} mm at least; give a longer step", row.apart));
+    }
+    let skipped = ((row.edge - start) / step - FIT).ceil().max(0.0);
+    let first = start + skipped * step;
+    let fit = (((long - back - first) / step + FIT).floor() + 1.0).max(0.0);
+    if fit < 1.0 {
+        return Err(format!("no place of the fixed step falls in the {long:.3} mm where the boards touch, between the distances from the edges"));
+    }
+    let wanted = count.map_or(fit, f64::from);
+    if wanted > fit + FIT {
+        return Err(format!("only {fit:.0} of the {wanted:.0} {what} fit at this step before the back edge; give fewer, or a shorter step"));
+    }
+    if wanted > f64::from(row.max) {
+        return Err(too_many(wanted.min(f64::from(u32::MAX)) as u32, row.max, what));
+    }
+    Ok((0..wanted as u32).map(|i| first + step * f64::from(i)).collect())
+}
+
+/// Each first board with each second board it touches, by index, in the order given. `same` tells
+/// that a first and a second board are one body, and `twin` that two pairs join the same two bodies
+/// the other way round (both boards are in both lists): the first of the two is kept.
+pub fn pairs(
+    firsts: &[Aabb],
+    seconds: &[Aabb],
+    same: impl Fn(usize, usize) -> bool,
+    twin: impl Fn(usize, usize, usize, usize) -> bool,
+) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (a, first) in firsts.iter().enumerate() {
+        for (b, second) in seconds.iter().enumerate() {
+            if !same(a, b) && contact(first, second).is_some() && !out.iter().any(|&(c, d)| twin(a, b, c, d)) {
+                out.push((a, b));
+            }
+        }
+    }
+    out
+}
+
 /// The axis along which a board is longest, or `None` when two of its sides are about equal (a
 /// square panel has no length).
 pub fn long_axis(b: &Aabb) -> Option<usize> {
@@ -271,6 +465,126 @@ pub fn bx(min: [f64; 3], size: [f64; 3]) -> Aabb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const DOWELS: Row = Row { what: "dowels", every: 96.0, edge: 8.0, apart: 16.0, max: 30 };
+
+    fn row(long: f64, count: Option<u32>, front: Option<f64>, back: Option<f64>, max_pitch: Option<f64>) -> Result<Option<Vec<f64>>, String> {
+        Spacing { front, back, max_pitch, ..Spacing::default() }.centres(long, count, &DOWELS, Overrun::default())
+    }
+
+    #[test]
+    fn empty_distances_leave_the_row_to_the_count() {
+        assert_eq!(row(300.0, None, None, None, None), Ok(None));
+        assert_eq!(row(300.0, Some(4), None, None, None), Ok(None));
+        // The side of the front edge alone changes nothing.
+        assert_eq!(Spacing { flip: true, ..Spacing::default() }.centres(300.0, Some(4), &DOWELS, Overrun::default()), Ok(None));
+    }
+
+    #[test]
+    fn a_row_starts_and_ends_at_its_distances_and_keeps_the_max_pitch() {
+        // 580 long, 37 from the front, 35 from the back: 508 between, six spaces of 84.667.
+        let at = row(580.0, None, Some(37.0), Some(35.0), Some(96.0)).unwrap().unwrap();
+        assert_eq!(at.len(), 7);
+        assert!((at[0] - 37.0).abs() < 1e-9 && (at[6] - 545.0).abs() < 1e-9 && (at[1] - at[0] - 508.0 / 6.0).abs() < 1e-9);
+        // Exactly five spaces of 96: no sixth for a rounding error.
+        assert_eq!(row(554.0, None, Some(37.0), None, Some(96.0)).unwrap().unwrap().len(), 6);
+        // A count sets the pitch, and neither takes the usual one (96 mm for dowels).
+        assert_eq!(row(300.0, Some(3), Some(50.0), Some(50.0), None), Ok(Some(vec![50.0, 150.0, 250.0])));
+        assert_eq!(row(300.0, None, Some(54.0), Some(54.0), None), Ok(Some(vec![54.0, 150.0, 246.0])));
+        // A max pitch alone: half a pitch at each end, as a count spreads them.
+        assert_eq!(row(300.0, None, None, None, Some(100.0)), Ok(Some(vec![50.0, 150.0, 250.0])));
+    }
+
+    #[test]
+    fn a_distance_left_empty_is_the_other_one() {
+        assert_eq!(row(300.0, Some(2), Some(40.0), None, None), Ok(Some(vec![40.0, 260.0])));
+        assert_eq!(row(300.0, Some(2), None, Some(40.0), None), Ok(Some(vec![40.0, 260.0])));
+        // One alone goes at the distance given, from the edge it is given for.
+        assert_eq!(row(300.0, Some(1), Some(40.0), None, None), Ok(Some(vec![40.0])));
+        assert_eq!(row(300.0, Some(1), None, Some(40.0), None), Ok(Some(vec![260.0])));
+        // The two distances meet.
+        assert_eq!(row(80.0, None, Some(40.0), Some(40.0), Some(96.0)), Ok(Some(vec![40.0])));
+    }
+
+    #[test]
+    fn the_front_edge_may_be_the_far_one() {
+        let s = Spacing { front: Some(40.0), back: Some(60.0), flip: true, ..Spacing::default() };
+        assert_eq!(s.centres(300.0, Some(3), &DOWELS, Overrun::default()), Ok(Some(vec![60.0, 160.0, 260.0])));
+    }
+
+    #[test]
+    fn a_fixed_step_stays_on_its_grid_and_stops_before_the_back() {
+        let grid = Spacing { front: Some(37.0), back: Some(32.0), step: Some(96.0), ..Spacing::default() };
+        let at = |s: Spacing, long: f64, count: Option<u32>, over: Overrun| s.centres(long, count, &DOWELS, over).map(Option::unwrap);
+        let none = Overrun::default();
+        // A 23 1/2 in side: 37 + 96 n, the last 80 mm from the back, never spread to 32.
+        assert_eq!(at(grid, 596.9, None, none), Ok(vec![37.0, 133.0, 229.0, 325.0, 421.0, 517.0]));
+        // A place just at the back distance is kept, a hair past it is not.
+        assert_eq!(at(grid, 165.0, None, none), Ok(vec![37.0, 133.0]));
+        assert_eq!(at(grid, 164.9, None, none), Ok(vec![37.0]));
+        // A number takes the first ones.
+        assert_eq!(at(grid, 596.9, Some(3), none), Ok(vec![37.0, 133.0, 229.0]));
+        // The back distance left empty is that of the front.
+        assert_eq!(at(Spacing { back: None, ..grid }, 169.0, None, none), Ok(vec![37.0]));
+        // A shelf set back 7 mm in the side: 30 mm from its own front, 37 from the side's.
+        assert_eq!(at(grid, 300.0, None, Overrun { low: 7.0, high: 0.0 }), Ok(vec![30.0, 126.0, 222.0]));
+        // Set back 32 mm, the first place would be 5 mm from its front: left out, the grid kept.
+        assert_eq!(at(grid, 300.0, None, Overrun { low: 32.0, high: 0.0 }), Ok(vec![101.0, 197.0]));
+        // From the far end, over that end's own overrun.
+        assert_eq!(at(Spacing { flip: true, ..grid }, 300.0, None, Overrun { low: 50.0, high: 7.0 }), Ok(vec![78.0, 174.0, 270.0]));
+
+        let err = |s: Spacing, long: f64, count: Option<u32>| at(s, long, count, none).unwrap_err();
+        assert!(err(Spacing { front: None, ..grid }, 300.0, None).contains("front_distance too"));
+        assert!(err(Spacing { max_pitch: Some(96.0), ..grid }, 300.0, None).contains("not both"));
+        assert!(err(grid, 300.0, Some(4)).contains("only 3 of the 4"));
+        assert!(err(grid, 60.0, None).contains("no place"));
+        assert!(err(Spacing { step: Some(10.0), ..grid }, 300.0, None).contains("longer step"));
+        assert!(err(Spacing { back: Some(3.0), ..grid }, 300.0, None).contains("too near"));
+        assert!(err(Spacing { step: Some(0.0), ..grid }, 300.0, None).contains("positive"));
+        assert!(err(grid, 6000.0, None).contains("or fewer"));
+    }
+
+    #[test]
+    fn the_grid_is_that_of_the_board_bored_in_its_face() {
+        let side = bx([0.0, 0.0, 0.0], [18.0, 580.0, 700.0]);
+        let shelf = bx([18.0, 7.0, 300.0], [564.0, 560.0, 18.0]);
+        let c = contact(&side, &shelf).unwrap();
+        assert_eq!(Overrun::of(&c, &side, &shelf, 1), Overrun { low: 7.0, high: 13.0 });
+        let c = contact(&shelf, &side).unwrap();
+        assert_eq!(Overrun::of(&c, &shelf, &side, 1), Overrun { low: 7.0, high: 13.0 });
+        // Face on face: neither is the side, so the contact counts alone.
+        let doubler = bx([18.0, 7.0, 0.0], [18.0, 560.0, 700.0]);
+        let c = contact(&side, &doubler).unwrap();
+        assert_eq!(Overrun::of(&c, &side, &doubler, 1), Overrun::default());
+    }
+
+    #[test]
+    fn distances_that_cannot_be_kept_are_refused() {
+        let err = |r: Result<Option<Vec<f64>>, String>| r.unwrap_err();
+        assert!(err(row(300.0, Some(3), None, None, Some(96.0))).contains("not both"));
+        assert!(err(row(300.0, Some(1), Some(40.0), Some(40.0), None)).contains("one alone"));
+        assert!(err(row(300.0, None, Some(5.0), None, None)).contains("too near"));
+        assert!(err(row(300.0, None, Some(200.0), Some(150.0), None)).contains("do not fit"));
+        assert!(err(row(300.0, Some(1), Some(400.0), None, None)).contains("do not fit"));
+        assert!(err(row(90.0, None, Some(40.0), Some(40.0), None)).contains("apart"));
+        assert!(err(row(300.0, None, Some(-1.0), None, None)).contains("positive"));
+        assert!(err(row(300.0, None, None, None, Some(0.0))).contains("positive"));
+        // Over the most one call makes: refused, not cut down, for the pitch would not be kept.
+        assert!(err(row(6000.0, None, Some(40.0), None, Some(96.0))).contains("or fewer"));
+    }
+
+    #[test]
+    fn pairs_are_the_boards_that_touch_each_once() {
+        let left = bx([0.0, 0.0, 0.0], [18.0, 580.0, 700.0]);
+        let right = bx([582.0, 0.0, 0.0], [18.0, 580.0, 700.0]);
+        let bottom = bx([18.0, 0.0, 0.0], [564.0, 580.0, 18.0]);
+        let loose = bx([18.0, 0.0, 900.0], [564.0, 580.0, 18.0]);
+        let never = |_: usize, _: usize, _: usize, _: usize| false;
+        assert_eq!(pairs(&[bottom, loose], &[left, right], |_, _| false, never), [(0, 0), (0, 1)]);
+        // All the boards in both lists: a board is no pair with itself, and each pair comes once.
+        let all = [left, right, bottom];
+        assert_eq!(pairs(&all, &all, |a, b| a == b, |a, b, c, d| a == d && b == c), [(0, 2), (1, 2)]);
+    }
 
     #[test]
     fn a_board_turned_by_an_angle_is_told_from_one_along_the_axes() {

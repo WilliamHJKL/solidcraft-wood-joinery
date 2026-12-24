@@ -107,21 +107,26 @@ fn listen_inner(can_clear: bool) -> Result<String, PluginError> {
         return Ok(brief(0, status));
     };
     let text = super::measure_text()?;
-    if s.rows.len() > summary::LISTEN_ROWS {
-        let changed = s.sign.is_some_and(|was| super::signature(&text).is_ok_and(|now| now != was));
-        let status = if changed { summary::CHANGED } else { summary::status(&s, &s.stored_states()) };
-        ui::set_data(PANEL, &[Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }])?;
-        return Ok(brief(s.rows.len(), status));
-    }
-    if summary::affordable(s.rows.len(), text.len()) {
+    if s.rows.len() <= summary::LISTEN_ROWS && summary::affordable(s.rows.len(), text.len()) {
         let states = s.states(&summary::body_prints(&text), None);
         let status = summary::status(&s, &states);
         return Ok(brief(show_rows(&s, &states, status, can_clear)?, status));
     }
     // Too large to compare board by board: the design's signature says whether anything changed.
-    let changed = s.sign.is_some_and(|was| super::signature(&text).is_ok_and(|now| now != was));
+    // A kitchen has hundreds of parameters: past what the fuel allows, the table stays as it is.
+    let parameters = super::parameters_text()?;
+    let (sign, table) = summary::signable(s.rows.len(), parameters.len());
     let states = s.stored_states();
-    let status = if changed { summary::CHANGED } else { summary::status(&s, &states) };
+    let status = match s.sign {
+        Some(was) if sign && was == summary::signature(&text, &parameters) => summary::status(&s, &states),
+        Some(_) if sign => summary::CHANGED,
+        // Too many parameters, or a design last changed by 0.24.1 or earlier (see `Summary::parse`).
+        _ => summary::UNKNOWN,
+    };
+    if !table || s.rows.len() > summary::LISTEN_ROWS {
+        ui::set_data(PANEL, &[Datum { path: "/status/text".into(), value: Cell::Text(word(status)) }])?;
+        return Ok(brief(s.rows.len(), status));
+    }
     Ok(brief(show_rows(&s, &states, status, can_clear)?, status))
 }
 
