@@ -1,0 +1,32 @@
+{
+  "entry": "scarf",
+  "description": "A plain scarf, slope 1:8",
+  "design": "scarf-start.sc",
+  "params": {
+    "first": [
+      "Overlap a"
+    ],
+    "second": [
+      "Overlap b"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "first": "Overlap a",
+        "folder": "Scarf: Overlap a / Overlap b",
+        "length_mm": 144.0,
+        "second": "Overlap b",
+        "slope": 8.0,
+        "tabled": false
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 1827360.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "entry": "mortise-tenon",
+  "description": "A joint needs two different boards",
+  "design": "mortise-tenon-start.sc",
+  "params": {
+    "rail": [
+      "Classic rail"
+    ],
+    "stile": [
+      "Classic rail"
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "the joint needs two different bodies"
+  }
+}

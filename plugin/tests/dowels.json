@@ -1,0 +1,35 @@
+{
+  "entry": "dowels",
+  "description": "Dowels between a rail and a stile",
+  "design": "dowels-start.sc",
+  "params": {
+    "first": [
+      "Default rail"
+    ],
+    "second": [
+      "Default stile"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 2,
+        "diameter_mm": 10.0,
+        "dowel_bodies": true,
+        "first": "Default rail",
+        "folder": "Dowels: Default rail / Default stile",
+        "in_first_mm": 25.0,
+        "in_second_mm": 25.0,
+        "length_mm": 50.0,
+        "second": "Default stile"
+      }
+    },
+    "model": {
+      "body_count": 8,
+      "total": {
+        "volume_mm3": 3815685.841
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

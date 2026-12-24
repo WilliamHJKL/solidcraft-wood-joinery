@@ -823,12 +823,21 @@ gh attestation verify wood-joinery-fr.zip --repo WilliamHJKL/solidcraft-wood-joi
 ```sh
 cargo test                                   # the arithmetic of each cut
 tests/check.py /path/to/solidcraft-cli       # the packed plugin in a real SolidCraft
+tools/plugin_test.py /path/to/solidcraft-cli # the cases of plugin/tests, with SolidCraft's plugin test
+tools/solidcraft_checks.sh /path/to/solidcraft-cli  # plugin check, the cases and check.py, as the CI does
 tests/shapes.py /path/to/solidcraft-cli      # every joint, its boards turned 12 ways, makes the same joint
 ```
 
 `tests/check.py` runs every command, compares the measured volumes with values worked
 out by hand, and checks undo, refusals, a saved design reopened without the plugin, and each
 translated package.
+
+`plugin/tests/` holds one case or more for each entry, in the form SolidCraft's
+`solidcraft-cli plugin test --require-cases` reads: the entry, its fields, the starting design
+(one of `examples/`) and what to expect. `tools/plugin_test.py` puts them beside a copy of the
+package, as the published zips carry no tests. On each push the CI runs
+`tools/solidcraft_checks.sh` on the packages it built, in the oldest SolidCraft the manifest
+accepts and in the latest release; a release runs it too before it is published.
 
 ## Translate
 

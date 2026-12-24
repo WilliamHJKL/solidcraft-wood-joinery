@@ -1,0 +1,25 @@
+{
+  "entry": "edit-joint",
+  "description": "Edit a joint from a script: the classic tenon made 8 mm thick",
+  "design": "mortise-tenon.sc",
+  "params": {
+    "joint": "Classic",
+    "settings": {
+      "thickness": 8
+    }
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "edited": "Mortise and tenon: Classic rail / Classic stile"
+      }
+    },
+    "model": {
+      "body_count": 17,
+      "total": {
+        "volume_mm3": 8900666.205
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

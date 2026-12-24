@@ -1,0 +1,34 @@
+{
+  "entry": "tongue-groove",
+  "description": "Two planks edge to edge, tongue and groove",
+  "design": "tongue-groove-start.sc",
+  "params": {
+    "first": [
+      "Tongue tongue plank"
+    ],
+    "second": [
+      "Tongue groove plank"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bastard": false,
+        "depth_mm": 9.0,
+        "first": "Tongue tongue plank",
+        "folder": "Tongue and groove: Tongue tongue plank / Tongue groove plank",
+        "groove_depth_mm": 10.0,
+        "length_mm": 600.0,
+        "second": "Tongue groove plank",
+        "thickness_mm": 6.0
+      }
+    },
+    "model": {
+      "body_count": 4,
+      "total": {
+        "volume_mm3": 4316400.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

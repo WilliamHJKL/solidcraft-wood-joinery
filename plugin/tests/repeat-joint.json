@@ -1,0 +1,37 @@
+{
+  "entry": "repeat-joint",
+  "description": "Repeat a joint kind on two rails and two stiles that touch",
+  "design": "mortise-tenon-start.sc",
+  "params": {
+    "with": "mortise-tenon",
+    "first": [
+      "Classic rail",
+      "Haunched rail"
+    ],
+    "second": [
+      "Classic stile",
+      "Haunched stile"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "already_joined": 0,
+        "kind": "mortise-tenon",
+        "made": 2,
+        "remaining": 0,
+        "joints": [
+          "Mortise and tenon: Classic rail / Classic stile",
+          "Mortise and tenon: Haunched rail / Haunched stile"
+        ]
+      }
+    },
+    "model": {
+      "body_count": 14,
+      "total": {
+        "volume_mm3": 8902376.889
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

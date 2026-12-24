@@ -1,0 +1,39 @@
+{
+  "entry": "loose-tenon",
+  "description": "A 6 x 40 Domino between a rail and a stile",
+  "design": "loose-tenon-start.sc",
+  "params": {
+    "first": [
+      "Domino rail"
+    ],
+    "second": [
+      "Domino stile"
+    ],
+    "domino": "6x40"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 1,
+        "domino": "6x40",
+        "first": "Domino rail",
+        "folder": "Loose tenon: Domino rail / Domino stile",
+        "in_first_mm": 20.0,
+        "in_second_mm": 20.0,
+        "length_mm": 40.0,
+        "second": "Domino stile",
+        "tenon_bodies": true,
+        "thickness_mm": 6.0,
+        "width_mm": 19.8,
+        "width_second_mm": 25.8
+      }
+    },
+    "model": {
+      "body_count": 7,
+      "total": {
+        "volume_mm3": 4211021.851
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

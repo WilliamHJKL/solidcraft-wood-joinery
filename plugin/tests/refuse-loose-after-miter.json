@@ -1,0 +1,17 @@
+{
+  "entry": "loose-tenon",
+  "description": "Loose tenons are refused across a miter: Dominos go in the miter itself",
+  "design": "miter.sc",
+  "params": {
+    "first": [
+      "Plain a"
+    ],
+    "second": [
+      "Plain b"
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "are joined by a miter"
+  }
+}

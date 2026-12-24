@@ -1,0 +1,39 @@
+{
+  "entry": "mortise-tenon",
+  "description": "Blind mortise and tenon, sizes by the rules of the trade",
+  "design": "mortise-tenon-start.sc",
+  "params": {
+    "rail": [
+      "Classic rail"
+    ],
+    "stile": [
+      "Classic stile"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "folder": "Mortise and tenon: Classic rail / Classic stile",
+        "glue_relief_mm": 2.0,
+        "mortise_depth_mm": 37.0,
+        "pegs": 0,
+        "rail": "Classic rail",
+        "shoulder_fitted": false,
+        "shoulder_mm": 7.333333333333334,
+        "stile": "Classic stile",
+        "tenon_length_mm": 35.0,
+        "tenon_thickness_mm": 7.333333333333333,
+        "tenon_width_mm": 55.333333333333314,
+        "variant": "classic",
+        "wedges": 0
+      }
+    },
+    "model": {
+      "body_count": 14,
+      "total": {
+        "volume_mm3": 8903188.444
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

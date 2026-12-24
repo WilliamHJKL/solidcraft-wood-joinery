@@ -1,0 +1,12 @@
+{
+  "entry": "repeat-picked",
+  "description": "The panel's Repeat button finds the joint and opens the form of Repeat a joint, which a headless run cannot show",
+  "design": "mortise-tenon.sc",
+  "params": {
+    "joint": "Classic"
+  },
+  "expect": {
+    "error": "any",
+    "message": "requires the app form"
+  }
+}

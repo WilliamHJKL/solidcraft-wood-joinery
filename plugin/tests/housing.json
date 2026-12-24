@@ -1,0 +1,33 @@
+{
+  "entry": "housing",
+  "description": "A shelf housed through a side",
+  "design": "housing-start.sc",
+  "params": {
+    "first": [
+      "Through shelf"
+    ],
+    "second": [
+      "Through side"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "depth_mm": 6.0,
+        "first": "Through shelf",
+        "folder": "Housing: Through shelf / Through side",
+        "length_mm": 250.0,
+        "neck_mm": 18.0,
+        "second": "Through side",
+        "width_mm": 18.0
+      }
+    },
+    "model": {
+      "body_count": 8,
+      "total": {
+        "volume_mm3": 12600000.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

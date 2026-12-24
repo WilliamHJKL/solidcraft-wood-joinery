@@ -1,0 +1,22 @@
+{
+  "entry": "delete-joint",
+  "description": "Delete a joint: its features leave, the boards are whole again",
+  "design": "mortise-tenon.sc",
+  "params": {
+    "joint": "Classic"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "deleted": "Mortise and tenon: Classic rail / Classic stile"
+      }
+    },
+    "model": {
+      "body_count": 17,
+      "total": {
+        "volume_mm3": 8901562.205
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

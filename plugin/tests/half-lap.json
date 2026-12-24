@@ -1,0 +1,32 @@
+{
+  "entry": "half-lap",
+  "description": "Two rails crossing, each cut half way",
+  "design": "half-lap-start.sc",
+  "params": {
+    "first": [
+      "Cross a"
+    ],
+    "second": [
+      "Cross b"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "depth_first_mm": 9.0,
+        "depth_second_mm": 9.0,
+        "first": "Cross a",
+        "folder": "Half lap: Cross a / Cross b",
+        "second": "Cross b",
+        "thickness_mm": 18.0
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 1421550.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

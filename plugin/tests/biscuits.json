@@ -1,0 +1,34 @@
+{
+  "entry": "biscuits",
+  "description": "Size 20 biscuits along a glued edge",
+  "design": "biscuits-start.sc",
+  "params": {
+    "first": [
+      "Size 20 a"
+    ],
+    "second": [
+      "Size 20 b"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "biscuit_bodies": true,
+        "count": 4,
+        "depth_mm": 12.0,
+        "first": "Size 20 a",
+        "folder": "Biscuits: Size 20 a / Size 20 b",
+        "second": "Size 20 b",
+        "size": 20,
+        "slot_length_mm": 64.99230723708769
+      }
+    },
+    "model": {
+      "body_count": 8,
+      "total": {
+        "volume_mm3": 4320000.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

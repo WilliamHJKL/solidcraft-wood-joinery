@@ -53,6 +53,16 @@ jobs:
           ./build.sh
           (cd dist && sha256sum -- *.zip | tee SHA256SUMS.txt)
 
+      # The packages in a real SolidCraft before they are published: the oldest the manifest
+      # accepts and the latest release (see tools/solidcraft_checks.sh).
+      - name: Checks in SolidCraft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for v in minimum latest; do
+            tools/solidcraft_checks.sh "$(tools/get_solidcraft_cli.sh "$v" "$RUNNER_TEMP/solidcraft")"
+          done
+
       - name: Build provenance attestation
         uses: actions/attest-build-provenance@v2
         with:

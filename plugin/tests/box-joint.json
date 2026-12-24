@@ -1,0 +1,33 @@
+{
+  "entry": "box-joint",
+  "description": "Box joint at a corner",
+  "design": "box-joint-start.sc",
+  "params": {
+    "first": [
+      "Square side"
+    ],
+    "second": [
+      "Square front"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 5,
+        "finger_length_mm": 18.0,
+        "finger_width_mm": 20.0,
+        "fingers_on_first": 2,
+        "first": "Square side",
+        "folder": "Box joint: Square side / Square front",
+        "second": "Square front"
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 3240000.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

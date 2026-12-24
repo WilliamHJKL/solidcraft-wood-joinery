@@ -1,0 +1,37 @@
+{
+  "entry": "dovetail",
+  "description": "Through dovetails, cabinetmaker's proportions",
+  "design": "dovetail-start.sc",
+  "params": {
+    "first": [
+      "Through side"
+    ],
+    "second": [
+      "Through front"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "edge_pin_mm": 7.2,
+        "first": "Through side",
+        "folder": "Dovetail: Through side / Through front",
+        "pin_mm": 3.6,
+        "second": "Through front",
+        "slope": 5.0,
+        "style": "cabinetmaker",
+        "tail_length_mm": 18.0,
+        "tail_narrow_mm": 11.5,
+        "tail_wide_mm": 18.7,
+        "tails": 4
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 3240000.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

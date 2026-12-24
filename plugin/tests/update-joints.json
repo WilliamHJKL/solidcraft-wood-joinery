@@ -1,0 +1,33 @@
+{
+  "entry": "update-joints",
+  "description": "Make every joint again on the boards as they are",
+  "design": "mortise-tenon.sc",
+  "params": {
+    "force": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "forgotten": 0,
+        "remaining": 0,
+        "updated": 7,
+        "joints": [
+          "Mortise and tenon: Classic rail / Classic stile",
+          "Mortise and tenon: Haunched rail / Haunched stile",
+          "Mortise and tenon: Through rail / Through stile",
+          "Mortise and tenon: Bridle rail / Bridle stile",
+          "Mortise and tenon: Double rail / Double stile",
+          "Mortise and tenon: Pegged rail / Pegged stile",
+          "Mortise and tenon: Wedged rail / Wedged stile"
+        ]
+      }
+    },
+    "model": {
+      "body_count": 17,
+      "total": {
+        "volume_mm3": 8900750.649
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

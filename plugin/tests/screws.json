@@ -1,0 +1,36 @@
+{
+  "entry": "screws",
+  "description": "Countersunk screws through a cleat into a board",
+  "design": "screws-start.sc",
+  "params": {
+    "first": [
+      "Default cleat"
+    ],
+    "second": [
+      "Default board"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "clearance_diameter_mm": 4.5,
+        "count": 2,
+        "countersink_depth_mm": 1.75,
+        "diameter_mm": 4.0,
+        "first": "Default cleat",
+        "folder": "Screws: Default cleat / Default board",
+        "length_mm": 35.0,
+        "pilot_depth_mm": 17.0,
+        "pilot_diameter_mm": 3.0,
+        "second": "Default board"
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 2447132.593
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

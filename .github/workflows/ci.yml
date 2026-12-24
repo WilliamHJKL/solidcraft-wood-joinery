@@ -1,5 +1,6 @@
 # Checks every push and pull request: the native tests, clippy on both builds (native, and the
-# wasm plugin in English and in French), then the packages build.sh makes.
+# wasm plugin in English and in French), then the packages build.sh makes, and those packages in
+# a real SolidCraft (job `solidcraft`).
 name: CI
 
 on:
@@ -43,3 +44,36 @@ jobs:
         with:
           name: wood-joinery
           path: dist/*.zip
+
+  # The packages above in a real SolidCraft: the oldest the manifest accepts (min_host_version)
+  # and the latest release. The zips are unpacked as an install would, then checked with
+  # tools/solidcraft_checks.sh: `plugin check`, the cases of plugin/tests, and tests/check.py.
+  solidcraft:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        solidcraft: ["minimum", "latest"]
+    name: SolidCraft ${{ matrix.solidcraft }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wood-joinery
+          path: dist
+
+      - name: Unpack the packages
+        run: |
+          unzip -q dist/wood-joinery-en.zip -d dist
+          mkdir -p dist/fr
+          unzip -q dist/wood-joinery-fr.zip -d dist/fr
+
+      - name: SolidCraft ${{ matrix.solidcraft }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "SOLIDCRAFT_CLI=$(tools/get_solidcraft_cli.sh '${{ matrix.solidcraft }}' "$RUNNER_TEMP/solidcraft")" >> "$GITHUB_ENV"
+
+      - name: Checks in SolidCraft
+        run: tools/solidcraft_checks.sh "$SOLIDCRAFT_CLI"

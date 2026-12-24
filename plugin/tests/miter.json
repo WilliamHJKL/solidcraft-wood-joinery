@@ -1,0 +1,36 @@
+{
+  "entry": "miter",
+  "description": "A miter with a 4 mm spline across the cut",
+  "design": "miter-start.sc",
+  "params": {
+    "first": [
+      "Spline a"
+    ],
+    "second": [
+      "Spline b"
+    ],
+    "spline": 4
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "angle_deg": 45.0,
+        "dominos": 0,
+        "extended_first": false,
+        "extended_second": false,
+        "first": "Spline a",
+        "folder": "Miter: Spline a / Spline b",
+        "keys": 0,
+        "second": "Spline b",
+        "spline": true
+      }
+    },
+    "model": {
+      "body_count": 7,
+      "total": {
+        "volume_mm3": 3207600.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

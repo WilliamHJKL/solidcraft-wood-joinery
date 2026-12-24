@@ -1,0 +1,21 @@
+{
+  "entry": "panel-refresh",
+  "description": "Refresh the Joints panel of a design with seven joints",
+  "design": "mortise-tenon.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "joints": 7,
+        "status": "Up to date."
+      }
+    },
+    "model": {
+      "body_count": 17,
+      "total": {
+        "volume_mm3": 8900750.649
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "entry": "replace-joint",
+  "description": "Replace the classic tenon by dowels",
+  "design": "mortise-tenon.sc",
+  "params": {
+    "joint": "Classic",
+    "with": "dowels",
+    "settings": {}
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "by": "Dowels: Classic rail / Classic stile",
+        "replaced": "Mortise and tenon: Classic rail / Classic stile"
+      }
+    },
+    "model": {
+      "body_count": 19,
+      "total": {
+        "volume_mm3": 8901248.045
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

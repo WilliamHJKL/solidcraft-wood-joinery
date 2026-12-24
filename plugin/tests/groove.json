@@ -1,0 +1,29 @@
+{
+  "entry": "groove",
+  "description": "A plain groove along a side, for a bottom",
+  "design": "groove-start.sc",
+  "params": {
+    "body": [
+      "Plain side"
+    ],
+    "face": "+y"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Plain side",
+        "depth_mm": 8.0,
+        "folder": "Groove: Plain side",
+        "length_mm": 300.0,
+        "width_mm": 6.0
+      }
+    },
+    "model": {
+      "body_count": 6,
+      "total": {
+        "volume_mm3": 2505600.0
+      }
+    },
+    "tolerance": 1e-06
+  }
+}
