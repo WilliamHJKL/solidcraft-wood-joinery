@@ -437,9 +437,13 @@ le grand côté de la coupe :
   les Dominos à mi-épaisseur. Chaque mortaise garde 2 mm de bois vers les faces : la rangée
   s'écarte donc des deux pointes. Le plateau de tabouret de Festool, en traverses de 60 × 20,
   prend deux Dominos 5 × 30, à 15 mm de profondeur dans chaque traverse.
-- Dans une boîte en onglet, elle suit l'arête de l'angle, les Dominos au milieu de la coupe. Un
-  onglet de 22 mm prend des Dominos 4 × 20 ; un plus long est refusé, avec la plus grande longueur
-  qui tient.
+- Dans une boîte en onglet, elle suit l'arête de l'angle, les Dominos au milieu de la coupe quand
+  ils y tiennent. Le bois s'épaissit vers le coin intérieur, le talon de l'onglet : quand le
+  milieu est trop mince, la rangée se décale vers le talon, juste assez pour garder 2 mm de bois
+  vers les faces extérieures, et jamais moins de 2 mm vers les faces intérieures, comptés
+  d'équerre aux faces. La réponse donne où elle croise la coupe, `domino_from_outer_corner_mm`.
+  Une boîte en 18 mm prend des Dominos 4 × 20, décalés de 2,1 mm vers le talon ; une boîte en
+  22 mm prend des 5 × 30. Un plus long est refusé, avec la plus grande longueur qui tient.
 
 La commande refuse un Domino avec une languette. Le faux tenon refuse deux pièces déjà assemblées
 en onglet : ses tenons suivraient les boîtes des pièces au lieu de la coupe.

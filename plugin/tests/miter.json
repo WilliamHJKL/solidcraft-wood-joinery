@@ -1,28 +1,32 @@
 {
   "entry": "miter",
-  "description": "A miter with a 4 mm spline across the cut",
+  "description": "An 18 mm mitered box with a 4 x 20 Domino square to the cut, moved towards the heel of the miter",
   "design": "miter-start.sc",
   "params": {
     "first": [
-      "Spline a"
+      "Plain a"
     ],
     "second": [
-      "Spline b"
+      "Plain b"
     ],
-    "spline": 4
+    "domino": "4x20"
   },
   "expect": {
     "reply": {
       "result": {
         "angle_deg": 45.0,
-        "dominos": 0,
+        "domino_from_outer_corner_mm": 14.828427,
+        "dominos": 1,
         "extended_first": false,
         "extended_second": false,
-        "first": "Spline a",
-        "folder": "Miter: Spline a / Spline b",
+        "first": "Plain a",
+        "folder": "Miter: Plain a / Plain b",
         "keys": 0,
-        "second": "Spline b",
-        "spline": true
+        "second": "Plain b",
+        "spline": false,
+        "domino_bodies": [
+          "Domino 1"
+        ]
       }
     },
     "model": {

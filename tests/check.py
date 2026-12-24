@@ -586,7 +586,21 @@ def main():
         m4 = 10 * face(16.6, 4)
         c.change("miter_dominos_box", "a mitered box with four Dominos 4 x 20", dm_sides, "miter", {**two, "domino": "4x20"},
                  {"A": -22 * 22 / 2 * 400 - 4 * m4, "B": -22 * 22 / 2 * 400 - 4 * m4, **{f"Domino {i}": 2 * m4 for i in range(1, 5)}})
-        c.refuse_entry("miter_dominos_long", "a 5 x 30 Domino in a 22 mm miter", dm_sides, "miter", {**two, "domino": "5x30"}, "at most 22 mm long")
+        # A 5 x 30 goes 15 mm deep: too deep half way along the cut, it moves towards the heel.
+        c.change("miter_dominos_heel", "a 5 x 30 in a 22 mm miter, nearer the inner corner", dm_sides, "miter", {**two, "domino": "5x30"},
+                 {"A": -22 * 22 / 2 * 400 - 4 * m5, "B": -22 * 22 / 2 * 400 - 4 * m5, **{f"Domino {i}": 2 * m5 for i in range(1, 5)}})
+        c.refuse_entry("miter_dominos_long", "a 6 x 40 Domino in a 22 mm miter", dm_sides, "miter", {**two, "domino": "6x40"}, "at most 38 mm long")
+        # The most common box: 18 mm sides, 200 high. Two 4 x 20, moved 2.1 mm towards the heel; a
+        # mortise that came out of a face would take less wood than its own volume.
+        dm_18 = [box("A", [0, 0, 0], (300, 18, 200), first=True), box("B", [0, 0, 0], (18, 300, 200))]
+        c.change("miter_dominos_18", "an 18 mm mitered box with two Dominos 4 x 20", dm_18, "miter", {**two, "domino": "4x20"},
+                 {"A": -18 * 18 / 2 * 200 - 2 * m4, "B": -18 * 18 / 2 * 200 - 2 * m4, "Domino 1": 2 * m4, "Domino 2": 2 * m4})
+        dm_18_run = c.cli("miter_dominos_18_fit", [*dm_18, c.run("miter", {**two, "domino": "4x20"}), {"command": "inspect.interference", "params": {"bodies": ["Domino 1", "Domino 2"], "against": ["A", "B"]}}])
+        dm_18_at = (dm_18_run[-2].get("result") or {}).get("domino_from_outer_corner_mm")
+        dm_18_wood = sum(p.get("volume_mm3", 0) for p in dm_18_run[-1].get("interferences", []))
+        c.report(dm_18_at is not None and abs(dm_18_at - 14.828) < 0.01 and dm_18_wood < 0.5,
+                 f"the row crosses the cut 14.83 mm from the outer corner ({dm_18_at}), the Dominos fill their mortises ({dm_18_wood:.3f} mm3)")
+        c.refuse_entry("miter_dominos_18_long", "a 5 x 30 Domino in an 18 mm miter", dm_18, "miter", {**two, "domino": "5x30"}, "at most 29 mm long")
         undone = c.cli("miter_undo", [*frame, c.run("miter", two), {"command": "edit.undo", "params": {}}, MEASURE])
         back = {b["name"]: round(b["volume_mm3"]) for b in undone[-1]["bodies"]}
         c.report(back == {"A": 540000, "B": 540000}, f"one undo removes the whole miter: {back}")

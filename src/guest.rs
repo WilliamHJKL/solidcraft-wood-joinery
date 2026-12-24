@@ -2191,6 +2191,8 @@ fn miter(params: &str) -> Result<String, PluginError> {
         "second": second,
         "dominos": plan.dominos.as_ref().map_or(0, |d| d.mortises_first.len()),
         "domino_bodies": domino_bodies,
+        // A row along the corner of a box: where it crosses the cut, from the outer corner.
+        "domino_from_outer_corner_mm": plan.dominos.as_ref().filter(|d| !d.along_cut).map(|d| r(d.across)),
         "spline": !plan.splines.is_empty(),
         "keys": keys,
         "angle_deg": plan.angle,

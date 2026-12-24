@@ -44,6 +44,9 @@ pub struct Dominos {
     pub along_cut: bool,
     /// The second board's mortises across the row.
     pub width_second: f64,
+    /// Where a row along the corner crosses the cut, in mm from the outer corner: half way along
+    /// the cut, or nearer the inner corner when the wood half way is too thin.
+    pub across: f64,
 }
 
 /// The most keys one cut takes.
@@ -173,7 +176,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     };
     let dominos = match o.domino {
         None => None,
-        Some(domino) => Some(dominos(domino, o, Corner { outer, a, b, l, along, diagonal, k: (ta / tb).min(tb / ta), l_lo, l_hi, turn })?),
+        Some(domino) => Some(dominos(domino, o, Corner { outer, a, b, l, along, diagonal, k: (ta / tb).min(tb / ta), thinner: ta.min(tb), thicker: ta.max(tb), l_lo, l_hi, turn })?),
     };
     Ok(Plan {
         splines,
@@ -199,6 +202,9 @@ struct Corner {
     /// The thinner board's thickness over the thicker one's: how fast the wood thins towards the
     /// tips of the cut.
     k: f64,
+    /// The two boards' thicknesses at the miter, the thinner and the thicker.
+    thinner: f64,
+    thicker: f64,
     l_lo: f64,
     l_hi: f64,
     turn: Tool,
@@ -210,7 +216,7 @@ const WALL: f64 = 2.0;
 /// Dominos in a row across the cut, square to it, half their length in each board: along the
 /// cut in a flat frame (the cut is longer than the boards are thick), along the corner in a box.
 fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
-    let Corner { outer, a, b, l, along, diagonal, k, l_lo, l_hi, turn } = c;
+    let Corner { outer, a, b, l, along, diagonal, k, thinner, thicker, l_lo, l_hi, turn } = c;
     let (t, w) = (domino.thickness, domino.width);
     let width_second = match o.fit {
         Fit::Tight => w,
@@ -221,6 +227,9 @@ fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
     let span = l_hi - l_lo;
     let along_cut = diagonal >= span;
     // The row, in mm along the cut from the outer corner, or along the corner.
+    // Where the row crosses the cut, in mm from the outer corner: half way, unless the wood there
+    // is too thin (see below).
+    let mut across_s = 0.5 * diagonal;
     let (row_lo, row_hi) = if along_cut {
         if t > span - 6.0 + FIT {
             return Err(format!("a {t:.0} mm Domino leaves no cheek beside it: the boards are {span:.3} mm thick at the miter"));
@@ -230,9 +239,19 @@ fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
         let margin = (depth + WALL) / k;
         (margin, diagonal - margin)
     } else {
-        // Across the middle of the cut, a mortise `t` thick keeps its wall on both faces.
-        let most = 0.5 * (diagonal - t) * k - WALL;
-        if depth > most + FIT {
+        // A box corner: the row runs along the corner, and crosses the cut at `across_s`. A
+        // mortise square to the cut runs towards the outer face of each board: at `s` along the
+        // cut, the thinner board has `s * thinner / diagonal` of wood to its outer face, and a mortise
+        // `depth` deep takes `depth * thicker / diagonal` of it. So the wood grows towards the inner
+        // corner, the heel of the miter, where Festool sets its Dominos in a miter. The row stays
+        // half way when it fits there; else it moves towards the heel, just enough to keep
+        // `WALL` of wood to the outer faces, and never so far that less than `WALL` is left to the
+        // inner faces. Both walls are measured square to the faces.
+        let outer_wall = |depth: f64| (depth * thicker + WALL * diagonal) / thinner + 0.5 * t;
+        let farthest = diagonal * (1.0 - WALL / thinner) - 0.5 * t;
+        across_s = across_s.max(outer_wall(depth));
+        if across_s > farthest + FIT {
+            let most = ((farthest - 0.5 * t) * thinner - WALL * diagonal) / thicker;
             return Err(format!(
                 "a {:.0} mm Domino is too long for this miter: its mortises would come out of the faces; take one at most {:.0} mm long",
                 domino.length,
@@ -269,7 +288,7 @@ fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
         let mut base = [0.0; 3];
         base[a] = outer[a] - h;
         let (row, rows_at, across, across_at): (usize, &dyn Fn(f64) -> f64, usize, f64) =
-            if along_cut { (b, &at, l, middle_l) } else { (l, &|s: f64| s, b, at(0.5 * diagonal)) };
+            if along_cut { (b, &at, l, middle_l) } else { (l, &|s: f64| s, b, at(across_s)) };
         let (r0, r1) = (rows_at(centre - half), rows_at(centre + half));
         corner[row] = r0.min(r1);
         size[row] = (r1 - r0).abs();
@@ -292,6 +311,7 @@ fn dominos(domino: Domino, o: &Options, c: Corner) -> Result<Dominos, String> {
         depth,
         along_cut,
         width_second,
+        across: across_s,
     })
 }
 
@@ -463,8 +483,34 @@ mod tests {
         // Four over 400 mm: the first centred at 50, its round ends 6.3 mm each side.
         assert!((ends[0].base[2] - 50.0 + 6.3).abs() < 1e-9 && (ends[1].base[2] - 50.0 - 6.3).abs() < 1e-9);
         assert!((ends[0].base[0].abs() - 0.5 * (2.0_f64).sqrt() * 22.0).abs() < 1e-9);
-        // 15 mm deep in a 22 mm miter: 0.5 * (31.1 - 5) - 2 = 11.06 at most.
-        assert!(plan(x, y, &dominos("5x30")).unwrap_err().contains("at most 22 mm long"));
+        assert!((d.across - 0.5 * (2.0_f64).sqrt() * 22.0).abs() < 1e-9);
+        // A 5 x 30 goes 15 mm deep: half way along the 31.11 mm cut, 15.56 mm from the outer
+        // corner, it would leave 0.56 mm to the outer face. It moves towards the heel, to
+        // 15 + 2 * 31.11 / 22 + 2.5 = 20.33 mm, where 2 mm are left, square to the face.
+        let five = plan(x, y, &dominos("5x30")).unwrap().dominos.unwrap();
+        let heel = 15.0 + 2.0 * (2.0_f64).sqrt() + 2.5;
+        assert!((five.across - heel).abs() < 1e-9, "{}", five.across);
+        let Shape::Rounded { ends, .. } = five.mortises_first[0] else { panic!("rounded") };
+        assert!((ends[0].base[0].abs() - heel).abs() < 1e-9);
+        // A 6 x 40, 20 mm deep, would come within 2 mm of the inner faces before it is far
+        // enough from the outer ones: 38 mm at most.
+        assert!(plan(x, y, &dominos("6x40")).unwrap_err().contains("at most 38 mm long"));
+    }
+
+    #[test]
+    fn dominos_move_towards_the_heel_of_an_18_mm_box() {
+        // The most common box: 18 mm sides. Half way along the 25.46 mm cut, a 4 x 20 (10 mm deep)
+        // would leave 0.73 mm to the outer face; 2.1 mm nearer the inner corner it leaves 2 mm.
+        let x = bx([0.0, 0.0, 0.0], [300.0, 18.0, 200.0]);
+        let y = bx([0.0, 0.0, 0.0], [18.0, 300.0, 200.0]);
+        let d = plan(x, y, &dominos("4x20")).unwrap().dominos.unwrap();
+        assert!((d.across - (10.0 + 2.0 * (2.0_f64).sqrt() + 2.0)).abs() < 1e-9, "{}", d.across);
+        assert_eq!(d.mortises_first.len(), 2);
+        // A 5 x 30 does not fit: 29 mm at most.
+        assert!(plan(x, y, &dominos("5x30")).unwrap_err().contains("at most 29 mm long"));
+        // Boards of two thicknesses: the thinner one sets the walls.
+        let thick = bx([0.0, 0.0, 0.0], [22.0, 300.0, 200.0]);
+        assert!(plan(x, thick, &dominos("4x20")).is_ok());
     }
 
     #[test]

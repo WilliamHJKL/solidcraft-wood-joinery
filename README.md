@@ -402,8 +402,12 @@ as the DF 500 or DF 700 cuts it into a mitered face. The row follows the longer 
   Dominos at mid-thickness. Each mortise keeps 2 mm of wood towards the faces, so the row stays
   clear of both tips. Festool's stool top, 60 x 20 rails, takes two 5 x 30 Dominos, 15 mm deep
   in each rail.
-- In a mitered box, it runs up the corner, the Dominos across the middle of the cut. A 22 mm
-  miter takes 4 x 20 Dominos; a longer one is refused, with the longest that fits.
+- In a mitered box, it runs up the corner, the Dominos across the middle of the cut when they
+  fit there. The wood grows towards the inner corner, the heel of the miter: when half way is too
+  thin, the row moves towards the heel, just enough to keep 2 mm of wood to the outer faces and
+  never less than 2 mm to the inner ones, square to the faces. The reply gives where it crosses
+  the cut, `domino_from_outer_corner_mm`. An 18 mm box takes 4 x 20 Dominos, 2.1 mm towards the
+  heel; a 22 mm one takes 5 x 30. A longer one is refused, with the longest that fits.
 
 The command refuses a Domino with a spline. Loose tenon refuses two boards a miter already joins:
 its tenons would follow the boards' boxes instead of the cut.
