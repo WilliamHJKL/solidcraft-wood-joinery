@@ -391,7 +391,7 @@ The spline depth and the loose tenons show only when there is a spline.
 | Spline depth in each board | `spline_depth` | A third of the thinner board |
 | Loose tenons instead | `keys` | 0: one spline the length of the cut. Otherwise that many keys (up to 8), each half its share of the cut long, named `Miter key 1`… |
 | Festool Dominos across the cut | `domino` | `none`. Otherwise Dominos of that size, in place of a spline: see below |
-| Number of Dominos | `count` | As many as fit along the cut of a frame; one every 120 mm or so up the corner of a box. At most 8 |
+| Number of Dominos | `count` | As many as fit along the cut of a frame, with half a Domino's width of wood between two; one every 120 mm or so up the corner of a box. At most 8 |
 | Second mortise width | `domino_fit` | `tight`, as Festool cuts a frame. `medium` or `wide` widen the second board's mortises along the row |
 | Add the Dominos as bodies | `tenon_bodies` | Yes: bodies named `Domino 1`… |
 
@@ -399,9 +399,10 @@ The spline depth and the loose tenons show only when there is a spline.
 as the DF 500 or DF 700 cuts it into a mitered face. The row follows the longer way of the cut:
 
 - In a frame lying flat, it runs along the cut from the outer tip to the inner corner, the
-  Dominos at mid-thickness. Each mortise keeps 2 mm of wood towards the faces, so the row stays
-  clear of both tips. Festool's stool top, 60 x 20 rails, takes two 5 x 30 Dominos, 15 mm deep
-  in each rail.
+  Dominos at mid-thickness. A mortise runs from the cut towards the outer edges of the rails, so
+  it keeps its depth and 2 mm of wood from the outer tip, but only 2 mm from the heel, the inner
+  corner, both square to the edges: the row lies nearer the heel. Festool's stool top, 60 x 20
+  rails, takes two 5 x 30 Dominos, 15 mm deep in each rail; a frame of 30 mm rails takes one.
 - In a mitered box, it runs up the corner, the Dominos across the middle of the cut when they
   fit there. The wood grows towards the inner corner, the heel of the miter: when half way is too
   thin, the row moves towards the heel, just enough to keep 2 mm of wood to the outer faces and

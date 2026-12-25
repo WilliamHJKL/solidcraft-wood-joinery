@@ -590,7 +590,8 @@ def main():
                        {"A": -stool_cut - 2 * m5, "B": -stool_cut - 2 * m5, "Domino 1": 2 * m5, "Domino 2": 2 * m5})
         dm_boxes = {b["name"]: b["bbox"] for b in dm_got[-1]["bodies"]}
         dm_mid = [round((dm_boxes[n]["min"][2] + dm_boxes[n]["max"][2]) / 2, 3) for n in ("Domino 1", "Domino 2")]
-        # Their middles lie on the cut x = y, 17 mm (15 deep, 2 of dm_wood) and more from either tip.
+        # Their middles lie on the cut x = y, nearer the heel than half way: towards the outer tip a
+        # mortise keeps 15 + 2 * sqrt 2 mm, towards the heel only 2 * sqrt 2.
         dm_on_cut = all(abs((dm_boxes[n]["min"][0] + dm_boxes[n]["max"][0]) - (dm_boxes[n]["min"][1] + dm_boxes[n]["max"][1])) < 1e-3 for n in ("Domino 1", "Domino 2"))
         c.report(dm_mid == [10.0, 10.0] and dm_on_cut, f"the Dominos sit on the cut at mid-thickness: z {dm_mid}, on x = y {dm_on_cut}")
         dm_clash = c.cli("miter_dominos_fit", [*stool, c.run("miter", {**two, "domino": "5x30"}), {"command": "inspect.interference", "params": {"bodies": ["Domino 1", "Domino 2"], "against": ["A", "B"]}}])
@@ -598,7 +599,20 @@ def main():
         c.report(dm_wood < 0.5, f"the Dominos fill their mortises without cutting into the dm_wood: {dm_wood:.3f} mm3")
         c.change("miter_dominos_medium", "a wider second mortise, no Domino bodies", stool, "miter", {**two, "domino": "5x30", "count": 1, "domino_fit": "medium", "tenon_bodies": False},
                  {"A": -stool_cut - m5, "B": -stool_cut - 15 * face(24.8, 5)})
-        c.refuse_entry("miter_dominos_three", "three 5 x 30 Dominos in a 60 mm miter", stool, "miter", {**two, "domino": "5x30", "count": 3}, "do not fit")
+        c.change("miter_dominos_three", "three 5 x 30 Dominos in a 60 mm miter, when asked", stool, "miter", {**two, "domino": "5x30", "count": 3},
+                 {"A": -stool_cut - 3 * m5, "B": -stool_cut - 3 * m5, **{f"Domino {i}": 2 * m5 for i in range(1, 4)}})
+        c.refuse_entry("miter_dominos_three_wide", "three wider second mortises in a 60 mm miter", stool, "miter", {**two, "domino": "5x30", "count": 3, "domino_fit": "medium"}, "do not fit")
+        # A narrow frame, rails 30 x 20: one 5 x 30 fits, as its mortises need little wood at the heel.
+        narrow = [box("A", [0, 0, 0], (300, 30, 20), first=True), box("B", [0, 0, 0], (30, 300, 20))]
+        c.change("miter_dominos_narrow", "a 5 x 30 Domino in a frame of 30 mm rails", narrow, "miter", {**two, "domino": "5x30"},
+                 {"A": -30 * 30 / 2 * 20 - m5, "B": -30 * 30 / 2 * 20 - m5, "Domino 1": 2 * m5})
+        # Rails of two widths, 60 and 40: the narrower one sets the walls; one 5 x 30.
+        mixed = [box("A", [0, 0, 0], (300, 60, 20), first=True), box("B", [0, 0, 0], (40, 300, 20))]
+        c.change("miter_dominos_mixed", "a 5 x 30 Domino between rails 60 and 40 wide", mixed, "miter", {**two, "domino": "5x30"},
+                 {"A": -60 * 40 / 2 * 20 - m5, "B": -60 * 40 / 2 * 20 - m5, "Domino 1": 2 * m5})
+        mixed_run = c.cli("miter_dominos_mixed_fit", [*mixed, c.run("miter", {**two, "domino": "5x30"}), {"command": "inspect.interference", "params": {"bodies": ["Domino 1"], "against": ["A", "B"]}}])
+        mixed_wood = sum(p.get("volume_mm3", 0) for p in mixed_run[-1].get("interferences", []))
+        c.report(mixed_wood < 0.5, f"between rails of two widths the Domino fills its mortises: {mixed_wood:.3f} mm3")
         c.refuse_entry("miter_dominos_spline", "Dominos and a spline", stool, "miter", {**two, "domino": "5x30", "spline": 4}, "not both")
         # A mitered box: 22 mm dm_sides 400 high, four 4 x 20 Dominos up the corner.
         dm_sides = [box("A", [0, 0, 0], (300, 22, 400), first=True), box("B", [0, 0, 0], (22, 300, 400))]

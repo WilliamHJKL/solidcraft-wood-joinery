@@ -425,7 +425,7 @@ y a une languette.
 | Profondeur dans chaque pièce | `spline_depth` | Un tiers de la pièce la plus mince |
 | Faux tenons à la place | `keys` | 0 : une languette sur toute la coupe. Sinon, autant de faux tenons (8 au plus), chacun de la moitié de sa part de coupe, nommés `Miter key 1`… |
 | Dominos Festool en travers de la coupe | `domino` | `none`, aucun. Sinon des Dominos de cette taille, à la place d'une languette : voir plus bas |
-| Nombre de Dominos | `count` | Autant qu'il en tient le long de la coupe d'un cadre ; un tous les 120 mm environ le long de l'angle d'une boîte. 8 au plus |
+| Nombre de Dominos | `count` | Autant qu'il en tient le long de la coupe d'un cadre, avec une demi-largeur de Domino de bois entre deux ; un tous les 120 mm environ le long de l'angle d'une boîte. 8 au plus |
 | Largeur de la 2e mortaise | `domino_fit` | `tight`, serrée, comme Festool pour un cadre. `medium` ou `wide` élargissent les mortaises de la deuxième pièce dans le sens de la rangée |
 | Ajouter les Dominos comme corps | `tenon_bodies` | Oui : des corps nommés `Domino 1`… |
 
@@ -434,9 +434,12 @@ dans chaque pièce, comme la DF 500 ou la DF 700 le fraise dans une face d'ongle
 le grand côté de la coupe :
 
 - Dans un cadre posé à plat, elle suit la coupe, de la pointe extérieure vers le coin intérieur,
-  les Dominos à mi-épaisseur. Chaque mortaise garde 2 mm de bois vers les faces : la rangée
-  s'écarte donc des deux pointes. Le plateau de tabouret de Festool, en traverses de 60 × 20,
-  prend deux Dominos 5 × 30, à 15 mm de profondeur dans chaque traverse.
+  les Dominos à mi-épaisseur. Une mortaise part de la coupe vers les chants extérieurs des
+  traverses : elle garde donc sa profondeur et 2 mm de bois depuis la pointe extérieure, mais
+  seulement 2 mm depuis le talon, le coin intérieur, comptés d'équerre aux chants. La rangée est
+  donc plus près du talon. Le plateau de tabouret de Festool, en traverses de 60 × 20, prend deux
+  Dominos 5 × 30, à 15 mm de profondeur dans chaque traverse ; un cadre en traverses de 30 mm en
+  prend un.
 - Dans une boîte en onglet, elle suit l'arête de l'angle, les Dominos au milieu de la coupe quand
   ils y tiennent. Le bois s'épaissit vers le coin intérieur, le talon de l'onglet : quand le
   milieu est trop mince, la rangée se décale vers le talon, juste assez pour garder 2 mm de bois
