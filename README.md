@@ -96,6 +96,8 @@ The `examples` folder (and `examples-joints.zip` on the releases page) has two d
 
 A guide on the releases page, `joint-sheets-wood-joinery.pdf` in English and `fiches-assemblages-bois.pdf` in French, takes each joint step by step with these designs.
 
+New to SolidCraft? [The simple table](https://solidcraft-table-simple-8d5602.gitlab.io/en/), a tutorial in English and French, goes from the sizes to the drawing: four legs, four rails and a top, the rails tenoned into the legs with this plugin.
+
 ## Choose the boards
 
 Every command picks its boards as Extrude picks its profiles (SolidCraft 0.48 and later):

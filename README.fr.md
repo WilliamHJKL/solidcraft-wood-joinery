@@ -110,6 +110,8 @@ Le dossier `examples` (et `examples-joints.zip` sur la page des versions) contie
 
 Le guide `fiches-assemblages-bois.pdf` (en anglais : `joint-sheets-wood-joinery.pdf`), sur la page des versions, prend chaque assemblage pas à pas avec ces fichiers.
 
+Vous débutez dans SolidCraft ? Le tutoriel [La table simple](https://solidcraft-table-simple-8d5602.gitlab.io/), en français et en anglais, va des cotes au plan : quatre pieds, quatre traverses et un plateau, les traverses assemblées aux pieds par tenons et mortaises avec ce plugin.
+
 ## Choisir les pièces
 
 Chaque commande choisit ses pièces comme l'Extrusion choisit ses profils (SolidCraft 0.48 et
