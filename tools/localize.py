@@ -7,8 +7,9 @@ SolidCraft shows a plugin's texts as its manifest gives them, in one language. A
 maps each English text to its translation. Every text a user sees must be in it: a missing one
 is an error, so a translation cannot fall behind the manifest silently.
 
-The values of a choice are texts too. A translated value ends with the script value in brackets,
-as in "classique (classic)": the plugin reads the brackets, so it needs no list of languages.
+A choice lists its options as `oneOf`, each a value and the title shown: only the titles are
+translated, so a script sends the same values to every package. A plain `enum` would show its
+values themselves, so it is refused.
 """
 import json
 import sys
@@ -71,22 +72,6 @@ def inline_refs(manifest):
             props[key] = {**json.loads(json.dumps(defs[name])), **{k: v for k, v in prop.items() if k != "$ref"}}
 
 
-def translate_condition(cond, props, words):
-    """Turns the choice values a condition names into their translations, in place."""
-    if not isinstance(cond, dict):
-        return
-    for key in ("all", "any"):
-        for inner in cond.get(key, []):
-            translate_condition(inner, props, words)
-    translate_condition(cond.get("not"), props, words)
-    if "enum" not in props.get(cond.get("field"), {}):
-        return
-    if "eq" in cond:
-        cond["eq"] = words[cond["eq"]]
-    if "in" in cond:
-        cond["in"] = [words[v] for v in cond["in"]]
-
-
 def main():
     if len(sys.argv) != 4:
         raise SystemExit(__doc__)
@@ -105,22 +90,9 @@ def main():
         else:
             missing.append(english)
     for entry in manifest["runtime"]["entries"]:
-        for prop in entry["input_schema"].get("properties", {}).values():
-            for i, value in enumerate(prop.get("enum", [])):
-                if value not in words:
-                    missing.append(value)
-                    continue
-                used.add(value)
-                if words[value] != value and not words[value].endswith(f"({value})"):
-                    raise SystemExit(f"{locale}: the translation of {value!r} must end with ({value})")
-                if prop.get("default") == value:
-                    prop["default"] = words[value]
-                prop["enum"][i] = words[value]
-    # A field shown only for some choices names the choice's value, which is translated above.
-    for entry in manifest["runtime"]["entries"]:
-        props = entry["input_schema"].get("properties", {})
-        for prop in props.values():
-            translate_condition(prop.get("x-solidcraft-visible-when"), props, words)
+        for key, prop in entry["input_schema"].get("properties", {}).items():
+            if "enum" in prop:
+                raise SystemExit(f"{entry['name']}.{key}: list the choices as oneOf with titles, not enum")
     unused = sorted(set(words) - used)
     if missing or unused:
         for text in missing:

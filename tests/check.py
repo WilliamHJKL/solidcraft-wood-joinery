@@ -196,7 +196,8 @@ def main():
                     if "field" in cond:
                         target = props.get(cond["field"])
                         values = [cond["eq"]] if "eq" in cond else cond.get("in", [])
-                        if target is None or ("enum" in target and any(v not in target["enum"] for v in values)):
+                        options = [o["const"] for o in target.get("oneOf", [])] if target else []
+                        if target is None or (options and any(v not in options for v in values)):
                             bad.append(f"{e['name']}.{field}: {cond}")
 
                 for field, prop in props.items():
@@ -316,16 +317,22 @@ def main():
         c.expect("form_defaults", "the defaults the form shows", mid, {**both, "variant": "classic", "glue_relief": 2, "clearance": 0, "offset": 0}, 6 * 33 * 25, 6 * 33 * 27)
         c.expect("form_through", "a through tenon with the form defaults", mid, {**both, "variant": "through", "glue_relief": 2, "clearance": 0, "offset": 0}, 6 * 33 * 35, 6 * 33 * 35)
 
-        # A translated package sends the value it shows, with the script value in brackets. Since
-        # 0.46, SolidCraft checks a choice that a condition names, so only the French package takes it.
+        # A translated package shows translated titles, and sends the same script values as the
+        # English one.
         english = c.approval
         c.package = ROOT / "dist" / "fr" / "wood-joinery"
         c.approval = c.cli("inspect_fr", [{"command": "plugin.inspect", "params": {"path": str(c.package)}}])[0]["approval"]
-        c.expect("fr_value", "a translated choice, à renfort (haunched)", boards([35, 0, 765]), {**both, "variant": "à renfort (haunched)"}, 6 * (33 * 25 + 6 * 6), 6 * (33 * 27 + 6 * 6))
-        c.groove("fr_face", "a translated face and direction", {"body": "Stile", "face": "droite (+x)", "along": "y"}, 6 * 8 * 35)
+        c.expect("fr_value", "the French package, haunched", boards([35, 0, 765]), {**both, "variant": "haunched"}, 6 * (33 * 25 + 6 * 6), 6 * (33 * 27 + 6 * 6))
+        c.groove("fr_face", "the French package, a face and a direction", {"body": "Stile", "face": "+x", "along": "y"}, 6 * 8 * 35)
         c.package, c.approval = PLUGIN, english
         french = json.loads((ROOT / "dist" / "fr" / "wood-joinery" / "plugin.json").read_text())["runtime"]["entries"][0]["input_schema"]["properties"]["variant"]
-        c.report(french["enum"][1] == "à renfort (haunched)" and french["default"] == "classique (classic)", f"the fr package lists translated choices: {french['enum']}")
+        c.report([o["const"] for o in french["oneOf"]] == ["classic", "haunched", "through", "bridle"] and french["oneOf"][1]["title"] == "À renfort, borgne" and french["default"] == "classic",
+                 f"the fr package shows translated titles over the script values: {french['oneOf']}")
+        # No choice shows its script value: every one is a oneOf with titles, in both packages.
+        raw = [f"{path.parent.name}/{e['name']}.{k}" for path in sorted((ROOT / "dist").glob("**/plugin.json"))
+               for e in manifest_at(path)["runtime"]["entries"] for k, p in e["input_schema"].get("properties", {}).items()
+               if "enum" in p or any("title" not in o for o in p.get("oneOf", []))]
+        c.report(not raw, f"every choice shows a title: {raw or 'ok'}")
 
         # A rail wider than the stile: a 275 mm panel standing on a 250 mm one. The tenons run over
         # the 250 mm they share, a shoulder (22 / 3) in from each end: too wide for one tenon, so
@@ -735,7 +742,7 @@ def main():
         english = c.approval
         c.package = ROOT / "dist" / "fr" / "wood-joinery"
         c.approval = c.cli("inspect_fr2", [{"command": "plugin.inspect", "params": {"path": str(c.package)}}])[0]["approval"]
-        c.change("barefaced_fr", "the same, from the French package", inset, "mortise-tenon", {**both, "position": "à fleur, côté opposé (high)"}, {"Rail": 6 * 33 * 25, "Stile": -6 * 33 * 27})
+        c.change("barefaced_fr", "the same, from the French package", inset, "mortise-tenon", {**both, "position": "high"}, {"Rail": 6 * 33 * 25, "Stile": -6 * 33 * 27})
         c.package, c.approval = PLUGIN, english
         c.refuse("barefaced_flush", "level tenon on a rail flush with the stile", mid, {**both, "position": "low"}, "leaves no cheek")
         # One 6 mm peg through the 35 mm stile: 29 mm of stile around the 6 mm tenon.

@@ -406,6 +406,7 @@ pub(super) fn edit_joint(params: &str) -> Result<String, PluginError> {
         stored["replaces"] = json!(format!("{name} [{folder}]"));
     }
     as_picks(&mut stored);
+    plain_choices(&mut stored);
     craft::plugin::forms::open(&entry, &stored.to_string())?;
     Ok(json!({ "editing": name }).to_string())
 }
@@ -424,6 +425,24 @@ pub(super) fn as_picks(stored: &mut Value) {
             }
         } else {
             stored[field] = json!([{ "type": "body", "name": name }]);
+        }
+    }
+}
+
+/// Up to 0.26, the French package sent a choice as it showed it, "classique (classic)", and a
+/// joint kept it so. The form now lists the script values only, so the choices of a joint go back
+/// into it as their script values. The boards are picks by now, and `replaces` is no choice.
+pub(super) fn plain_choices(stored: &mut Value) {
+    let Some(map) = stored.as_object_mut() else { return };
+    for (field, value) in map.iter_mut() {
+        if field == "replaces" {
+            continue;
+        }
+        if let Some(text) = value.as_str() {
+            let plain = choice(text);
+            if plain != text {
+                *value = json!(plain);
+            }
         }
     }
 }

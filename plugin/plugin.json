@@ -15,10 +15,19 @@
     "domino_fit": {
       "type": "string",
       "title": "Second mortise width",
-      "enum": [
-        "tight",
-        "medium",
-        "wide"
+      "oneOf": [
+        {
+          "const": "tight",
+          "title": "Tight"
+        },
+        {
+          "const": "medium",
+          "title": "Medium"
+        },
+        {
+          "const": "wide",
+          "title": "Wide"
+        }
       ],
       "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm."
     }
@@ -61,13 +70,24 @@
               "type": "string",
               "title": "Joint",
               "default": "classic",
-              "enum": [
-                "classic",
-                "haunched",
-                "through",
-                "bridle"
-              ],
-              "description": "classic and haunched are blind. through goes right through. bridle is an open slot."
+              "oneOf": [
+                {
+                  "const": "classic",
+                  "title": "Classic, blind"
+                },
+                {
+                  "const": "haunched",
+                  "title": "Haunched, blind"
+                },
+                {
+                  "const": "through",
+                  "title": "Through"
+                },
+                {
+                  "const": "bridle",
+                  "title": "Bridle (open slot)"
+                }
+              ]
             },
             "thickness": {
               "type": "number",
@@ -135,13 +155,21 @@
             "position": {
               "type": "string",
               "title": "Tenon position",
-              "enum": [
-                "centre",
-                "low",
-                "high"
+              "oneOf": [
+                {
+                  "const": "centre",
+                  "title": "Centred"
+                },
+                {
+                  "const": "low",
+                  "title": "Flush with the face nearer the origin"
+                },
+                {
+                  "const": "high",
+                  "title": "Flush with the face farther from the origin"
+                }
               ],
-              "default": "centre",
-              "description": "low and high put the tenon level with a face of the rail."
+              "default": "centre"
             },
             "pegs": {
               "type": "integer",
@@ -281,21 +309,63 @@
               "type": "string",
               "title": "Festool Domino",
               "default": "custom",
-              "enum": [
-                "custom",
-                "4x20",
-                "5x30",
-                "6x40",
-                "8x40",
-                "8x50",
-                "10x50",
-                "8x80",
-                "8x100",
-                "10x80",
-                "10x100",
-                "12x100",
-                "14x100",
-                "14x140"
+              "oneOf": [
+                {
+                  "const": "custom",
+                  "title": "Custom sizes"
+                },
+                {
+                  "const": "4x20",
+                  "title": "4 × 20 (DF 500)"
+                },
+                {
+                  "const": "5x30",
+                  "title": "5 × 30 (DF 500)"
+                },
+                {
+                  "const": "6x40",
+                  "title": "6 × 40 (DF 500)"
+                },
+                {
+                  "const": "8x40",
+                  "title": "8 × 40 (DF 500)"
+                },
+                {
+                  "const": "8x50",
+                  "title": "8 × 50 (DF 500)"
+                },
+                {
+                  "const": "10x50",
+                  "title": "10 × 50 (DF 500)"
+                },
+                {
+                  "const": "8x80",
+                  "title": "8 × 80 (DF 700)"
+                },
+                {
+                  "const": "8x100",
+                  "title": "8 × 100 (DF 700)"
+                },
+                {
+                  "const": "10x80",
+                  "title": "10 × 80 (DF 700)"
+                },
+                {
+                  "const": "10x100",
+                  "title": "10 × 100 (DF 700)"
+                },
+                {
+                  "const": "12x100",
+                  "title": "12 × 100 (DF 700)"
+                },
+                {
+                  "const": "14x100",
+                  "title": "14 × 100 (DF 700)"
+                },
+                {
+                  "const": "14x140",
+                  "title": "14 × 140 (DF 700)"
+                }
               ],
               "description": "A Domino gives the tenon's thickness, width and length, and rounded ends. custom: the sizes below."
             },
@@ -403,13 +473,31 @@
             "face": {
               "type": "string",
               "title": "Face (empty = selection)",
-              "enum": [
-                "+x",
-                "-x",
-                "+y",
-                "-y",
-                "+z",
-                "-z"
+              "oneOf": [
+                {
+                  "const": "+x",
+                  "title": "Right"
+                },
+                {
+                  "const": "-x",
+                  "title": "Left"
+                },
+                {
+                  "const": "+y",
+                  "title": "Back"
+                },
+                {
+                  "const": "-y",
+                  "title": "Front"
+                },
+                {
+                  "const": "+z",
+                  "title": "Top"
+                },
+                {
+                  "const": "-z",
+                  "title": "Bottom"
+                }
               ]
             },
             "panel": {
@@ -464,10 +552,19 @@
             "along": {
               "type": "string",
               "title": "Direction (empty = the long side)",
-              "enum": [
-                "x",
-                "y",
-                "z"
+              "oneOf": [
+                {
+                  "const": "x",
+                  "title": "Left to right"
+                },
+                {
+                  "const": "y",
+                  "title": "Front to back"
+                },
+                {
+                  "const": "z",
+                  "title": "Bottom to top"
+                }
               ]
             },
             "replaces": {
@@ -790,21 +887,63 @@
               "type": "string",
               "title": "Festool Dominos across the cut",
               "default": "none",
-              "enum": [
-                "none",
-                "4x20",
-                "5x30",
-                "6x40",
-                "8x40",
-                "8x50",
-                "10x50",
-                "8x80",
-                "8x100",
-                "10x80",
-                "10x100",
-                "12x100",
-                "14x100",
-                "14x140"
+              "oneOf": [
+                {
+                  "const": "none",
+                  "title": "None"
+                },
+                {
+                  "const": "4x20",
+                  "title": "4 × 20 (DF 500)"
+                },
+                {
+                  "const": "5x30",
+                  "title": "5 × 30 (DF 500)"
+                },
+                {
+                  "const": "6x40",
+                  "title": "6 × 40 (DF 500)"
+                },
+                {
+                  "const": "8x40",
+                  "title": "8 × 40 (DF 500)"
+                },
+                {
+                  "const": "8x50",
+                  "title": "8 × 50 (DF 500)"
+                },
+                {
+                  "const": "10x50",
+                  "title": "10 × 50 (DF 500)"
+                },
+                {
+                  "const": "8x80",
+                  "title": "8 × 80 (DF 700)"
+                },
+                {
+                  "const": "8x100",
+                  "title": "8 × 100 (DF 700)"
+                },
+                {
+                  "const": "10x80",
+                  "title": "10 × 80 (DF 700)"
+                },
+                {
+                  "const": "10x100",
+                  "title": "10 × 100 (DF 700)"
+                },
+                {
+                  "const": "12x100",
+                  "title": "12 × 100 (DF 700)"
+                },
+                {
+                  "const": "14x100",
+                  "title": "14 × 100 (DF 700)"
+                },
+                {
+                  "const": "14x140",
+                  "title": "14 × 140 (DF 700)"
+                }
               ],
               "description": "Dominos square to the cut, half their length in each board, in place of a spline. none: no Domino."
             },
@@ -1047,14 +1186,36 @@
               "type": "string",
               "title": "Layout",
               "default": "cabinetmaker",
-              "enum": ["cabinetmaker", "joiner"],
+              "oneOf": [
+                {
+                  "const": "cabinetmaker",
+                  "title": "Cabinetmaker"
+                },
+                {
+                  "const": "joiner",
+                  "title": "Joiner"
+                }
+              ],
               "description": "cabinetmaker: a module of a fifth of the tail length, slope 1:5, narrow pins. joiner: tails and pins as wide at mid-length, about one board thickness, slope 1:6."
             },
             "wood": {
               "type": "string",
               "title": "Wood",
               "default": "any",
-              "enum": ["any", "softwood", "hardwood"],
+              "oneOf": [
+                {
+                  "const": "any",
+                  "title": "Any"
+                },
+                {
+                  "const": "softwood",
+                  "title": "Softwood"
+                },
+                {
+                  "const": "hardwood",
+                  "title": "Hardwood"
+                }
+              ],
               "description": "softwood: a slope of 1:6, hardwood: 1:8, when the slope is left empty. any: the slope of the layout."
             },
             "count": {
@@ -1253,10 +1414,19 @@
             "size": {
               "type": "string",
               "title": "Biscuit size",
-              "enum": [
-                "20",
-                "10",
-                "0"
+              "oneOf": [
+                {
+                  "const": "20",
+                  "title": "No. 20"
+                },
+                {
+                  "const": "10",
+                  "title": "No. 10"
+                },
+                {
+                  "const": "0",
+                  "title": "No. 0"
+                }
               ],
               "default": "20"
             },
@@ -1411,7 +1581,20 @@
               "type": "string",
               "title": "Wood",
               "default": "any",
-              "enum": ["any", "softwood", "hardwood"],
+              "oneOf": [
+                {
+                  "const": "any",
+                  "title": "Any"
+                },
+                {
+                  "const": "softwood",
+                  "title": "Softwood"
+                },
+                {
+                  "const": "hardwood",
+                  "title": "Hardwood"
+                }
+              ],
               "description": "softwood: a pilot hole of 0.55 of the screw, hardwood and any: 0.7."
             },
             "align": {
@@ -1669,7 +1852,7 @@
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/update-joints.svg",
           "properties": {},
-        "additionalProperties": true
+          "additionalProperties": true
         }
       }
     ],
