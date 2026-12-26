@@ -633,6 +633,11 @@ nothing selected. All of it is one undo step.
   folder: Update joints would stop, as it can no longer find that folder.
 - A joint that no longer fits, for example a rail moved away from its stile, stops the update. The
   message names the joint, and nothing is changed.
+- A board renamed in the navigator (0.27.1 and later): the Joints panel shows it under its new
+  name at once. The next run of the plugin that changes the joints (Update joints, a new joint,
+  Edit, Replace, Repeat, Delete) gives the joints the new name, and renames their folders. A board
+  renamed and changed at once is found by the joints' own features, and shows *to update* until
+  then. Before 0.27.1, Update joints stopped: no body had the old name.
 - A rail whose shoulder follows a sloping stile (a splayed leg, its shoulder cut on the slant)
   reaches a little into the stile's box. From 0.13.0, its tenon is made again on the face of the
   stile it enters, the same as for a rail cut square.

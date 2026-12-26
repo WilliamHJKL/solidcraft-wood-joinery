@@ -215,6 +215,76 @@ impl Summary {
 }
 
 impl Summary {
+    /// The boards renamed since the summary was written: a board of a joint that no body is
+    /// called any more, and the one body, named nothing the summary knows, that has its print
+    /// (a body renamed keeps its volume, area and box). A board renamed and changed at once is
+    /// not found here.
+    pub fn renames(&self, now: &[(String, u64)], measure: &str) -> Vec<(String, String)> {
+        // The listener's usual case, at the cost of one pass: every board is still there.
+        if self.prints.iter().all(|(b, _)| now.iter().any(|(n, _)| n == b)) {
+            return Vec::new();
+        }
+        let known = |n: &str| self.prints.iter().any(|(b, _)| b == n);
+        let mut found: Vec<(String, String)> = Vec::new();
+        for (old, print) in &self.prints {
+            if now.iter().any(|(n, _)| n == old) {
+                continue;
+            }
+            // A print holds the body's name: each new body is printed again under the old name.
+            let same: Vec<&String> = now
+                .iter()
+                .filter(|(n, _)| !known(n) && print_as(measure, n, old) == Some(*print))
+                .map(|(n, _)| n)
+                .collect();
+            if let [new] = same.as_slice() {
+                if !found.iter().any(|(_, n)| n == *new) {
+                    found.push((old.clone(), (*new).clone()));
+                }
+            }
+        }
+        found
+    }
+
+    /// Renames boards in the rows and their joints' names. A board renamed takes its print as it
+    /// is `now` (a print holds the name), which is the one it had under its old name.
+    pub fn rename(&mut self, renames: &[(String, String)], now: &[(String, u64)]) {
+        if renames.is_empty() {
+            return;
+        }
+        for r in &mut self.rows {
+            for b in &mut r.boards {
+                *b = renamed(b, renames);
+            }
+            r.name = renamed_joint(&r.name, renames);
+        }
+        for (b, p) in &mut self.prints {
+            if let Some((_, new)) = renames.iter().find(|(old, _)| old == b) {
+                *b = new.clone();
+                if let Some((_, print)) = now.iter().find(|(n, _)| n == new) {
+                    *p = *print;
+                }
+            }
+        }
+    }
+}
+
+/// A board's name after `renames`.
+pub fn renamed(board: &str, renames: &[(String, String)]) -> String {
+    renames.iter().find(|(old, _)| old == board).map_or_else(|| board.to_owned(), |(_, new)| new.clone())
+}
+
+/// A joint's name after `renames`: "Mortise and tenon: Rail / Stile" names its boards after the colon.
+pub fn renamed_joint(name: &str, renames: &[(String, String)]) -> String {
+    match name.split_once(": ") {
+        Some((kind, boards)) => {
+            let boards: Vec<String> = boards.split(" / ").map(|b| renamed(b, renames)).collect();
+            format!("{kind}: {}", boards.join(" / "))
+        }
+        None => name.to_owned(),
+    }
+}
+
+impl Summary {
     /// Each row's state as the last run that changed the joints left it, without measuring.
     pub fn stored_states(&self) -> Vec<State> {
         self.rows
@@ -412,6 +482,40 @@ fn fast_prints(b: &[u8]) -> Option<Vec<(String, u64)>> {
 }
 
 /// The same prints, from a full reading of the text: any key order.
+/// The print body `body` of the measure would have if it were called `under`: a board renamed
+/// has, under its old name, the print the summary kept for it.
+pub fn print_as(measure: &str, body: &str, under: &str) -> Option<u64> {
+    let mut s = Scan { b: measure.as_bytes(), i: 0 };
+    s.ws();
+    if !s.eat(b'{') {
+        return None;
+    }
+    loop {
+        s.ws();
+        let key = s.key()?;
+        if key == b"bodies" && s.eat(b'[') {
+            loop {
+                s.ws();
+                if s.eat(b']') || s.i >= s.b.len() {
+                    return None;
+                }
+                if let Some((name, print)) = s.body_as(Some((body, under))) {
+                    if name == body {
+                        return Some(print);
+                    }
+                }
+                s.ws();
+                s.eat(b',');
+            }
+        }
+        s.skip();
+        s.ws();
+        if !s.eat(b',') {
+            return None;
+        }
+    }
+}
+
 fn scanned_prints(measure: &str) -> Vec<(String, u64)> {
     let mut s = Scan { b: measure.as_bytes(), i: 0 };
     let mut out = Vec::new();
@@ -624,6 +728,12 @@ impl<'a> Scan<'a> {
 
     /// One body of `bodies`: its name and the print of its sizes.
     fn body(&mut self) -> Option<(String, u64)> {
+        self.body_as(None)
+    }
+
+    /// A body and its print; with `alias` (a body's name, the name to print it under), the print
+    /// that body would have under the other name.
+    fn body_as(&mut self, alias: Option<(&str, &str)>) -> Option<(String, u64)> {
         if !self.eat(b'{') {
             self.skip();
             return None;
@@ -679,7 +789,10 @@ impl<'a> Scan<'a> {
         area?;
         let name = unescape(std::str::from_utf8(name?).ok()?);
         let mut p = Print::new();
-        p.add(name.as_bytes());
+        match alias {
+            Some((body, under)) if body == name => p.add(under.as_bytes()),
+            _ => p.add(name.as_bytes()),
+        }
         p.milli(b'v', volume);
         p.milli(b'a', area);
         for (k, corner) in corners.iter().enumerate() {
@@ -729,6 +842,31 @@ mod tests {
 
     fn row(folder: u64, boards: &[&str]) -> Row {
         Row { folder: Some(folder), entry: "mortise-tenon".into(), name: format!("Mortise and tenon: {}", boards.join(" / ")), boards: boards.iter().map(|b| b.to_string()).collect() }
+    }
+
+    #[test]
+    fn a_board_renamed_is_found_by_its_print() {
+        let body = |name: &str, z: f64| format!(r#"{{"area_mm2":500,"bbox":{{"max":[10,10,{z}],"min":[0,0,0]}},"name":"{name}","volume_mm3":100}}"#);
+        let measure = |bodies: &[String]| format!(r#"{{"bodies":[{}]}}"#, bodies.join(","));
+        let before = measure(&[body("Rail", 1.0), body("Stile", 2.0), body("Rail2", 3.0)]);
+        let mut s = Summary { rows: vec![row(1, &["Rail", "Stile"]), row(2, &["Rail2", "Stile"])], ..Default::default() };
+        s.settle(&body_prints(&before));
+        // Rail renamed Front rail; Rail2 renamed and resized at once; Other is new, of Rail's size elsewhere.
+        let after = measure(&[body("Front rail", 1.0), body("Stile", 2.0), body("Back rail", 9.0), body("Other", 3.5)]);
+        let now = body_prints(&after);
+        let renames = s.renames(&now, &after);
+        assert_eq!(renames, [("Rail".to_owned(), "Front rail".to_owned())]);
+        s.rename(&renames, &now);
+        assert_eq!(s.rows[0].name, "Mortise and tenon: Front rail / Stile");
+        assert_eq!(s.rows[0].boards, ["Front rail", "Stile"]);
+        assert_eq!(s.states(&now, None), [State::Made, State::ToUpdate]);
+        // Two bodies the same as the board gone (one copied from it): none is taken for it.
+        let twins = measure(&[body("A", 1.0), body("B", 1.0), body("Stile", 2.0), body("Rail2", 3.0)]);
+        let mut s = Summary { rows: vec![row(1, &["Rail", "Stile"])], ..Default::default() };
+        s.settle(&body_prints(&before));
+        assert!(s.renames(&body_prints(&twins), &twins).is_empty());
+        assert_eq!(renamed_joint("Dowels: Rail / Rail", &[("Rail".into(), "R".into())]), "Dowels: R / R");
+        assert_eq!(renamed_joint("Groove", &[("Rail".into(), "R".into())]), "Groove");
     }
 
     #[test]

@@ -138,7 +138,7 @@ fn joint_entry(entry: String, params: String) -> Result<String, PluginError> {
     // A form opened by "Edit a joint" names, in its greyed `replaces` field, the joint it
     // replaces when it runs on the same boards. The field is not one of the joint's settings.
     let (params, replaces) = without_replaces(&params);
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     // A design last saved by 0.14 may still hold the pending edit in its document.
     let editing = replaces.map(|folder| json!({ "folder": folder })).or(kept.take_editing());
     let at = editing.and_then(|marker| kept.edited_by(&marker, &entry, &params));

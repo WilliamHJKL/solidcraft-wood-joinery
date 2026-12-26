@@ -43,9 +43,14 @@ pub fn refresh() -> Result<String, PluginError> {
     let mut kept = Joints::load()?;
     let live = kept.live()?;
     let folders: Vec<u64> = live.iter().filter_map(|&i| kept.list()[i].get("folder").and_then(Value::as_u64)).collect();
-    let now = super::prints_now()?;
+    let text = super::measure_text()?;
+    let now = summary::body_prints(&text);
     match super::read_summary()? {
-        Some(s) => {
+        Some(mut s) => {
+            // Refresh only reads: a board renamed shows under its new name, and the next run
+            // that changes the joints renames it in them and their folders.
+            let renames = s.renames(&now, &text);
+            s.rename(&renames, &now);
             let states = s.states(&now, Some(&folders));
             let status = summary::status(&s, &states);
             show_rows(&s, &states, status, true)?;
@@ -88,7 +93,7 @@ pub fn enter() -> Result<String, PluginError> {
 }
 
 fn listen_inner(can_clear: bool) -> Result<String, PluginError> {
-    let Some(s) = super::read_summary()? else {
+    let Some(mut s) = super::read_summary()? else {
         // No joint of this plugin in the design (a new one, another tab): an empty table. A design
         // last changed by 0.16 or earlier has joints but no summary yet: the table stays as it is.
         let has_data = match super::craft::plugin::storage::get_document(None, 0, 16) {
@@ -108,7 +113,12 @@ fn listen_inner(can_clear: bool) -> Result<String, PluginError> {
     };
     let text = super::measure_text()?;
     if s.rows.len() <= summary::LISTEN_ROWS && summary::affordable(s.rows.len(), text.len()) {
-        let states = s.states(&summary::body_prints(&text), None);
+        let now = summary::body_prints(&text);
+        // A board renamed in the navigator shows under its new name; the next run of the plugin
+        // renames it in the joint and its folder (a listener may not change the design).
+        let renames = s.renames(&now, &text);
+        s.rename(&renames, &now);
+        let states = s.states(&now, None);
         let status = summary::status(&s, &states);
         return Ok(brief(show_rows(&s, &states, status, can_clear)?, status));
     }

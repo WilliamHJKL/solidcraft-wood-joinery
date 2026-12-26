@@ -681,6 +681,12 @@ en une fois.
   Ne dégroupez pas le dossier d'un assemblage : la mise à jour s'arrêterait, faute de le trouver.
 - Un assemblage qui ne tient plus, par exemple une traverse éloignée de son montant, arrête la
   mise à jour. Le message nomme l'assemblage, et rien n'est modifié.
+- Une pièce renommée dans le navigateur (0.27.1 et suivants) : le panneau Assemblages l'affiche
+  aussitôt sous son nouveau nom. La prochaine action du plugin qui touche aux assemblages (Mettre
+  à jour, un nouvel assemblage, Modifier, Remplacer, Répéter, Supprimer) leur donne le nouveau nom
+  et renomme leurs dossiers. Une pièce renommée et modifiée à la fois est retrouvée par les
+  fonctions de ses assemblages, et reste *à mettre à jour* d'ici là. Avant la 0.27.1, la mise à
+  jour s'arrêtait : plus aucune pièce ne portait l'ancien nom.
 - Une traverse dont l'épaulement suit un montant incliné (un pied qui s'écarte, l'épaulement
   coupé en biais) entre un peu dans la boîte du montant. Depuis la 0.13.0, son tenon est refait sur
   la face du montant où elle entre, comme pour une traverse coupée d'équerre.

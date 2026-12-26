@@ -895,6 +895,23 @@ def main():
                  f"a second update with nothing changed makes no joint again: {a['updated']} then {b}")
         c.report(d["updated"] == 1 and bodies_of(got[-3]) == fresh, f"after a change, the next update makes the joint again: {d['updated']}")
         c.report(e["updated"] == 1 and not e.get("unchanged") and bodies_of(got[-1]) == fresh, f"force makes the joint again with nothing changed: {e['updated']}")
+        # A board renamed in the navigator: SolidCraft's features follow it, and so do the joints.
+        # A rename alone is found by the board's print (Refresh shows the new name, still made);
+        # a rename with a change, by the bodies the joint's features act on. The update makes the
+        # joint on the new name, and its folder takes it.
+        rename = lambda old, new: {"command": "body.rename", "params": {"body": old, "name": new}}
+        folders = {"command": "document.inspect", "params": {"timeline": "summary", "bodies": False, "measure": False, "sketches": False, "joints": False}}
+        refresh = c.run("panel-refresh", {})
+        got = c.cli("upd_renamed", [*parametric(60), c.joint(both), rename("Rail", "Top rail"), refresh, update, MEASURE, folders, stored])
+        shown, made, after, names, kept = got[-5]["result"], got[-4]["result"], bodies_of(got[-3]), [f["name"] for f in got[-2]["timeline_folders"]], got[-1]["document"]["joints"]
+        c.report([(r["joint"], r["state"]) for r in shown["rows"]] == [("Mortise and tenon: Top rail / Stile", "made")],
+                 f"Refresh shows a board renamed under its new name, still made: {shown['rows']}")
+        c.report(names == ["Mortise and tenon: Top rail / Stile"] and kept[0]["params"]["rail"] == "Top rail" and after == {"Stile": fresh["Stile"], "Top rail": fresh["Rail"]},
+                 f"Update joints follows a board renamed: folders {names}, rail {kept[0]['params']['rail']}, bodies {after}")
+        got = c.cli("upd_renamed_changed", [*parametric(45), c.joint(both), rename("Rail", "Top rail"), set_h(60), update, MEASURE, stored])
+        made, after, kept = got[-3]["result"], bodies_of(got[-2]), got[-1]["document"]["joints"]
+        c.report(made["updated"] == 1 and kept[0]["name"] == "Mortise and tenon: Top rail / Stile" and after == {"Stile": fresh["Stile"], "Top rail": fresh["Rail"]},
+                 f"Update joints follows a board renamed and made higher at once: {made.get('joints')}, bodies {after}")
         # On the splayed leg, a rail made lower after its joint: the update fits the shoulder and
         # the tenon again, as a joint made on the lower rail does.
         def splayed_h(h):

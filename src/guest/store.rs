@@ -24,6 +24,17 @@ impl Joints {
         Ok(Self { document })
     }
 
+    /// The record, with the boards renamed in the navigator since the plugin last saw them
+    /// followed (see `follow_renames`): for the runs that may change the design.
+    pub(super) fn load_following() -> Result<Self, PluginError> {
+        let mut kept = Self::load()?;
+        if !kept.list().is_empty() || kept.document.get("pending").is_some() {
+            let text = measure_text()?;
+            follow_renames(&mut kept, &summary::body_prints(&text), &text)?;
+        }
+        Ok(kept)
+    }
+
     pub(super) fn list(&mut self) -> &mut Vec<Value> {
         self.document["joints"].as_array_mut().expect("load makes a list")
     }
@@ -304,6 +315,114 @@ pub(super) fn sync_summary(kept: &mut Joints, touched: &[String], before: &[(Str
     let text = s.to_text();
     too_large(text.len(), s.rows.len())?;
     craft::plugin::storage::put_blob(summary::FILE, text.as_bytes(), false, false).map(|_| ())
+}
+
+/// A joint keeps its boards by name, and SolidCraft's features follow a body renamed in the
+/// navigator while the record does not. Each board of a joint that no body is called any more is
+/// found again: by its print (a body renamed keeps its volume, area and box), else, when it is the
+/// joint's only board lost, by the bodies the joint's own features act on now. The joints take
+/// the new names, in their settings, their names, their folders and the panel's summary.
+pub(super) fn follow_renames(kept: &mut Joints, now: &[(String, u64)], measure: &str) -> Result<Vec<(String, String)>, PluginError> {
+    let exists = |b: &str| now.iter().any(|(n, _)| n == b);
+    let pending: Vec<Value> = kept.document.get("pending").and_then(Value::as_array).cloned().unwrap_or_default();
+    let lost_any = kept.list().iter().chain(pending.iter()).any(|j| boards_of_record(j).iter().any(|b| !exists(b)));
+    if !lost_any {
+        return Ok(Vec::new());
+    }
+    let mut summary = read_summary()?;
+    let mut renames = summary.as_ref().map(|s| s.renames(now, measure)).unwrap_or_default();
+    let there = feature_ids()?;
+    for i in 0..kept.list().len() {
+        let boards = boards_of_record(&kept.list()[i]);
+        let mut lost: Vec<&String> = boards.iter().filter(|b| !exists(b) && !renames.iter().any(|(old, _)| old == *b)).collect();
+        lost.dedup();
+        let [lost] = lost.as_slice() else { continue };
+        let mut made = Vec::new();
+        let mut acted_on = Vec::new();
+        for id in features_of(&kept.list()[i]).into_iter().filter(|id| there.contains(id)) {
+            let inspected = run("timeline.inspect", json!({ "feature": id }))?;
+            let Some(def) = inspected.get("definition") else { continue };
+            let mut bodies = Vec::new();
+            for key in ["participants", "targets", "target"] {
+                match def.get(key) {
+                    Some(Value::String(b)) => bodies.push(b.clone()),
+                    Some(Value::Array(list)) => bodies.extend(list.iter().filter_map(Value::as_str).map(str::to_owned)),
+                    _ => {}
+                }
+            }
+            // A peg, a dowel or a biscuit is a body of the joint's own: never a board.
+            if def.get("operation").and_then(Value::as_str) == Some("new") {
+                made.extend(bodies);
+            } else {
+                acted_on.extend(bodies);
+            }
+        }
+        let mut new: Vec<String> = acted_on
+            .into_iter()
+            .filter(|b| exists(b) && !boards.contains(b) && !made.contains(b) && !renames.iter().any(|(_, n)| n == b))
+            .collect();
+        new.dedup();
+        if let [new] = new.as_slice() {
+            renames.push(((*lost).clone(), new.clone()));
+        }
+    }
+    if renames.is_empty() {
+        return Ok(renames);
+    }
+    for i in 0..kept.list().len() {
+        let was = kept.name(i);
+        rename_record(&mut kept.list()[i], &renames);
+        let name = kept.name(i);
+        if let Some(folder) = kept.folder(i).filter(|_| name != was && features_of(&kept.list()[i]).iter().any(|id| there.contains(id))) {
+            run("timeline.rename_group", json!({ "group": folder, "name": name }))?;
+        }
+    }
+    if let Some(Value::Array(pending)) = kept.document.get_mut("pending") {
+        for j in pending {
+            rename_record(j, &renames);
+        }
+    }
+    if let Some(s) = summary.as_mut() {
+        s.rename(&renames, now);
+        let text = s.to_text();
+        craft::plugin::storage::put_blob(summary::FILE, text.as_bytes(), false, false)?;
+    }
+    kept.save()?;
+    let said: Vec<String> = renames.iter().map(|(old, new)| format!("`{old}` → `{new}`")).collect();
+    craft::plugin::log::log(craft::plugin::log::Level::Info, &format!("Boards renamed, followed in the joints: {}.", said.join(", ")));
+    Ok(renames)
+}
+
+/// A joint's record after `renames`: the boards in its settings (a name or a pick), in `boards`,
+/// and in its name.
+fn rename_record(joint: &mut Value, renames: &[(String, String)]) {
+    fn deep(v: &mut Value, renames: &[(String, String)]) {
+        match v {
+            Value::String(s) => *s = summary::renamed(s, renames),
+            Value::Array(items) => items.iter_mut().for_each(|x| deep(x, renames)),
+            Value::Object(pick) => {
+                for key in ["name", "body"] {
+                    if let Some(Value::String(s)) = pick.get_mut(key) {
+                        *s = summary::renamed(s, renames);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(params) = joint.get_mut("params").and_then(Value::as_object_mut) {
+        for field in PICK_FIELDS.iter().chain(["face"].iter()) {
+            if let Some(v) = params.get_mut(*field) {
+                deep(v, renames);
+            }
+        }
+    }
+    if let Some(boards) = joint.get_mut("boards").and_then(Value::as_object_mut) {
+        boards.values_mut().for_each(|v| deep(v, renames));
+    }
+    if let Some(Value::String(name)) = joint.get_mut("name") {
+        *name = summary::renamed_joint(name, renames);
+    }
 }
 
 pub(super) fn features_of(joint: &Value) -> Vec<u64> {

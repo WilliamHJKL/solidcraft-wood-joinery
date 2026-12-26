@@ -12,7 +12,7 @@ pub(super) fn update_joints(params: &str) -> Result<String, PluginError> {
     // The window sends its check box; a script that leaves it out never gets a window back.
     let reopen = p.get("reopen").and_then(Value::as_bool).unwrap_or(false);
     let force = p.get("force").and_then(Value::as_bool).unwrap_or(false);
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     kept.take_editing();
     // An update that ran out of host calls left the rest of its joints here: finish those first,
     // in their order, without touching the ones it already made again.
@@ -163,7 +163,7 @@ pub(super) fn entry_of_kind(kind: &str) -> Option<&'static str> {
 /// The boards are as they were before the joint. One undo brings it back.
 pub(super) fn delete_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     kept.take_editing();
     let i = pick_joint(&mut kept, &p)?;
     let name = kept.name(i);
@@ -182,7 +182,7 @@ pub(super) fn delete_joint(params: &str) -> Result<String, PluginError> {
 /// does. A script gives `with` and the new joint's `settings`, and the joint is replaced at once.
 pub(super) fn replace_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     kept.take_editing();
     let i = pick_joint(&mut kept, &p)?;
     let name = kept.name(i);
@@ -234,7 +234,7 @@ pub(super) fn replace_joint(params: &str) -> Result<String, PluginError> {
 /// a joint, or on top of one.
 pub(super) fn repeat_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     kept.take_editing();
     let with = p.get("with").and_then(Value::as_str).map(choice).filter(|k| !k.is_empty());
     let (entry, mut stored) = match with {
@@ -367,7 +367,7 @@ pub(super) fn pick_to_repeat(kept: &mut Joints, p: &Value) -> Result<usize, Plug
 /// clicked does not reach it.
 pub(super) fn repeat_picked(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).unwrap_or_else(|_| json!({}));
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     let i = pick_to_repeat(&mut kept, &p)?;
     let tagged = tag(&mut kept, i);
     craft::plugin::forms::open("repeat-joint", &json!({ "joint": tagged }).to_string())?;
@@ -398,7 +398,7 @@ pub(super) fn many(p: &Value, field: &str) -> Result<Vec<String>, PluginError> {
 /// to change in `settings`, and the joint is made again with them at once.
 pub(super) fn edit_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
-    let mut kept = Joints::load()?;
+    let mut kept = Joints::load_following()?;
     kept.take_editing();
     // The joint's tag (its form's list), part of its name, the row double clicked in the panel, or
     // the selected boards.
