@@ -30,7 +30,6 @@
           "title": "Wide"
         }
       ],
-      "description": "The first mortise is tight. Medium: 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm.",
       "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#festool-dominos"
     }
   },
@@ -424,6 +423,7 @@
             },
             "domino_fit": {
               "$ref": "#/$defs/domino_fit",
+              "description": "Medium by default: the first mortise is tight, the second leaves room to line the boards up, 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm. Tight: both as wide as the Domino.",
               "default": "medium",
               "x-solidcraft-visible-when": {
                 "not": {
@@ -1105,6 +1105,7 @@
             },
             "domino_fit": {
               "$ref": "#/$defs/domino_fit",
+              "description": "Tight by default, as Festool cuts a frame: both mortises as wide as the Domino, so the corner closes where it is. Medium: the second 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm.",
               "default": "tight",
               "x-solidcraft-visible-when": {
                 "not": {
@@ -2131,16 +2132,12 @@
           {
             "kind": "menu",
             "name": "Refresh the Joints panel"
-          },
-          {
-            "kind": "ribbon",
-            "name": "Refresh the Joints panel"
           }
         ],
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
-          "x-solidcraft-icon": "icons/update-joints.svg",
+          "x-solidcraft-icon": "icons/panel-refresh.svg",
           "properties": {},
           "additionalProperties": true
         }
@@ -2172,25 +2169,37 @@
     },
     "ribbon_groups": [
       {
-        "label": "Tenons and grooves",
+        "label": "Tenons",
         "icon": "icons/mortise-tenon.svg",
         "entries": [
           "mortise-tenon",
-          "loose-tenon",
+          "loose-tenon"
+        ]
+      },
+      {
+        "label": "Grooves",
+        "icon": "icons/groove.svg",
+        "entries": [
           "groove",
           "tongue-groove",
           "housing"
         ]
       },
       {
-        "label": "Corners, dowels and screws",
+        "label": "Corners",
         "icon": "icons/dovetail.svg",
         "entries": [
           "miter",
           "half-lap",
           "scarf",
           "box-joint",
-          "dovetail",
+          "dovetail"
+        ]
+      },
+      {
+        "label": "Dowels and screws",
+        "icon": "icons/dowels.svg",
+        "entries": [
           "dowels",
           "biscuits",
           "screws"
@@ -2204,8 +2213,7 @@
           "replace-joint",
           "repeat-joint",
           "delete-joint",
-          "update-joints",
-          "panel-refresh"
+          "update-joints"
         ]
       }
     ],

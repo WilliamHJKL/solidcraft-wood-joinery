@@ -130,6 +130,13 @@ ICONS = {
         box(7, 2, 16, 7.01, 5, 24, BLUE),
         box(16, 0, 14, 36, 7, 26),
     ]),
+    # Refresh the Joints panel: the panel, a sheet standing up, its rows of joints in blue.
+    "panel-refresh": ("Refresh the Joints panel", [
+        box(0, 0, 0, 3, 30, 34),
+        box(3, 4, 25, 5, 26, 29, BLUE),
+        box(3, 4, 16, 5, 26, 20, BLUE),
+        box(3, 4, 7, 5, 26, 11, BLUE),
+    ]),
     # A post, and a rail ending in its tenon (blue), pulled out of the mortise.
     "mortise-tenon": ("Mortise and tenon", [
         box(0, 0, 0, 7, 7, 32),

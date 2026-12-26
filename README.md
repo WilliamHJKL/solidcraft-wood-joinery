@@ -58,11 +58,11 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
    (`storage.get`, `storage.set`, with the `storage` capability). The `forms` capability lets
    *Edit a joint* open a joint's form filled with its settings, and the `ui` capability adds the
    docked *Joints* panel. It asks for no file, clock or network access. Accept. A new version of the plugin asks again.
-4. **Find the commands.** They are in the *Plugins* group of the *Model* tab: three buttons with a
-   drop-down, *Tenons and grooves* (mortise and tenon, loose tenon, groove, tongue and groove,
-   housing), *Corners, dowels and screws* (miter, half lap, scarf, box joint, dovetails, dowels,
-   biscuits, screws) and *Joints* (edit, replace, repeat or delete a joint, update joints, refresh the
-   Joints panel). Open a design, select two boards, then choose a command.
+4. **Find the commands.** They are in the *Plugins* group of the *Model* tab, in the same five
+   buttons with a drop-down as the *Joinery* workspace: *Tenons* (mortise and tenon, loose tenon),
+   *Grooves* (groove, tongue and groove, housing), *Corners* (miter, half lap, scarf, box joint,
+   dovetails), *Dowels and screws* (dowels, biscuits, screws) and *Joints* (edit, replace, repeat or
+   delete a joint, update joints). Open a design, select two boards, then choose a command.
 
 Each form is in sections: **Boards** first, with *Move the first board into place*, then the joint's
 own sizes. Sections that are seldom needed start folded: **Spacing** for dowels, biscuits and
@@ -674,8 +674,9 @@ boards and their state. Its status line says whether the joints need an update.
   0.53 and later; before, they take the boards selected in the view). **A double click on a row**
   opens that joint's form, as Edit does (SolidCraft 0.51 and later).
 
-Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
-(Plugins group) › *Refresh the Joints panel* opens it again (0.15.1 and later).
+Drag the panel's title to dock it at the bottom or on the left. Closed it? The Plugins menu (click
+the *Plugins* group's label) › Wood joinery › *Refresh the Joints panel* opens it again, and so does
+entering the *Joinery* workspace.
 
 ## The Joinery workspace
 

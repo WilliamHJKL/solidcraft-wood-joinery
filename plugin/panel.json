@@ -165,8 +165,7 @@
                 "replace-joint",
                 "repeat-joint",
                 "delete-joint",
-                "update-joints",
-                "panel-refresh"
+                "update-joints"
               ]
             }
           ]

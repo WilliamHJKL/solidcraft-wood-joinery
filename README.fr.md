@@ -68,12 +68,12 @@ pas dessiner un tel formulaire.
    assemblage remplie avec ses réglages, et la capacité `ui` ajoute le panneau *Assemblages*.
    Il ne demande aucun accès aux fichiers, à l'horloge ou
    au réseau. Acceptez. Une nouvelle version du plugin redemande cet accord.
-4. **Trouver les commandes.** Elles sont dans le groupe *Plugins* de l'onglet *Modèle* : trois
-   boutons à liste déroulante, *Tenons et rainures* (tenon et mortaise, faux tenon, rainure,
-   rainure et languette, entaille d'étagère), *Angles, chevilles et vis* (coupe d'onglet, mi-bois,
-   enture, queues droites, queues d'aronde, tourillons, lamelles, vis) et *Assemblages* (modifier,
-   remplacer, répéter ou supprimer un assemblage, mettre à jour les assemblages, actualiser le panneau
-   Assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
+4. **Trouver les commandes.** Elles sont dans le groupe *Plugins* de l'onglet *Modèle*, dans les
+   mêmes cinq boutons à liste déroulante que l'espace *Menuiserie* : *Tenons* (tenon et mortaise,
+   faux tenon), *Rainures* (rainure, rainure et languette, entaille d'étagère), *Angles* (coupe
+   d'onglet, mi-bois, enture, queues droites, queues d'aronde), *Chevilles et vis* (tourillons,
+   lamelles, vis) et *Assemblages* (modifier, remplacer, répéter ou supprimer un assemblage, mettre
+   à jour les assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
 
 Chaque formulaire est en sections : **Pièces** d'abord, avec *Mettre d'abord la première pièce en
 place*, puis les cotes de l'assemblage. Les sections rarement utiles sont repliées à l'ouverture :
@@ -727,9 +727,9 @@ leurs pièces et leur état. Sa ligne d'état dit s'il faut les mettre à jour.
   double clic sur une ligne** ouvre la fenêtre de cet assemblage, comme Modifier (SolidCraft 0.51
   et suivants).
 
-Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Dans le
-ruban (groupe Plugins), Assemblages ▾ › *Actualiser le panneau Assemblages* le rouvre (0.15.1 et
-suivants).
+Faites glisser le titre du panneau pour le docker en bas ou à gauche. Vous l'avez fermé ? Le menu
+Plugins (cliquez le titre du groupe *Plugins*) › Assemblages bois › *Actualiser le panneau
+Assemblages* le rouvre, comme le fait d'entrer dans l'espace *Menuiserie*.
 
 ## L'espace de travail Menuiserie
 

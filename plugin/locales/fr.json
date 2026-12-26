@@ -48,8 +48,6 @@
   "Second mortise width": "Largeur de la 2e mortaise",
   "Festool Domino": "Domino Festool",
   "Dowels and screws": "Chevilles et vis",
-  "Tenons and grooves": "Tenons et rainures",
-  "Corners, dowels and screws": "Angles, chevilles et vis",
   "Grooves": "Rainures",
   "Corners": "Angles",
   "Joints": "Assemblages",
@@ -276,7 +274,6 @@
   "Number of screws": "Nombre de vis",
   "Empty: one, two from 60 mm, then one every 150 mm or so.": "Vide : une, deux dès 60 mm, puis une tous les 150 mm environ.",
   "A 90° countersink two diameters wide.": "Une fraisure à 90° de deux diamètres.",
-  "The first mortise is tight. Medium: 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm.": "La première mortaise est serrée. Moyenne : 6 mm de plus sur la DF 500, 3 mm sur la DF 700. Large : 10 mm, ou 3 mm.",
   "First boards": "Premières pièces",
   "Second boards": "Deuxièmes pièces",
   "Each takes the place of the joint's first board: the rails of a mortise and tenon, the boards under the screw heads.": "Chacune prend la place de la première pièce de l'assemblage : les traverses d'un tenon et mortaise, les pièces sous les têtes de vis.",
@@ -292,5 +289,7 @@
   "Replace": "Remplacer",
   "Repeat": "Répéter",
   "Update": "Mettre à jour",
-  "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.": "L'assemblage sélectionné : la ligne choisie dans le panneau Assemblages, ou l'assemblage des pièces sélectionnées dans la vue. Un script peut donner une partie du nom de son dossier."
+  "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.": "L'assemblage sélectionné : la ligne choisie dans le panneau Assemblages, ou l'assemblage des pièces sélectionnées dans la vue. Un script peut donner une partie du nom de son dossier.",
+  "Medium by default: the first mortise is tight, the second leaves room to line the boards up, 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm. Tight: both as wide as the Domino.": "Moyenne par défaut : la première mortaise est serrée, la seconde laisse du jeu pour aligner les pièces, 6 mm plus large sur la DF 500, 3 mm sur la DF 700. Large : 10 mm, ou 3 mm. Serrée : les deux aussi larges que le Domino.",
+  "Tight by default, as Festool cuts a frame: both mortises as wide as the Domino, so the corner closes where it is. Medium: the second 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm.": "Serrée par défaut, comme Festool taille un cadre : les deux mortaises aussi larges que le Domino, l'angle se ferme là où il est. Moyenne : la seconde 6 mm plus large sur la DF 500, 3 mm sur la DF 700. Large : 10 mm, ou 3 mm."
 }
