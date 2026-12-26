@@ -637,8 +637,9 @@ et vérifiez-le. Choisissez-le ensuite dans le panneau, cliquez **Répéter…**
 premières pièces (par exemple le dessous, le dessus et les étagères fixes) et les deuxièmes (les deux
 côtés). Chaque première pièce reçoit l'assemblage avec chaque deuxième pièce qu'elle touche.
 
-- *Assemblage* nomme l'assemblage à répéter, par ses pièces (`Bottom / Left`). **Répéter…** le remplit ;
-  si la conception n'a qu'un assemblage, il peut rester vide.
+- *Assemblage* nomme l'assemblage à répéter : choisissez-le dans la liste, qui donne les assemblages du
+  projet par leur nom (`Screws: Bottom / Left`). **Répéter…** le remplit ; si la conception
+  n'a qu'un assemblage, il peut rester vide.
 - *Première* et *deuxième* sont celles de l'assemblage : pour des vis, les pièces sous les têtes, puis
   celles où elles mordent ; pour un tenon et mortaise, les traverses, puis les montants.
 - Chaque paire reçoit son propre assemblage, avec son dossier dans l'historique, sa ligne dans le
@@ -747,13 +748,13 @@ Après une mise à jour du plugin, redémarrez SolidCraft avant de revenir dans 
 
 **Modifier** rouvre la fenêtre d'un assemblage, remplie avec les réglages qui l'ont fait.
 Sélectionnez d'abord les pièces de l'assemblage (une seule suffit quand elle n'a qu'un
-assemblage), ou choisissez l'assemblage dans la liste Assemblage de la fenêtre, puis Exécuter ;
+assemblage), ou choisissez l'assemblage dans la liste Assemblage de la fenêtre, puis **Modifier** ;
 ou double-cliquez l'assemblage dans le panneau Assemblages. La liste donne les assemblages du
 projet par leur nom ; un script donne ce nom, ou une partie du nom du dossier de l'assemblage. Dans la fenêtre de
 l'assemblage, changez ce qu'il faut et cliquez Appliquer : l'assemblage est refait à sa place, et
 la mise à jour garde ses nouveaux réglages.
 
-- La fenêtre indique, grisé en bas, l'assemblage qu'elle modifie (*Assemblage modifié*). Elle
+- La fenêtre indique, grisé au bas des *Réglages fins*, l'assemblage qu'elle modifie (*Assemblage modifié*). Elle
   ne le remplace que si elle s'applique aux mêmes pièces : choisissez une autre pièce et vous
   faites un nouvel assemblage à côté de l'ancien.
 - Ouvrir la fenêtre ne change rien : Appliquer marche au premier clic, et la modification tient
@@ -770,12 +771,12 @@ Depuis 0.17.0, **Remplacer…** change la sorte d'un assemblage sur les mêmes p
 d'aronde deviennent un tenon et mortaise, un tenon devient des tourillons. Choisissez
 l'assemblage dans le panneau Assemblages et cliquez **Remplacer…** (ou **Remplacer** dans le
 ruban, ses pièces sélectionnées ou l'assemblage choisi dans sa liste). Une petite fenêtre
-demande la nouvelle sorte ; Exécuter ouvre la fenêtre de cette sorte, remplie avec les deux
+demande la nouvelle sorte ; **Remplacer** ouvre la fenêtre de cette sorte, remplie avec les deux
 pièces. Réglez-la et cliquez Appliquer : l'ancien assemblage est retiré, les pièces reviennent
 comme avant lui, et le nouveau prend sa place dans la liste. La mise à jour refait ensuite le
 nouveau.
 
-- La fenêtre du nouvel assemblage montre, grisé en bas, l'assemblage qu'il remplace. Elle ne le
+- La fenêtre du nouvel assemblage montre, grisé au bas des *Réglages fins*, l'assemblage qu'il remplace. Elle ne le
   remplace que si ses pièces sont celles de l'ancien ; une rainure en prend une seule.
 - Les fonctions du nouvel assemblage vont à la fin de l'historique, comme après une mise à jour.
   Le remplacement s'annule en une fois.
@@ -820,7 +821,7 @@ remet.
 - Les lamelles, tourillons, faux tenons et mortaises sont à l'intérieur des pièces, là où l'aperçu
   de SolidCraft ne peut pas les montrer. Dans l'aperçu d'une fenêtre d'assemblage, chacun est
   signalé par une fine plaque orange qui traverse la pièce et dépasse de 0,5 mm de ses faces.
-  « Exécuter » ne crée jamais ces plaques.
+  « Tailler l'assemblage » ne crée jamais ces plaques.
 - Le paquet français donne ses messages en français ; les noms des dossiers d'assemblage
   (*Mortise and tenon: Rail / Stile*) restent en anglais, tels que les conceptions les gardent.
 
@@ -893,7 +894,7 @@ Les paquets d'une version sont construits par la CI, pas sur un poste
 pousser un tag :
 
 ```sh
-git tag v0.25.0 && git push origin v0.25.0
+git tag v0.27.0 && git push origin v0.27.0
 ```
 
 Le workflow vérifie que le tag et les trois versions concordent, lance les tests, construit les

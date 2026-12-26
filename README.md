@@ -591,8 +591,9 @@ Then pick it in the panel, click **Repeat…**, and pick the first boards (say t
 the fixed shelves) and the second boards (the two sides). Each first board gets the joint with each
 second board it touches.
 
-- *Joint* names the joint to repeat, by its boards (`Bottom / Left`). **Repeat…** fills it in; when the
-  design has only one joint, it may stay empty.
+- *Joint* names the joint to repeat: choose it in the list, which holds the design's joints by name
+  (`Screws: Bottom / Left`). **Repeat…** fills it in; when the design has only one joint,
+  it may stay empty.
 - *First* and *second* are those of the joint: for screws, the boards under the heads, then the
   boards they bite; for a mortise and tenon, the rails, then the stiles.
 - Each pair gets a joint of its own, with its folder in the timeline, its row in the panel and its
@@ -692,11 +693,11 @@ After updating the plugin, restart SolidCraft before you enter the workspace aga
 
 **Edit joint** opens a joint's own form again, filled with the settings it was made with. Select
 the joint's boards first (one board is enough when it has only one joint), or choose the joint in
-the form's Joint list, then Run, or double-click the joint in the Joints panel. The list holds the
+the form's Joint list, then **Edit**, or double-click the joint in the Joints panel. The list holds the
 design's joints by name; a script gives the name, or part of the joint's folder name. In the joint's form, change what you need and click Apply: the
 joint is made again in its place, and Update joints keeps its new settings.
 
-- The form shows, greyed at its foot, the joint it edits (*Joint being edited*). It replaces that
+- The form shows, greyed at the foot of *Fine settings*, the joint it edits (*Joint being edited*). It replaces that
   joint only when it runs on the same boards: pick another board and you make a new joint
   beside the old one.
 - Opening the form changes nothing, so Apply works at the first click, and the edit is one undo
@@ -711,11 +712,11 @@ joint is made again in its place, and Update joints keeps its new settings.
 From 0.17.0, **Replace…** changes a joint's kind on the same boards: a dovetail becomes a mortise
 and tenon, a tenon becomes dowels. Pick the joint in the Joints panel and click **Replace…** (or
 **Replace joint** in the ribbon, with the joint's boards selected or the joint chosen in its
-list). A small form asks for the new kind; Run opens that kind's own form, filled with the two
+list). A small form asks for the new kind; **Replace** opens that kind's own form, filled with the two
 boards. Set it and click Apply: the old joint is taken away, the boards are as they were before
 it, and the new joint takes its place in the list. Update joints then makes the new one.
 
-- The new joint's form shows, greyed at its foot, the joint it replaces. It replaces that joint
+- The new joint's form shows, greyed at the foot of *Fine settings*, the joint it replaces. It replaces that joint
   only when its boards are the old joint's boards; a groove takes one of them.
 - The new joint's features go to the end of the timeline, as after an update. Replacing is one
   undo step.
@@ -753,7 +754,7 @@ timeline, its boards are as before it, and the plugin forgets it. One undo bring
   number: on a very long joint, the pieces are further apart.
 - Biscuits, dowels, loose tenons and mortises lie inside the boards, where SolidCraft's preview
   cannot show them. In a joint window's preview, each one is marked by a thin orange plate
-  through the board, 0.5 mm proud of its faces. Run never makes these plates.
+  through the board, 0.5 mm proud of its faces. **Make the joint** never makes these plates.
 - The French package gives its messages in French; the names of the joints' folders
   (*Mortise and tenon: Rail / Stile*) stay in English, as designs keep them.
 
@@ -822,7 +823,7 @@ The packages of a release are built by CI, not on a workstation
 `solidcraft-workshop.json`, write `docs/release-notes-<version>.md`, then push a tag:
 
 ```sh
-git tag v0.25.0 && git push origin v0.25.0
+git tag v0.27.0 && git push origin v0.27.0
 ```
 
 The workflow checks that the tag and the three versions agree, runs the tests, builds the
