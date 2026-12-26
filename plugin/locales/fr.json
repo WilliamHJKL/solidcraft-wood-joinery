@@ -282,5 +282,10 @@
   "First boards": "Premières pièces",
   "Second boards": "Deuxièmes pièces",
   "Each takes the place of the joint's first board: the rails of a mortise and tenon, the boards under the screw heads.": "Chacune prend la place de la première pièce de l'assemblage : les traverses d'un tenon et mortaise, les pièces sous les têtes de vis.",
-  "Each takes the place of the joint's second board. Each first board gets the joint with each second board it touches.": "Chacune prend la place de la deuxième pièce de l'assemblage. Chaque première pièce reçoit l'assemblage avec chaque deuxième pièce qu'elle touche."
+  "Each takes the place of the joint's second board. Each first board gets the joint with each second board it touches.": "Chacune prend la place de la deuxième pièce de l'assemblage. Chaque première pièce reçoit l'assemblage avec chaque deuxième pièce qu'elle touche.",
+  "Haunch": "Renfort",
+  "Fine settings": "Réglages fins",
+  "Spacing": "Répartition",
+  "Reinforcement": "Renfort d'onglet",
+  "Fingers": "Queues droites"
 }

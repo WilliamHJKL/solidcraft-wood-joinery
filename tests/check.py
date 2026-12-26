@@ -218,7 +218,8 @@ def main():
         # view (SolidCraft 0.48), which take exactly `maxItems` and the `x-solidcraft-selection`
         # note. The dialog refuses the whole entry for any other keyword. A field may also carry a
         # "More about this field" link (SolidCraft 0.50).
-        notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when", "x-solidcraft-help"}
+        notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when", "x-solidcraft-help",
+                 "x-solidcraft-section", "x-solidcraft-section-open"}
         allowed = {"number": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
                    "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum", "oneOf"},
                    "array": {"minItems", "maxItems", "x-solidcraft-selection"}}
@@ -233,7 +234,7 @@ def main():
             # not; they ignore the icon that 0.44.0 draws and the field order that 0.49.1 follows.
             # `additionalProperties` (documented since 0.55) lets an entry take inputs its form does
             # not show: the workspace hook's {"workspace": …}.
-            top = {"type", "properties", "required", "additionalProperties", "x-solidcraft-icon", "x-solidcraft-field-order"}
+            top = {"type", "properties", "required", "additionalProperties", "x-solidcraft-icon", "x-solidcraft-field-order", "x-solidcraft-sections"}
             bad += [e["name"] for e in manifest["runtime"]["entries"] if set(e["input_schema"]) - top]
             c.report(not bad, f"every form of {package.parent.name}/{package.name} can be drawn by its dialog" + (f": not {bad}" if bad else ""))
             # 0.19.1: SolidCraft calls the workspace's on_enter entry with {"workspace": <id>} and
@@ -244,12 +245,19 @@ def main():
             refused = [h for h in hooks if "workspace" not in entries[h]["input_schema"].get("properties", {})
                        and entries[h]["input_schema"].get("additionalProperties") is not True]
             c.report(bool(hooks) and not refused, f"the workspace hook of {package.parent.name}/{package.name} accepts {{\"workspace\": …}}: {hooks}" + (f", refused by {refused}" if refused else ""))
-            # From 0.49.1, a form shows its fields in the order the manifest lists them: the boards,
-            # then the sizes, then the options, and "Move the first board into place" last in every form.
+            # From 0.49.1, a form shows its fields in the order the manifest lists them. Each joint's
+            # form opens on its "Boards" section, with "Move the first board into place" in it, and
+            # ends with the joint being edited, in the folded "Fine settings" (SolidCraft 0.50).
+            def ordered(schema):
+                props = list(schema["properties"])
+                if "align" in props:
+                    first = schema["properties"][props[0]].get("x-solidcraft-section")
+                    later = [k for k in props[1:props.index("align") + 1] if "x-solidcraft-section" in schema["properties"][k]]
+                    if first != "Boards" and first != "Pièces" or later:
+                        return False
+                return "replaces" not in props or props[-1] == "replaces"
             unordered = [e["name"] for e in manifest["runtime"]["entries"]
-                         if e["input_schema"].get("x-solidcraft-field-order") != "declared"
-                         or ("align" in e["input_schema"]["properties"] and [k for k in e["input_schema"]["properties"] if k != "replaces"][-1] != "align")
-                         or ("replaces" in e["input_schema"]["properties"] and list(e["input_schema"]["properties"])[-1] != "replaces")]
+                         if e["input_schema"].get("x-solidcraft-field-order") != "declared" or not ordered(e["input_schema"])]
             c.report(not unordered, f"every form of {package.parent.name}/{package.name} keeps its declared field order" + (f": not {unordered}" if unordered else ""))
             icons = [e["input_schema"].get("x-solidcraft-icon") for e in manifest["runtime"]["entries"]]
             missing = [i for i in icons if not i or not (package / i).is_file()]

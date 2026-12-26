@@ -73,9 +73,12 @@ pas dessiner un tel formulaire.
    remplacer, répéter ou supprimer un assemblage, mettre à jour les assemblages, actualiser le panneau
    Assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
 
-À partir de SolidCraft 0.49.1, chaque formulaire montre d'abord les pièces, puis les cotes, puis
-les options, avec *Mettre d'abord la première pièce en place* en dernier. Les versions plus anciennes montrent
-les mêmes champs triés par leur nom interne, en anglais.
+Chaque formulaire est en sections : **Pièces** d'abord, avec *Mettre d'abord la première pièce en
+place*, puis les cotes de l'assemblage. Les sections rarement utiles sont repliées à l'ouverture :
+**Répartition** pour les tourillons, lamelles et vis, **Chevilles** pour un tenon, et **Réglages
+fins** (jeux, réserve de colle, corps ajoutés) dans chaque formulaire. Cliquez un titre pour
+l'ouvrir ; un champ replié garde sa valeur. Survolez un champ pour savoir ce que donne un champ
+vide ; *En savoir plus* ouvre sa section de cette page.
 
 N'installez qu'une seule langue : les deux paquets sont le même plugin, avec le même identifiant.
 
