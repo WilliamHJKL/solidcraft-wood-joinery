@@ -70,7 +70,7 @@
   "overlap must be more than zero and less than the {} mm of the boards along the joint": "le recouvrement doit être plus grand que zéro et plus petit que les {} mm des pièces le long de l'assemblage",
   "pegs must be 0, 1 or 2": "les chevilles doivent être 0, 1 ou 2",
   "pin must be at least 2 mm": "le tenon d'aronde doit faire au moins 2 mm",
-  "select the boards of the joint, or type part of its folder name; {}": "sélectionnez les pièces de l'assemblage, ou tapez une partie du nom de son dossier ; {}",
+  "choose the joint in the list, or select its boards": "choisissez l'assemblage dans la liste, ou sélectionnez ses pièces",
   "select two bodies, the {} one first, or type both names ({} selected)": "sélectionnez deux pièces, la pièce {} d'abord, ou choisissez-les dans la fenêtre ({} sélectionnée(s))",
   "size must be 0, 10 or 20": "la taille doit être 0, 10 ou 20",
   "slope must be 1 or more: 8 means a slope of 1:8": "la pente doit être de 1 ou plus : 8 veut dire une pente de 1:8",

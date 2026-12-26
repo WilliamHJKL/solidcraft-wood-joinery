@@ -167,7 +167,10 @@ impl Joints {
             None => {
                 let picked = selected_bodies()?;
                 if picked.is_empty() {
-                    return Err(invalid("joint", format!("select the boards of the joint, or type part of its folder name; {}", listed())));
+                    if names.is_empty() {
+                        return Err(invalid("joint", listed()));
+                    }
+                    return Err(invalid("joint", "choose the joint in the list, or select its boards".to_owned()));
                 }
                 live.iter()
                     .copied()

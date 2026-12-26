@@ -2132,6 +2132,10 @@
           {
             "kind": "menu",
             "name": "Refresh the Joints panel"
+          },
+          {
+            "kind": "ribbon",
+            "name": "Refresh the Joints panel"
           }
         ],
         "input_schema": {
@@ -2213,7 +2217,8 @@
           "replace-joint",
           "repeat-joint",
           "delete-joint",
-          "update-joints"
+          "update-joints",
+          "panel-refresh"
         ]
       }
     ],

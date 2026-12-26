@@ -62,7 +62,7 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
    buttons with a drop-down as the *Joinery* workspace: *Tenons* (mortise and tenon, loose tenon),
    *Grooves* (groove, tongue and groove, housing), *Corners* (miter, half lap, scarf, box joint,
    dovetails), *Dowels and screws* (dowels, biscuits, screws) and *Joints* (edit, replace, repeat or
-   delete a joint, update joints). Open a design, select two boards, then choose a command.
+   delete a joint, update joints, refresh the Joints panel). Open a design, select two boards, then choose a command.
 
 Each form is in sections: **Boards** first, with *Move the first board into place*, then the joint's
 own sizes. Sections that are seldom needed start folded: **Spacing** for dowels, biscuits and
@@ -674,9 +674,8 @@ boards and their state. Its status line says whether the joints need an update.
   0.53 and later; before, they take the boards selected in the view). **A double click on a row**
   opens that joint's form, as Edit does (SolidCraft 0.51 and later).
 
-Drag the panel's title to dock it at the bottom or on the left. Closed it? The Plugins menu (click
-the *Plugins* group's label) › Wood joinery › *Refresh the Joints panel* opens it again, and so does
-entering the *Joinery* workspace.
+Drag the panel's title to dock it at the bottom or on the left. Closed it? Joints ▾ in the ribbon
+› *Refresh the Joints panel* opens it again, and so does entering the *Joinery* workspace.
 
 ## The Joinery workspace
 
