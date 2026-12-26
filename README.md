@@ -65,7 +65,8 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
 Each form is in sections: **Boards** first, with *Move the first board into place*, then the joint's
 own sizes. Sections that are seldom needed start folded: **Spacing** for dowels, biscuits and
 screws, **Pegs** for a tenon, and **Fine settings** (clearances, glue relief, the bodies added) in
-every form. Click a heading to open it; a folded field keeps its value. Hover a field for what an
+every form. Click a heading to open it; a folded field keeps its value. The lists of a tenon's
+variants and of dovetail layouts show a picture of each. Hover a field for what an
 empty field gives; *More about this field* opens its section of this page.
 
 Install one language only: both packages are the same plugin, with the same id.

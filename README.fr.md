@@ -77,7 +77,8 @@ Chaque formulaire est en sections : **Pièces** d'abord, avec *Mettre d'abord la
 place*, puis les cotes de l'assemblage. Les sections rarement utiles sont repliées à l'ouverture :
 **Répartition** pour les tourillons, lamelles et vis, **Chevilles** pour un tenon, et **Réglages
 fins** (jeux, réserve de colle, corps ajoutés) dans chaque formulaire. Cliquez un titre pour
-l'ouvrir ; un champ replié garde sa valeur. Survolez un champ pour savoir ce que donne un champ
+l'ouvrir ; un champ replié garde sa valeur. Les listes des variantes du tenon et des tracés de
+queues d'aronde montrent une image de chacun. Survolez un champ pour savoir ce que donne un champ
 vide ; *En savoir plus* ouvre sa section de cette page.
 
 N'installez qu'une seule langue : les deux paquets sont le même plugin, avec le même identifiant.

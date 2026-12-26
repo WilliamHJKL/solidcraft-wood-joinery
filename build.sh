@@ -23,8 +23,10 @@ if len(data.encode()) > 64 * 1024:
     raise SystemExit('the manifest is over the 64 KiB limit of SolidCraft')
 open(sys.argv[2], 'w', encoding='utf-8').write(data)
 " target/plugin-full.json dist/wood-joinery/plugin.json
-# The command icons (SolidCraft 0.44 and later draw them; older versions ignore them).
+# The command icons (SolidCraft 0.44 and later draw them; older versions ignore them), and the
+# pictures beside some choices (0.50 and later; tools/choice_images.py draws them).
 cp -r plugin/icons dist/wood-joinery/icons
+cp -r plugin/images dist/wood-joinery/images
 pack() { # pack <folder> <zip>
     python3 -c "
 import os, sys, zipfile
@@ -38,8 +40,9 @@ def add(z, src, arc):
 with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
     for name in ('plugin.json', 'plugin.wasm'):
         add(z, sys.argv[1] + '/' + name, 'wood-joinery/' + name)
-    for name in sorted(os.listdir(sys.argv[1] + '/icons')):
-        add(z, sys.argv[1] + '/icons/' + name, 'wood-joinery/icons/' + name)
+    for folder in ('icons', 'images'):
+        for name in sorted(os.listdir(sys.argv[1] + '/' + folder)):
+            add(z, sys.argv[1] + '/' + folder + '/' + name, 'wood-joinery/' + folder + '/' + name)
 " "$1" "$2"
 }
 pack dist/wood-joinery dist/wood-joinery-en.zip
@@ -57,6 +60,7 @@ for locale in plugin/locales/*.json; do
         exit 1
     fi
     cp -r plugin/icons "dist/$lang/wood-joinery/icons"
+    cp -r plugin/images "dist/$lang/wood-joinery/images"
     pack "dist/$lang/wood-joinery" "dist/wood-joinery-$lang.zip"
 done
 # SolidCraft refuses a manifest over 64 KiB (16 KiB before 0.45; this plugin needs 0.46). Keep an

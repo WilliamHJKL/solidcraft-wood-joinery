@@ -84,19 +84,23 @@
               "oneOf": [
                 {
                   "const": "classic",
-                  "title": "Classic, blind"
+                  "title": "Classic, blind",
+                  "x-solidcraft-image": "images/mortise-tenon-classic.png"
                 },
                 {
                   "const": "haunched",
-                  "title": "Haunched, blind"
+                  "title": "Haunched, blind",
+                  "x-solidcraft-image": "images/mortise-tenon-haunched.png"
                 },
                 {
                   "const": "through",
-                  "title": "Through"
+                  "title": "Through",
+                  "x-solidcraft-image": "images/mortise-tenon-through.png"
                 },
                 {
                   "const": "bridle",
-                  "title": "Bridle (open slot)"
+                  "title": "Bridle (open slot)",
+                  "x-solidcraft-image": "images/mortise-tenon-bridle.png"
                 }
               ],
               "description": "Classic and haunched: a blind mortise. Through: the tenon goes right through the stile. Bridle: an open slot at the end of the stile.",
@@ -1358,11 +1362,13 @@
               "oneOf": [
                 {
                   "const": "cabinetmaker",
-                  "title": "Cabinetmaker"
+                  "title": "Cabinetmaker",
+                  "x-solidcraft-image": "images/dovetail-cabinetmaker.png"
                 },
                 {
                   "const": "joiner",
-                  "title": "Joiner"
+                  "title": "Joiner",
+                  "x-solidcraft-image": "images/dovetail-joiner.png"
                 }
               ],
               "description": "Cabinetmaker: narrow pins, a slope of 1:5. Joiner: tails and pins about as wide, a slope of 1:6.",
