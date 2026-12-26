@@ -443,10 +443,11 @@ pub(super) fn housing(params: &str) -> Result<String, PluginError> {
     .to_string())
 }
 
-/// The `domino` field: none for `custom` (Loose tenon) or `none` (Miter).
+/// The `domino` field: none for `custom` (Loose tenon), `none` or `auto` (Miter: the size left to
+/// the plugin).
 pub(super) fn domino_field(p: &Value) -> Result<Option<loose::Domino>, PluginError> {
     match p.get("domino").and_then(Value::as_str).map(choice) {
-        None | Some("") | Some("custom") | Some("none") => Ok(None),
+        None | Some("") | Some("custom") | Some("none") | Some("auto") => Ok(None),
         Some(name) => Ok(Some(loose::domino(name).ok_or_else(|| {
             let names: Vec<&str> = loose::DOMINOS.iter().map(|(n, _)| *n).collect();
             invalid("domino", format!("no Domino `{name}`; the sizes are {}", names.join(", ")))
@@ -507,16 +508,19 @@ pub(super) fn mitered(first: &str, second: &str) -> Result<bool, PluginError> {
 pub(super) fn miter(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, a, b, volume_a, volume_b, moved } = pair(&p, ("first", "second"), finger::align)?;
-    let keys = count(&p, "keys")?.unwrap_or(0);
     let domino = domino_field(&p)?;
+    // "By the board thickness": the plugin picks the Domino (see `miter::plan`).
+    let domino_auto = p.get("domino").and_then(Value::as_str).map(choice) == Some("auto");
+    let keys = count(&p, "keys")?.unwrap_or(0);
     let options = miter::Options {
         spline: length(&p, "spline")?,
         spline_depth: length(&p, "spline_depth")?,
         keys,
         domino,
+        domino_auto,
         // Festool's mitered frames: the first mortise tight, the second tight or wider.
         fit: fit_field(&p, loose::Fit::Tight)?,
-        domino_count: if domino.is_some() { count(&p, "count")? } else { None },
+        domino_count: if domino.is_some() || domino_auto { count(&p, "count")? } else { None },
         bodies: flag(&p, "tenon_bodies", true)?,
     };
     let plan = miter::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
@@ -562,6 +566,7 @@ pub(super) fn miter(params: &str) -> Result<String, PluginError> {
         "first": first,
         "second": second,
         "dominos": plan.dominos.as_ref().map_or(0, |d| d.mortises_first.len()),
+        "domino": plan.domino.filter(|_| plan.dominos.is_some()).map(|d| format!("{}x{}", d.thickness, d.length)),
         "domino_bodies": domino_bodies,
         // A row along the corner of a box: where it crosses the cut, from the outer corner.
         "domino_from_outer_corner_mm": plan.dominos.as_ref().filter(|d| !d.along_cut).map(|d| r(d.across)),

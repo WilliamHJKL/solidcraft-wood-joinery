@@ -393,7 +393,7 @@ The spline depth and the loose tenons show only when there is a spline.
 | Spline thickness | `spline` | 0: no spline. Otherwise a loose spline of that thickness across the cut, half way along it. It is a new body named `Miter spline 1`… |
 | Spline depth in each board | `spline_depth` | A third of the thinner board |
 | Loose tenons instead | `keys` | 0: one spline the length of the cut. Otherwise that many keys (up to 8), each half its share of the cut long, named `Miter key 1`… |
-| Festool Dominos across the cut | `domino` | `none`. Otherwise Dominos of that size, in place of a spline: see below |
+| Festool Dominos | `domino` | `none`. Otherwise Dominos of that size, in place of a spline: see below. `auto` (*By the board thickness*) picks the biggest Domino at most a third of the thinner board thick whose row fits the cut, and the reply names it (`domino`): a 4 x 20 in an 18 mm box |
 | Number of Dominos | `count` | As many as fit along the cut of a frame, with half a Domino's width of wood between two; one every 120 mm or so up the corner of a box. At most 8 |
 | Second mortise width | `domino_fit` | `tight`, as Festool cuts a frame. `medium` or `wide` widen the second board's mortises along the row |
 | Add the Dominos as bodies | `tenon_bodies` | Yes: bodies named `Domino 1`… |

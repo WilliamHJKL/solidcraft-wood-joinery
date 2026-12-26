@@ -428,7 +428,7 @@ y a une languette.
 | Épaisseur de la languette | `spline` | 0 : pas de languette. Sinon, une languette rapportée de cette épaisseur en travers de la coupe, à mi-longueur. C'est un nouveau corps nommé `Miter spline 1`… |
 | Profondeur dans chaque pièce | `spline_depth` | Un tiers de la pièce la plus mince |
 | Faux tenons à la place | `keys` | 0 : une languette sur toute la coupe. Sinon, autant de faux tenons (8 au plus), chacun de la moitié de sa part de coupe, nommés `Miter key 1`… |
-| Dominos Festool en travers de la coupe | `domino` | `none`, aucun. Sinon des Dominos de cette taille, à la place d'une languette : voir plus bas |
+| Dominos Festool | `domino` | `none`, aucun. Sinon des Dominos de cette taille, à la place d'une languette : voir plus bas. `auto` (*Selon l'épaisseur des pièces*) prend le plus gros Domino d'au plus le tiers de la pièce la plus mince dont la rangée tient dans la coupe, et la réponse le nomme (`domino`) : un 4 × 20 dans un caisson de 18 mm |
 | Nombre de Dominos | `count` | Autant qu'il en tient le long de la coupe d'un cadre, avec une demi-largeur de Domino de bois entre deux ; un tous les 120 mm environ le long de l'angle d'une boîte. 8 au plus |
 | Largeur de la 2e mortaise | `domino_fit` | `tight`, serrée, comme Festool pour un cadre. `medium` ou `wide` élargissent les mortaises de la deuxième pièce dans le sens de la rangée |
 | Ajouter les Dominos comme corps | `tenon_bodies` | Oui : des corps nommés `Domino 1`… |

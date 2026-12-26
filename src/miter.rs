@@ -26,6 +26,8 @@ pub struct Plan {
     pub splines: Vec<(Tool, f64)>,
     /// Dominos square to the cut, in place of a spline.
     pub dominos: Option<Dominos>,
+    /// The Domino the row is made of, as given or as picked by `domino_auto`.
+    pub domino: Option<Domino>,
 }
 
 /// Dominos across a miter. Each shape is built along the axes, then turned as `turn` is, about
@@ -81,6 +83,14 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     (outer[a], inner[a]) = if centre(&second, a) > centre(&first, a) { (first.min[a], first.max[a]) } else { (first.max[a], first.min[a]) };
     (outer[b], inner[b]) = if centre(&first, b) > centre(&second, b) { (second.min[b], second.max[b]) } else { (second.max[b], second.min[b]) };
     let (ta, tb) = (first.size(a), second.size(b));
+    // The thinner board's own thickness: its smallest side, also for two boards lying flat.
+    let thinnest = first.size(thin(&first)).min(second.size(thin(&second)));
+    if o.domino.is_none() && o.domino_auto {
+        if o.spline.is_some_and(|t| t > 0.0) {
+            return Err("a miter takes a spline or Dominos, not both; set the spline to 0".into());
+        }
+        return auto_domino(first, second, o, thinnest);
+    }
     let diagonal = (ta * ta + tb * tb).sqrt();
     let w = [(inner[0] - outer[0]) / diagonal, (inner[1] - outer[1]) / diagonal, (inner[2] - outer[2]) / diagonal];
 
@@ -188,7 +198,23 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         angle: tb.atan2(ta).to_degrees(),
         cut_first: 0.5 * ta * tb * first.size(l),
         cut_second: 0.5 * ta * tb * second.size(l),
+        domino: o.domino,
     })
+}
+
+/// The Domino a miter takes when its size is left to the plugin: at most a third of the thinner
+/// board thick, as a loose tenon, and the thickest, then the longest, whose row fits the cut.
+fn auto_domino(first: Aabb, second: Aabb, o: &Options, thinnest: f64) -> Result<Plan, String> {
+    let mut sizes: Vec<Domino> = crate::loose::DOMINOS.iter().map(|(_, d)| *d).filter(|d| d.thickness <= thinnest / 3.0 + 1e-9).collect();
+    sizes.sort_by(|x, y| y.thickness.total_cmp(&x.thickness).then(y.length.total_cmp(&x.length)));
+    let mut last = format!("boards {thinnest:.1} mm thick are too thin for the smallest Domino, 4 mm thick (12 mm at least)");
+    for d in sizes {
+        match plan(first, second, &Options { domino: Some(d), domino_auto: false, ..*o }) {
+            Ok(p) => return Ok(p),
+            Err(e) => last = e,
+        }
+    }
+    Err(format!("no Domino fits this miter: {last}"))
 }
 
 /// The corner as `plan` reads it, for the Dominos.
@@ -331,6 +357,8 @@ pub struct Options {
     pub keys: u32,
     /// Festool Dominos square to the cut, in place of a spline.
     pub domino: Option<Domino>,
+    /// Dominos were asked for without their size: `plan` picks it (see `auto_domino`).
+    pub domino_auto: bool,
     /// How many Dominos. Default: as many as fit along the cut of a flat frame with half a Domino's width between two, one every
     /// 120 mm or so along a box's corner.
     pub domino_count: Option<u32>,
@@ -348,6 +376,23 @@ mod tests {
     /// Two 18 x 100 boards drawn through each other at a corner: one along X, one along Y.
     fn corner() -> (Aabb, Aabb) {
         (bx([0.0, 0.0, 0.0], [300.0, 18.0, 100.0]), bx([0.0, 0.0, 0.0], [18.0, 300.0, 100.0]))
+    }
+
+    #[test]
+    fn dominos_left_to_the_plugin_are_the_biggest_that_fit() {
+        // 18 mm boards: at most 6 mm thick, so a 6 x 40 if it fits the corner of a box.
+        let (x, y) = corner();
+        let auto = Options { domino_auto: true, fit: Fit::Tight, bodies: true, ..Options::default() };
+        let p = plan(x, y, &auto).unwrap();
+        let d = p.domino.unwrap();
+        assert!(d.thickness <= 6.0 && p.dominos.is_some(), "{d:?}");
+        assert_eq!(p, plan(x, y, &Options { domino: Some(d), ..auto }).unwrap());
+        // A size given is kept.
+        let given = plan(x, y, &Options { domino: crate::loose::domino("4x20"), ..auto }).unwrap();
+        assert_eq!(given.domino, crate::loose::domino("4x20"));
+        // 10 mm boards take no Domino: 4 mm is more than a third of them.
+        let thin = (bx([0.0, 0.0, 0.0], [300.0, 10.0, 100.0]), bx([0.0, 0.0, 0.0], [10.0, 300.0, 100.0]));
+        assert!(plan(thin.0, thin.1, &auto).unwrap_err().contains("too thin"));
     }
 
     #[test]

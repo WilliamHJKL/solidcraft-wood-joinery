@@ -1019,6 +1019,10 @@
                   "title": "None"
                 },
                 {
+                  "const": "auto",
+                  "title": "By the board thickness"
+                },
+                {
                   "const": "4x20",
                   "title": "4 × 20 (DF 500)"
                 },
@@ -1071,7 +1075,7 @@
                   "title": "14 × 140 (DF 700)"
                 }
               ],
-              "description": "Dominos square to the cut, half their length in each board, in place of a spline.",
+              "description": "Dominos square to the cut, half their length in each board, in place of a spline. By the board thickness: the biggest, at most a third of the thinner board thick, whose row fits the cut.",
               "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#festool-dominos"
             },
             "count": {

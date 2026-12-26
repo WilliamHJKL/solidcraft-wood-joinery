@@ -218,7 +218,6 @@
   "Keys instead of one spline": "Clés au lieu d'une languette",
   "0: one spline the length of the cut. 1 to 8: that many short keys.": "0 : une languette sur toute la coupe. 1 à 8 : autant de clés courtes.",
   "Festool Dominos": "Dominos Festool",
-  "Dominos square to the cut, half their length in each board, in place of a spline.": "Des Dominos d'équerre à la coupe, la moitié de leur longueur dans chaque pièce, à la place d'une languette.",
   "Number of Dominos": "Nombre de Dominos",
   "Empty: as many as fit.": "Vide : autant qu'il en tient.",
   "Off: the slope starts on the face away from the origin.": "Décoché : la pente part de la face opposée à l'origine.",
@@ -287,5 +286,7 @@
   "Fine settings": "Réglages fins",
   "Spacing": "Répartition",
   "Reinforcement": "Renfort d'onglet",
-  "Fingers": "Queues droites"
+  "Fingers": "Queues droites",
+  "By the board thickness": "Selon l'épaisseur des pièces",
+  "Dominos square to the cut, half their length in each board, in place of a spline. By the board thickness: the biggest, at most a third of the thinner board thick, whose row fits the cut.": "Des Dominos d'équerre à la coupe, la moitié de leur longueur dans chaque pièce, à la place d'une languette. Selon l'épaisseur des pièces : le plus gros, d'au plus le tiers de la pièce la plus mince, dont la rangée tient dans la coupe."
 }

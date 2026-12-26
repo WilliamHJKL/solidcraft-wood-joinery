@@ -1228,6 +1228,19 @@ def main():
             return sorted(round((b["bbox"]["min"][axis] + b["bbox"]["max"][axis]) / 2, 3) for b in result["bodies"] if b["name"].startswith(prefix))
 
         bl = {"first": "Bottom", "second": "Left"}
+
+        # Dominos "by the board thickness" (0.27): the plugin picks the biggest Domino at most a
+        # third of the 18 mm boards thick whose row fits, and says which; the joint is the one that
+        # size makes when it is given.
+        auto = c.cli("miter_auto_reply", [*frame, c.run("miter", {**two, "domino": "auto"})])[-1]["result"]
+        size = auto.get("domino")
+        c.report(size in ("6x40", "5x30", "4x20") and auto.get("dominos", 0) > 0, f"Dominos by the board thickness in 18 mm boards: {auto.get('dominos')} of {size}")
+        made = [[(b["name"], round(b["volume_mm3"], 1)) for b in c.cli(f"miter_auto_{i}", [*frame, c.run("miter", {**two, "domino": d}), MEASURE])[-1]["bodies"]]
+                for i, d in enumerate(("auto", size))]
+        c.report(made[0] == made[1], f"the same joint as {size} given: {[n for n, _ in made[0]]}")
+        c.refuse_entry("miter_auto_spline", "Dominos by the thickness and a spline", frame, "miter", {**two, "domino": "auto", "spline": 4}, "not both")
+        thin = [box("A", [0, 0, 0], (300, 10, 100), first=True), box("B", [0, 0, 0], (10, 300, 100))]
+        c.refuse_entry("miter_auto_thin", "Dominos by the thickness in 10 mm boards", thin, "miter", {**two, "domino": "auto"}, "too thin")
         edges = {"front_distance": 37, "back_distance": 35, "max_pitch": 96}
         # 508 mm between the first and the last: six spaces of 84.667 mm.
         seven = [round(37 + 508 / 6 * k, 3) for k in range(7)]
