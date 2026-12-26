@@ -74,7 +74,7 @@ pas dessiner un tel formulaire.
    Assemblages). Ouvrez un fichier, sélectionnez deux pièces, puis choisissez une commande.
 
 À partir de SolidCraft 0.49.1, chaque formulaire montre d'abord les pièces, puis les cotes, puis
-les options, avec *Aligner d'abord les pièces* en dernier. Les versions plus anciennes montrent
+les options, avec *Mettre d'abord la première pièce en place* en dernier. Les versions plus anciennes montrent
 les mêmes champs triés par leur nom interne, en anglais.
 
 N'installez qu'une seule langue : les deux paquets sont le même plugin, avec le même identifiant.
@@ -121,9 +121,9 @@ suivants) :
 Pour une rainure, sélectionnez une face plane et laissez vides Pièce et Face : la rainure se
 fait dans cette face.
 
-## Aligner d'abord les pièces
+## Mettre d'abord la première pièce en place
 
-Chaque assemblage a une case **Aligner d'abord les pièces** (`align` dans un script). Cochée,
+Chaque assemblage a une case **Mettre d'abord la première pièce en place** (`align` dans un script). Cochée,
 elle fait déplacer la première pièce à sa place avant l'usinage. La deuxième pièce ne bouge
 jamais. Le déplacement et l'assemblage font une seule étape d'annulation.
 
@@ -150,10 +150,10 @@ montant. La boîte englobante de la traverse comprend alors ses tenons : une fic
 vraie longueur de la pièce brute.
 
 Le bout de la traverse doit toucher une face du montant avant de lancer la commande, sauf si
-vous cochez **Aligner d'abord les pièces**.
+vous cochez **Mettre d'abord la première pièce en place**.
 
-La liste du formulaire affiche le nom français suivi de la valeur d'un script entre parenthèses,
-par exemple « à renfort (haunched) ».
+La liste du formulaire affiche les noms français ; un script donne la valeur de la première colonne,
+la même dans toutes les langues.
 
 | Assemblage | Ce qu'il réalise |
 |---|---|
@@ -162,12 +162,13 @@ par exemple « à renfort (haunched) ».
 | `through` : traversant | Un tenon qui traverse tout le montant. |
 | `bridle` : enfourchement | Une fente ouverte au bout du montant. La languette fait toute la largeur de la traverse. |
 
-Le formulaire affiche chaque règle dans le titre du champ, et les valeurs fixes dans les
+Le formulaire donne chaque règle dans l'infobulle du champ, et les valeurs fixes dans les
 champs : 2 mm de réserve de colle, pas de jeu, pas de décalage. Il n'affiche un champ que
 lorsqu'il sert : le renfort pour `haunched`, les coins pour `through`, le diamètre des chevilles
 et la cheville à tire dès qu'il y a des chevilles. Un script qui donne un champ masqué le voit
 ignoré. SolidCraft vérifie aussi les valeurs d'un script d'après le formulaire : chaque pièce
-est une liste d'un nom (`["Rail"]`), et un choix s'écrit comme le paquet l'affiche.
+est une liste d'un nom (`["Rail"]`), et un choix s'écrit par sa valeur de script,
+`haunched`, quelle que soit la langue.
 
 Toutes les cotes sont facultatives, en millimètres. Un champ vide suit les usages de la
 menuiserie :
@@ -273,7 +274,7 @@ croisillons d'un casier, perdent chacune la moitié de leur hauteur. Deux pièce
 prolongement l'une de l'autre donnent un mi-bois en bout.
 
 Des pièces qui se croisent doivent se chevaucher dans le modèle : dessinez chaque pièce à sa
-taille complète, l'une à travers l'autre. **Aligner d'abord les pièces** ramène dans le même
+taille complète, l'une à travers l'autre. **Mettre d'abord la première pièce en place** ramène dans le même
 plan une pièce posée au-dessus ou au-dessous de l'autre.
 
 Deux pièces dans le même alignement n'ont pas besoin de se chevaucher : dessinées chant contre
@@ -489,7 +490,7 @@ sauf si vous en donnez une autre, puis les deux sont coupées. L'ensemble perd d
 | Largeur de la clef | `key_width` | La moitié de l'épaisseur des pièces, au plus un tiers du chevauchement. Affiché quand la clef est cochée |
 | Pente 1:N de pièces jointives | `slope` | 8. Des pièces qui se chevauchent déjà gardent leur chevauchement |
 
-Avec **Aligner d'abord les pièces**, la première pièce est déplacée pour que les deux se
+Avec **Mettre d'abord la première pièce en place**, la première pièce est déplacée pour que les deux se
 chevauchent de huit épaisseurs, alignées en largeur et en épaisseur.
 
 ![Une enture à redans : deux pièces en crochet et la clef entre elles, une pièce dessinée en transparence](docs/scarf-key.png)

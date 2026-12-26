@@ -216,8 +216,9 @@ def main():
         # Every form must be one the dialog can draw: numbers, whole numbers, checkboxes, text,
         # `enum` lists, fields shown or greyed by condition, and fields that pick a board in the
         # view (SolidCraft 0.48), which take exactly `maxItems` and the `x-solidcraft-selection`
-        # note. The dialog refuses the whole entry for any other keyword.
-        notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when"}
+        # note. The dialog refuses the whole entry for any other keyword. A field may also carry a
+        # "More about this field" link (SolidCraft 0.50).
+        notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when", "x-solidcraft-help"}
         allowed = {"number": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
                    "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum", "oneOf"},
                    "array": {"minItems", "maxItems", "x-solidcraft-selection"}}
@@ -244,7 +245,7 @@ def main():
                        and entries[h]["input_schema"].get("additionalProperties") is not True]
             c.report(bool(hooks) and not refused, f"the workspace hook of {package.parent.name}/{package.name} accepts {{\"workspace\": …}}: {hooks}" + (f", refused by {refused}" if refused else ""))
             # From 0.49.1, a form shows its fields in the order the manifest lists them: the boards,
-            # then the sizes, then the options, and "Align the boards first" last in every form.
+            # then the sizes, then the options, and "Move the first board into place" last in every form.
             unordered = [e["name"] for e in manifest["runtime"]["entries"]
                          if e["input_schema"].get("x-solidcraft-field-order") != "declared"
                          or ("align" in e["input_schema"]["properties"] and [k for k in e["input_schema"]["properties"] if k != "replaces"][-1] != "align")
@@ -483,7 +484,7 @@ def main():
         # A half lap whose first board lies 30 mm above the second one.
         above = [box("A", [0, 0, 30], (300, 45, 18), first=True), cross[1]]
         c.change("align_lap", "half lap that aligns the boards first", above, "half-lap", {**two, "align": True}, {"A": -45 * 45 * 9, "B": -45 * 45 * 9})
-        c.refuse_entry("align_lap_off", "the same boards without align", above, "half-lap", two, "Align the boards first")
+        c.refuse_entry("align_lap_off", "the same boards without align", above, "half-lap", two, "Move the first board into place")
         c.refuse_entry("align_lap_beside", "align on boards that do not cross", [box("A", [0, 300, 30], (300, 45, 18), first=True), cross[1]], "half-lap", {**two, "align": True}, "do not cross")
 
         # Two cabinet panels, taller than they are long. The side is drawn along X, turned 90 degrees

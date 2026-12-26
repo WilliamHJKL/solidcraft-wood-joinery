@@ -63,7 +63,7 @@ haunched tenon, for example), and SolidCraft 0.45 and earlier cannot draw such a
    Joints panel). Open a design, select two boards, then choose a command.
 
 From SolidCraft 0.49.1, each form shows the boards first, then the sizes, then the options, with
-*Align the boards first* last. Earlier versions sort the same fields by their internal name.
+*Move the first board into place* last. Earlier versions sort the same fields by their internal name.
 
 Install one language only: both packages are the same plugin, with the same id.
 
@@ -105,9 +105,9 @@ Every command picks its boards as Extrude picks its profiles (SolidCraft 0.48 an
 For a groove, select one flat face and leave both Board and Face empty: the groove goes in that
 face.
 
-## Align the boards first
+## Move the first board into place
 
-Every joint has an **Align the boards first** box (`align` in a script). With it on, the plugin
+Every joint has a **Move the first board into place** box (`align` in a script). With it on, the plugin
 moves the first board into place before it cuts. The second board never moves. The move and
 the joint are one undo step.
 
@@ -133,24 +133,24 @@ to the end of the rail and cuts the matching mortise in the stile. The rail's bo
 includes its tenons, so a cut list reads the true length of the blank.
 
 The end of the rail must touch a face of the stile before you run the command, unless you
-tick **Align the boards first**.
+tick **Move the first board into place**.
 
-The list in the form shows these values as a script takes them.
+The form shows the words in brackets; a script gives the value in the first column.
 
 | Joint | What it makes |
 |---|---|
-| `classic` (default) | A blind mortise. The tenon has a shoulder on each edge. |
-| `haunched` | A blind mortise with a short haunch, on the rail edge nearest the end of the stile. |
-| `through` | A tenon through the whole stile. |
-| `bridle` | An open slot at the end of the stile. The tongue runs the full width of the rail. |
+| `classic` (Classic, blind; the default) | A blind mortise. The tenon has a shoulder on each edge. |
+| `haunched` (Haunched, blind) | A blind mortise with a short haunch, on the rail edge nearest the end of the stile. |
+| `through` (Through) | A tenon through the whole stile. |
+| `bridle` (Bridle) | An open slot at the end of the stile. The tongue runs the full width of the rail. |
 
 Every size is optional, in millimetres. An empty field follows common cabinetmaking practice.
-The form shows each rule in the field's title, and the fixed defaults in the fields: 2 mm of
+The form gives each rule in the field's tooltip, and the fixed defaults in the fields: 2 mm of
 glue relief, no clearance, no offset. It shows a field only when it applies: the haunch for
 `haunched`, the wedges for `through`, the peg diameter and drawbore once there are pegs. A
 script that gives a hidden field has it left out. SolidCraft also checks a script's values
-against the form: each board is a list of one name (`["Rail"]`), and a choice is given as the
-package lists it.
+against the form: each board is a list of one name (`["Rail"]`), and a choice is given by its
+script value, `haunched`, in every language.
 
 | Field | Script name | Empty means |
 |---|---|---|
@@ -246,7 +246,7 @@ Boards standing on edge that cross, as in an egg-crate divider, each lose half t
 instead.
 
 Boards that cross must overlap in the model: draw each board at its full size, one through the
-other. **Align the boards first** brings a board that lies above or below the other into the
+other. **Move the first board into place** brings a board that lies above or below the other into the
 same plane.
 
 Two boards along the same line need not overlap: drawn edge to edge (a shiplap) or end to end
@@ -450,7 +450,7 @@ both are cut. The two boards are then shorter end to end by that length.
 | Key width | `key_width` | Half the boards' thickness, at most a third of the overlap. Shown when the key is on |
 | Slope 1:N for boards that only meet | `slope` | 8. Boards that already overlap keep their overlap |
 
-With **Align the boards first**, the first board is moved so that the two overlap by eight
+With **Move the first board into place**, the first board is moved so that the two overlap by eight
 thicknesses, level across their width and thickness.
 
 ![A tabled scarf: two hooked boards and the key between them, one board drawn see-through](docs/scarf-key.png)

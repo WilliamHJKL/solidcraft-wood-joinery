@@ -91,7 +91,7 @@ pub fn slide(first: &Aabb, second: &Aabb, overlap: Option<f64>, unlimited: bool)
 /// The refusal for boards too far apart to be moved without Align.
 pub fn far(gap: f64) -> String {
     format!(
-        "the boards are {gap:.0} mm apart, more than the {:.0} mm the plugin closes by itself; tick \"Align the boards first\" to bring them together",
+        "the boards are {gap:.0} mm apart, more than the {:.0} mm the plugin closes by itself; tick \"Move the first board into place\" to bring them together",
         crate::boards::FARTHEST
     )
 }
@@ -111,7 +111,7 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
     match apart.as_slice() {
         [] => {}
         [a] if *a == n => {
-            return Err("the two boards lie one on the other: tick \"Align the boards first\", or move one into the other, where the joint goes".into())
+            return Err("the two boards lie one on the other: tick \"Move the first board into place\", or move one into the other, where the joint goes".into())
         }
         [a] if Some(*a) == long_axis(&first) && long_axis(&first) == long_axis(&second) => {
             return Err("the two boards meet end to end without overlapping: a half lap needs them to overlap by the length of the lap, so move one along the other by that length (often the width of the boards)".into())
@@ -289,7 +289,7 @@ mod tests {
     fn boards_that_only_touch_are_told_what_to_do() {
         let a = bx([0.0, 0.0, 0.0], [300.0, 45.0, 18.0]);
         let on_top = bx([100.0, -100.0, 18.0], [45.0, 300.0, 18.0]);
-        assert!(plan(a, on_top, &Options::default()).unwrap_err().contains("Align the boards first"));
+        assert!(plan(a, on_top, &Options::default()).unwrap_err().contains("Move the first board into place"));
         let end_to_end = bx([300.0, 0.0, 0.0], [300.0, 45.0, 18.0]);
         assert!(plan(a, end_to_end, &Options::default()).unwrap_err().contains("overlap by the length of the lap"));
         // Stacked boards on edge are aligned along their height.

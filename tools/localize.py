@@ -46,7 +46,8 @@ def texts(manifest):
         for slot in entry.get("slots", []):
             yield slot, "name"
         for prop in entry["input_schema"].get("properties", {}).values():
-            for key in ("title", "description"):
+            # The "More about this field" link opens the README in the package's language.
+            for key in ("title", "description", "x-solidcraft-help"):
                 if key in prop:
                     yield prop, key
             for option in prop.get("oneOf", []):

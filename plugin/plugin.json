@@ -29,7 +29,8 @@
           "title": "Wide"
         }
       ],
-      "description": "The first mortise is tight. medium: 6 mm wider on the DF 500, 3 mm on the DF 700. wide: 10 mm, or 3 mm."
+      "description": "The first mortise is tight. Medium: 6 mm wider on the DF 500, 3 mm on the DF 700. Wide: 10 mm, or 3 mm.",
+      "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#festool-dominos"
     }
   },
   "runtime": {
@@ -46,25 +47,27 @@
           "properties": {
             "rail": {
               "type": "array",
-              "title": "Rail (empty = selection)",
+              "title": "Rail",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "stile": {
               "type": "array",
-              "title": "Stile (empty = selection)",
+              "title": "Stile",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "variant": {
               "type": "string",
@@ -87,70 +90,81 @@
                   "const": "bridle",
                   "title": "Bridle (open slot)"
                 }
-              ]
+              ],
+              "description": "Classic and haunched: a blind mortise. Through: the tenon goes right through the stile. Bridle: an open slot at the end of the stile.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#mortise-and-tenon"
             },
             "thickness": {
               "type": "number",
-              "title": "Tenon thickness (empty = 1/3 of the rail)",
+              "title": "Tenon thickness",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: a third of the rail thickness."
             },
             "length": {
               "type": "number",
-              "title": "Tenon length (empty = 3/4 of the stile)",
-              "description": "A through tenon or a bridle: empty runs through the stile, longer stands proud of it, to plane flush after glue-up.",
+              "title": "Tenon length",
+              "description": "Empty: three quarters of the stile, or the whole stile for a through tenon or a bridle. Longer than the stile, the tenon stands proud, to plane flush after glue-up.",
               "unit": "mm",
               "exclusiveMinimum": 0
             },
             "shoulder": {
               "type": "number",
-              "title": "Shoulder (empty = the cheek width, 1/5 of the rail at most)",
+              "title": "Shoulder",
               "unit": "mm",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Empty: the cheek width, at most a fifth of the rail width."
             },
             "haunch_width": {
               "type": "number",
-              "title": "Haunch width (empty = enough to keep the mortise 2 × the tenon from the stile end, 1/3 of the rail at most)",
+              "title": "Haunch width",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "variant",
                 "eq": "haunched"
-              }
+              },
+              "description": "Empty: enough to keep the mortise twice the tenon thickness from the end of the stile, at most a third of the rail width.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#mortise-and-tenon"
             },
             "haunch_depth": {
               "type": "number",
-              "title": "Haunch depth (empty = tenon thickness, 0.4 of the tenon at most)",
+              "title": "Haunch depth",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "variant",
                 "eq": "haunched"
-              }
+              },
+              "description": "Empty: the tenon thickness, at most 0.4 of the tenon length."
             },
             "glue_relief": {
               "type": "number",
               "title": "Glue relief",
               "unit": "mm",
               "minimum": 0,
-              "default": 2
+              "default": 2,
+              "description": "Extra depth at the bottom of the mortise, for the glue."
             },
             "clearance": {
               "type": "number",
               "title": "Clearance",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "Play around the tenon in the mortise. 0: a tight fit."
             },
             "offset": {
               "type": "number",
               "title": "Offset from the centre",
               "unit": "mm",
-              "default": 0
+              "default": 0,
+              "description": "Moves the tenon across the rail thickness. 0: centred."
             },
             "double": {
               "type": "boolean",
-              "title": "Double tenon"
+              "title": "Double tenon",
+              "description": "Two tenons side by side across the rail, each a fifth of its thickness, each in its own mortise."
             },
             "position": {
               "type": "string",
@@ -169,18 +183,20 @@
                   "title": "Flush with the face farther from the origin"
                 }
               ],
-              "default": "centre"
+              "default": "centre",
+              "description": "Flush: the tenon is level with one face of the rail (a bare-faced tenon). The stile must then be wider than the rail on that side."
             },
             "pegs": {
               "type": "integer",
-              "title": "Pegs (0 to 2)",
+              "title": "Pegs",
               "minimum": 0,
               "maximum": 2,
-              "default": 0
+              "default": 0,
+              "description": "1 peg half way along the tenon, or 2 on a diagonal. Each peg is a new body."
             },
             "peg_diameter": {
               "type": "number",
-              "title": "Peg diameter (empty = 6 or 8)",
+              "title": "Peg diameter",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
@@ -189,11 +205,12 @@
                   1,
                   2
                 ]
-              }
+              },
+              "description": "Empty: 6 mm, or 8 mm for a tenon 30 mm long or more."
             },
             "drawbore": {
               "type": "number",
-              "title": "Drawbore (0 = plain; 1 to 2)",
+              "title": "Drawbore",
               "unit": "mm",
               "minimum": 0,
               "default": 0,
@@ -203,54 +220,62 @@
                   1,
                   2
                 ]
-              }
+              },
+              "description": "How much nearer the shoulder the hole in the tenon is, 1 to 2 mm, so the peg pulls the joint tight. 0: plain pegs.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#mortise-and-tenon"
             },
             "wedges": {
               "type": "integer",
-              "title": "Wedges (0 to 2)",
+              "title": "Wedges",
               "minimum": 0,
               "maximum": 2,
               "default": 0,
               "x-solidcraft-visible-when": {
                 "field": "variant",
                 "eq": "through"
-              }
+              },
+              "description": "1 or 2 wedges in the end of the tenon. Each wedge is a new body."
             },
             "wedge_thickness": {
               "type": "number",
-              "title": "Wedge thickness (empty = 4)",
+              "title": "Wedge thickness",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "variant",
                 "eq": "through"
-              }
+              },
+              "description": "Empty: 4 mm."
             },
             "flare": {
               "type": "boolean",
-              "title": "Flared mortise (with wedges)",
+              "title": "Flared mortise",
               "description": "The mortise flares toward the far face by half the wedges' thickness on each side, and the tenon, spread by its wedges, fills it.",
               "default": true,
               "x-solidcraft-visible-when": {
                 "field": "variant",
                 "eq": "through"
-              }
+              },
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#mortise-and-tenon"
             },
             "no_grain": {
               "type": "boolean",
-              "title": "Stile without grain (plywood, MDF)",
-              "description": "No warning of a mortise across the grain of the stile."
+              "title": "Stile without grain",
+              "description": "Plywood or MDF: no warning of a mortise across the grain."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         },
@@ -285,25 +310,27 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "domino": {
               "type": "string",
@@ -367,7 +394,8 @@
                   "title": "14 × 140 (DF 700)"
                 }
               ],
-              "description": "A Domino gives the tenon's thickness, width and length, and rounded ends. custom: the sizes below."
+              "description": "A Domino size sets the tenon's thickness, width and length, with rounded ends. Custom sizes: the fields below.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#festool-dominos"
             },
             "domino_fit": {
               "$ref": "#/$defs/domino_fit",
@@ -381,62 +409,71 @@
             },
             "thickness": {
               "type": "number",
-              "title": "Tenon thickness (empty = 5 to 10, by thickness)",
+              "title": "Tenon thickness",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "domino",
                 "eq": "custom"
-              }
+              },
+              "description": "Empty: 5, 6, 8 or 10 mm, by the thickness of the boards."
             },
             "width": {
               "type": "number",
-              "title": "Tenon width (empty = by the joint)",
+              "title": "Tenon width",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "domino",
                 "eq": "custom"
-              }
+              },
+              "description": "Empty: the width of the joint, less a shoulder on each side."
             },
             "length": {
               "type": "number",
-              "title": "Tenon length (empty = 5 thicknesses)",
+              "title": "Tenon length",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "domino",
                 "eq": "custom"
-              }
+              },
+              "description": "Empty: five thicknesses. Half goes in each board."
             },
             "count": {
               "type": "integer",
-              "title": "Number of tenons (empty = by length)",
+              "title": "Number of tenons",
               "minimum": 1,
-              "maximum": 40
+              "maximum": 40,
+              "description": "Empty: one, then one every 120 mm or so."
             },
             "glue_relief": {
               "type": "number",
               "title": "Glue relief",
               "unit": "mm",
               "minimum": 0,
-              "default": 1
+              "default": 1,
+              "description": "Extra depth at the bottom of each mortise, for the glue."
             },
             "tenon_bodies": {
               "type": "boolean",
               "title": "Add the tenons as bodies",
-              "default": true
+              "default": true,
+              "description": "Off: the mortises only."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -461,18 +498,20 @@
           "properties": {
             "body": {
               "type": "array",
-              "title": "Board (empty = selection)",
+              "title": "Board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view. Empty: the board of the selected face.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#groove"
             },
             "face": {
               "type": "string",
-              "title": "Face (empty = selection)",
+              "title": "Face",
               "oneOf": [
                 {
                   "const": "+x",
@@ -498,60 +537,68 @@
                   "const": "-z",
                   "title": "Bottom"
                 }
-              ]
+              ],
+              "description": "The face the groove is cut in. Empty: the selected face."
             },
             "panel": {
               "type": "array",
-              "title": "Panel that goes in (empty = none)",
+              "title": "Panel in the groove",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Optional: the panel that sits in the groove. The groove then takes its thickness plus the clearance, centred on it."
             },
             "clearance": {
               "type": "number",
-              "title": "Clearance with the panel (empty = 0.2)",
+              "title": "Clearance with the panel",
               "unit": "mm",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Empty: 0.2 mm."
             },
             "width": {
               "type": "number",
-              "title": "Width (empty = 1/3 of the face, 6 at most, or the panel)",
+              "title": "Width",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: a third of the face, 6 mm at most, or the panel's thickness plus the clearance."
             },
             "depth": {
               "type": "number",
-              "title": "Depth (empty = 8)",
+              "title": "Depth",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: 8 mm."
             },
             "offset": {
               "type": "number",
-              "title": "Offset from the edge (empty = centred, or on the panel)",
+              "title": "Offset from the edge",
               "unit": "mm",
-              "minimum": 0
+              "minimum": 0,
+              "description": "From the edge of the face nearest the origin. Empty: centred, or on the panel. 0 makes a rabbet."
             },
             "stop_start": {
               "type": "number",
               "title": "Stop at start",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "Wood left uncut at the end nearest the origin. 0: the groove runs out."
             },
             "stop_end": {
               "type": "number",
               "title": "Stop at end",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "Wood left uncut at the other end. 0: the groove runs out."
             },
             "along": {
               "type": "string",
-              "title": "Direction (empty = the long side)",
+              "title": "Direction",
               "oneOf": [
                 {
                   "const": "x",
@@ -565,14 +612,16 @@
                   "const": "z",
                   "title": "Bottom to top"
                 }
-              ]
+              ],
+              "description": "Empty: along the longer side of the face."
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -597,59 +646,68 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "Tongue board (empty = selection)",
+              "title": "Tongue board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Groove board (empty = selection)",
+              "title": "Groove board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "thickness": {
               "type": "number",
-              "title": "Tongue thickness (empty = 1/3, or 1/2 of a thinner board)",
+              "title": "Tongue thickness",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: a third of the boards, centred; half a thinner board, against its other face."
             },
             "depth": {
               "type": "number",
-              "title": "Tongue length (empty = 1/2 of the board)",
+              "title": "Tongue length",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: half the boards' thickness, at most 10 mm."
             },
             "glue_relief": {
               "type": "number",
               "title": "Glue relief",
               "unit": "mm",
               "minimum": 0,
-              "default": 1
+              "default": 1,
+              "description": "Extra depth at the bottom of the groove, for the glue."
             },
             "spline": {
               "type": "boolean",
-              "title": "Loose spline: groove both boards"
+              "title": "Loose spline",
+              "description": "Both boards are grooved, and a separate strip fills the two grooves."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -674,69 +732,80 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "Shelf (empty = selection)",
+              "title": "Shelf",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Side (empty = selection)",
+              "title": "Side",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "depth": {
               "type": "number",
-              "title": "Depth (empty = 1/3 of the side)",
+              "title": "Depth",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: a third of the side."
             },
             "clearance": {
               "type": "number",
-              "title": "Clearance around the shelf (empty = 0)",
+              "title": "Clearance around the shelf",
               "unit": "mm",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Empty: none, the housing is the shelf's thickness. Square housings only."
             },
             "stop_start": {
               "type": "number",
               "title": "Stop at start",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "Wood left uncut at the end nearest the origin. 0: the housing runs out."
             },
             "stop_end": {
               "type": "number",
               "title": "Stop at end",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "Wood left uncut at the other end. 0: the housing runs out."
             },
             "slope": {
               "type": "number",
-              "title": "Dovetail slope 1:N (0 = square)",
+              "title": "Dovetail slope 1:N",
               "minimum": 0,
               "default": 0,
-              "maximum": 10
+              "maximum": 10,
+              "description": "0: a square housing. 4 to 10: a sliding dovetail at that slope.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#housing"
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -761,52 +830,60 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "depth": {
               "type": "number",
-              "title": "Depth in the first board (empty = 1/2)",
+              "title": "Depth in the first board",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: half the thickness; the second board loses the rest."
             },
             "overlap": {
               "type": "number",
-              "title": "Overlap edge to edge (empty = 1/2 thickness) or end to end (empty = width)",
+              "title": "Overlap",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Boards edge to edge, empty: half their thickness. End to end, empty: the width of the first board."
             },
             "flip": {
               "type": "boolean",
-              "title": "Swap sides"
+              "title": "Swap sides",
+              "description": "Off: the first board is cut on its side away from the origin."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -831,36 +908,40 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "spline": {
               "type": "number",
-              "title": "Spline thickness (0 = no spline)",
+              "title": "Spline thickness",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "0: no spline. Otherwise a loose spline of that thickness across the cut.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#miter"
             },
             "spline_depth": {
               "type": "number",
-              "title": "Spline depth in each board (empty = 1/3)",
+              "title": "Spline depth",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
@@ -868,11 +949,12 @@
                   "field": "spline",
                   "eq": 0
                 }
-              }
+              },
+              "description": "In each board. Empty: a third of the thinner board."
             },
             "keys": {
               "type": "integer",
-              "title": "Loose tenons instead (0 = one spline)",
+              "title": "Keys instead of one spline",
               "minimum": 0,
               "maximum": 8,
               "default": 0,
@@ -881,11 +963,12 @@
                   "field": "spline",
                   "eq": 0
                 }
-              }
+              },
+              "description": "0: one spline the length of the cut. 1 to 8: that many short keys."
             },
             "domino": {
               "type": "string",
-              "title": "Festool Dominos across the cut",
+              "title": "Festool Dominos",
               "default": "none",
               "oneOf": [
                 {
@@ -945,11 +1028,12 @@
                   "title": "14 × 140 (DF 700)"
                 }
               ],
-              "description": "Dominos square to the cut, half their length in each board, in place of a spline. none: no Domino."
+              "description": "Dominos square to the cut, half their length in each board, in place of a spline.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#festool-dominos"
             },
             "count": {
               "type": "integer",
-              "title": "Number of Dominos (empty = as many as fit)",
+              "title": "Number of Dominos",
               "minimum": 1,
               "maximum": 8,
               "x-solidcraft-visible-when": {
@@ -957,7 +1041,8 @@
                   "field": "domino",
                   "eq": "none"
                 }
-              }
+              },
+              "description": "Empty: as many as fit."
             },
             "domino_fit": {
               "$ref": "#/$defs/domino_fit",
@@ -978,18 +1063,22 @@
                   "field": "domino",
                   "eq": "none"
                 }
-              }
+              },
+              "description": "Off: the mortises only."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1014,59 +1103,70 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "flip": {
               "type": "boolean",
-              "title": "Turn the slope over"
+              "title": "Turn the slope over",
+              "description": "Off: the slope starts on the face away from the origin."
             },
             "slope": {
               "type": "number",
-              "title": "Slope 1:N for boards that only meet (empty = 8)",
-              "minimum": 1
+              "title": "Slope 1:N",
+              "minimum": 1,
+              "description": "For boards that only meet; boards that overlap keep their overlap. Empty: 8.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#scarf-joint"
             },
             "key": {
               "type": "boolean",
-              "title": "Tabled, with a key"
+              "title": "Tabled, with a key",
+              "description": "A tabled scarf, locked by a key.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#scarf-joint"
             },
             "key_width": {
               "type": "number",
-              "title": "Key width along the boards (empty = half their thickness)",
+              "title": "Key width",
               "unit": "mm",
               "exclusiveMinimum": 0,
               "x-solidcraft-visible-when": {
                 "field": "key",
                 "eq": true
-              }
+              },
+              "description": "Along the boards. Empty: half their thickness."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1091,52 +1191,59 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "Finger board (empty = selection)",
+              "title": "Finger board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Socket board (empty = selection)",
+              "title": "Socket board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "count": {
               "type": "integer",
-              "title": "Number of divisions (empty = square fingers)",
+              "title": "Number of divisions",
               "minimum": 2,
-              "maximum": 60
+              "maximum": 60,
+              "description": "Fingers and gaps across the width. Empty: the odd number nearest to square fingers."
             },
             "swap": {
               "type": "boolean",
-              "title": "Start with a finger"
+              "title": "Start with a finger",
+              "description": "Off: the first board starts with a gap at the edge nearest the origin."
             },
             "clearance": {
               "type": "number",
-              "title": "Clearance (empty = 0)",
+              "title": "Clearance",
               "minimum": 0,
               "description": "Added to the width of each socket, half on each side: 0.1 to 0.2 for a machine-cut joint."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1161,19 +1268,20 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "Tail board (empty = selection)",
+              "title": "Tail board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Pin board (empty = selection)",
-              "description": "The board the tails go into: what is left of it between them are the pins (the tenons of a dovetail, not of a mortise and tenon).",
+              "title": "Pin board",
+              "description": "The tails go into it; the wood left between them is the pins. Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first.",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -1196,7 +1304,8 @@
                   "title": "Joiner"
                 }
               ],
-              "description": "cabinetmaker: a module of a fifth of the tail length, slope 1:5, narrow pins. joiner: tails and pins as wide at mid-length, about one board thickness, slope 1:6."
+              "description": "Cabinetmaker: narrow pins, a slope of 1:5. Joiner: tails and pins about as wide, a slope of 1:6.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#dovetails"
             },
             "wood": {
               "type": "string",
@@ -1216,44 +1325,51 @@
                   "title": "Hardwood"
                 }
               ],
-              "description": "softwood: a slope of 1:6, hardwood: 1:8, when the slope is left empty. any: the slope of the layout."
+              "description": "Sets the slope when it is empty: softwood 1:6, hardwood 1:8."
             },
             "count": {
               "type": "integer",
-              "title": "Number of tails (empty = by width)",
+              "title": "Number of tails",
               "minimum": 1,
-              "maximum": 20
+              "maximum": 20,
+              "description": "Empty: by the layout and the width."
             },
             "slope": {
               "type": "number",
-              "title": "Slope 1:N (empty = 5 for a cabinetmaker, 6 for a joiner; 5 to 8)",
+              "title": "Slope 1:N",
               "minimum": 4,
-              "maximum": 10
+              "maximum": 10,
+              "description": "Empty: 5 for a cabinetmaker, 6 for a joiner. Usual: 1:5 to 1:8.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#dovetails"
             },
             "pin": {
               "type": "number",
-              "title": "Pin width at its narrow end (empty = by the layout)",
-              "description": "A pin is the wood of the pin board between two tails.",
+              "title": "Pin width",
+              "description": "At its narrow end; a pin is the wood between two tails. Empty: by the layout.",
               "unit": "mm",
               "minimum": 2
             },
             "lap": {
               "type": "number",
-              "title": "Lap (0 = through; 4 or 5 for a drawer front)",
+              "title": "Lap",
               "unit": "mm",
               "minimum": 0,
-              "default": 0
+              "default": 0,
+              "description": "0: through dovetails. 4 or 5 mm on a drawer front: half-blind dovetails."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1278,95 +1394,115 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "diameter": {
               "type": "number",
-              "title": "Diameter (empty = 5 to 12, by thickness)",
+              "title": "Diameter",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: 5 to 12 mm, by the thickness of the boards."
             },
             "length": {
               "type": "number",
-              "title": "Dowel length (empty = 5 diameters)",
+              "title": "Dowel length",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: five diameters, half in each board."
             },
             "count": {
               "type": "integer",
-              "title": "Number of dowels (empty = by length)",
+              "title": "Number of dowels",
               "minimum": 1,
-              "maximum": 30
+              "maximum": 30,
+              "description": "Empty: two when there is room, then one every 96 mm or so."
             },
             "front_distance": {
               "type": "number",
-              "title": "First one from the front edge (empty = even spread)",
+              "title": "From the front edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the first one goes. Empty: spread evenly.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "back_distance": {
               "type": "number",
-              "title": "Last one from the back edge (empty = as the front)",
+              "title": "From the back edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the last one goes. Empty: as from the front.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "max_pitch": {
               "type": "number",
-              "title": "Max pitch, instead of a number (empty = usual)",
+              "title": "Max pitch",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Instead of a number: the most between two centres. Empty: 96 mm once a distance is given.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "step": {
               "type": "number",
-              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "title": "Fixed step",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "From the front edge. 96 with 37 from the front is the 32 mm system. Empty: evenly spaced.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "flip_front": {
               "type": "boolean",
-              "title": "Front edge on the far side (larger X, Y or Z)",
-              "default": false
+              "title": "Front edge at the far end",
+              "default": false,
+              "description": "Off: the front edge is at the smallest X, Y or Z. On: at the largest.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "glue_relief": {
               "type": "number",
               "title": "Glue relief",
               "unit": "mm",
               "minimum": 0,
-              "default": 1
+              "default": 1,
+              "description": "Extra depth at the bottom of each hole, for the glue."
             },
             "dowel_bodies": {
               "type": "boolean",
               "title": "Add the dowels as bodies",
-              "default": true
+              "default": true,
+              "description": "Off: the holes only."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1391,25 +1527,27 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "First board (empty = selection)",
+              "title": "First board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Second board (empty = selection)",
+              "title": "Second board",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "size": {
               "type": "string",
@@ -1428,58 +1566,74 @@
                   "title": "No. 0"
                 }
               ],
-              "default": "20"
+              "default": "20",
+              "description": "No. 0, 10 and 20 go 8, 10 and 12 mm into each board."
             },
             "count": {
               "type": "integer",
-              "title": "Number of biscuits (empty = by length)",
+              "title": "Number of biscuits",
               "minimum": 1,
-              "maximum": 30
+              "maximum": 30,
+              "description": "Empty: one every 150 mm or so."
             },
             "front_distance": {
               "type": "number",
-              "title": "First one from the front edge (empty = even spread)",
+              "title": "From the front edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the first one goes. Empty: spread evenly.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "back_distance": {
               "type": "number",
-              "title": "Last one from the back edge (empty = as the front)",
+              "title": "From the back edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the last one goes. Empty: as from the front.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "max_pitch": {
               "type": "number",
-              "title": "Max pitch, instead of a number (empty = usual)",
+              "title": "Max pitch",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Instead of a number: the most between two centres. Empty: 150 mm once a distance is given.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "step": {
               "type": "number",
-              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "title": "Fixed step",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "From the front edge. 96 with 37 from the front is the 32 mm system. Empty: evenly spaced.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "flip_front": {
               "type": "boolean",
-              "title": "Front edge on the far side (larger X, Y or Z)",
-              "default": false
+              "title": "Front edge at the far end",
+              "default": false,
+              "description": "Off: the front edge is at the smallest X, Y or Z. On: at the largest.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "biscuit_bodies": {
               "type": "boolean",
               "title": "Add the biscuits as bodies",
-              "default": true
+              "default": true,
+              "description": "Off: the slots only."
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1504,25 +1658,27 @@
           "properties": {
             "first": {
               "type": "array",
-              "title": "Board under the head (empty = selection)",
+              "title": "Board under the head",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "second": {
               "type": "array",
-              "title": "Board the screw bites (empty = selection)",
+              "title": "Board the screw bites",
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Click it in the view or the browser. Empty: the bodies selected before opening, the first one picked first."
             },
             "diameter": {
               "type": "number",
@@ -1533,49 +1689,62 @@
             },
             "length": {
               "type": "number",
-              "title": "Screw length (empty = 2.5 x the first board)",
+              "title": "Screw length",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Empty: 2.5 times the first board, no longer than both boards less 3 mm."
             },
             "count": {
               "type": "integer",
-              "title": "Number of screws (empty = by length)",
+              "title": "Number of screws",
               "minimum": 1,
-              "maximum": 15
+              "maximum": 15,
+              "description": "Empty: one, two from 60 mm, then one every 150 mm or so."
             },
             "front_distance": {
               "type": "number",
-              "title": "First one from the front edge (empty = even spread)",
+              "title": "From the front edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the first one goes. Empty: spread evenly.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "back_distance": {
               "type": "number",
-              "title": "Last one from the back edge (empty = as the front)",
+              "title": "From the back edge",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Where the last one goes. Empty: as from the front.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "max_pitch": {
               "type": "number",
-              "title": "Max pitch, instead of a number (empty = usual)",
+              "title": "Max pitch",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Instead of a number: the most between two centres. Empty: 150 mm once a distance is given.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "step": {
               "type": "number",
-              "title": "Fixed step from the front, 32 mm system (empty = none)",
+              "title": "Fixed step",
               "unit": "mm",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "From the front edge. 96 with 37 from the front is the 32 mm system. Empty: evenly spaced.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "flip_front": {
               "type": "boolean",
-              "title": "Front edge on the far side (larger X, Y or Z)",
-              "default": false
+              "title": "Front edge at the far end",
+              "default": false,
+              "description": "Off: the front edge is at the smallest X, Y or Z. On: at the largest.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#distances-from-the-edges"
             },
             "countersink": {
               "type": "boolean",
               "title": "Countersink the heads",
-              "default": true
+              "default": true,
+              "description": "A 90° countersink two diameters wide."
             },
             "wood": {
               "type": "string",
@@ -1599,14 +1768,17 @@
             },
             "align": {
               "type": "boolean",
-              "title": "Align the boards first"
+              "title": "Move the first board into place",
+              "description": "Before cutting, the first board moves against the second, as this joint needs. The second board never moves.",
+              "x-solidcraft-help": "https://github.com/WilliamHJKL/solidcraft-wood-joinery#move-the-first-board-into-place"
             },
             "replaces": {
               "type": "string",
               "title": "Joint being edited",
               "x-solidcraft-enabled-when": {
                 "any": []
-              }
+              },
+              "description": "Filled in by Edit a joint: this form makes that joint again."
             }
           }
         }
@@ -1632,7 +1804,8 @@
           "properties": {
             "joint": {
               "type": "string",
-              "title": "Joint (part of its folder name; empty = selection)"
+              "title": "Joint",
+              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
             }
           }
         }
@@ -1658,7 +1831,8 @@
           "properties": {
             "joint": {
               "type": "string",
-              "title": "Joint (part of its folder name; empty = selection)"
+              "title": "Joint",
+              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
             },
             "with": {
               "type": "string",
@@ -1743,29 +1917,32 @@
           "properties": {
             "joint": {
               "type": "string",
-              "title": "Joint (part of its folder name; empty = selection)"
+              "title": "Joint",
+              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
             },
             "first": {
               "type": "array",
-              "title": "First boards (as the joint's first)",
+              "title": "First boards",
               "maxItems": 100,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Each takes the place of the joint's first board: the rails of a mortise and tenon, the boards under the screw heads."
             },
             "second": {
               "type": "array",
-              "title": "Second boards (as the joint's second)",
+              "title": "Second boards",
               "maxItems": 100,
               "x-solidcraft-selection": {
                 "version": 1,
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "description": "Each takes the place of the joint's second board. Each first board gets the joint with each second board it touches."
             }
           }
         },
@@ -1801,7 +1978,8 @@
           "properties": {
             "joint": {
               "type": "string",
-              "title": "Joint (part of its folder name; empty = selection)"
+              "title": "Joint",
+              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
             }
           }
         }
