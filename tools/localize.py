@@ -45,6 +45,9 @@ def texts(manifest):
     for entry in manifest["runtime"]["entries"]:
         for slot in entry.get("slots", []):
             yield slot, "name"
+        # The form's Run button (SolidCraft 0.62 and later).
+        if "x-solidcraft-submit-label" in entry["input_schema"]:
+            yield entry["input_schema"], "x-solidcraft-submit-label"
         for prop in entry["input_schema"].get("properties", {}).values():
             # The "More about this field" link opens the README in the package's language.
             for key in ("title", "description", "x-solidcraft-help", "x-solidcraft-section"):

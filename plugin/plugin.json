@@ -2,14 +2,15 @@
   "id": "wood-joinery",
   "name": "Wood joinery",
   "version": "0.26.2",
-  "min_host_version": "0.55.0",
+  "min_host_version": "0.62.0",
   "description": "Woodworking joints between boards: mortise and tenon, grooves, half laps, dowels, box joints, loose tenons, housings, miters, tongue and groove, scarfs, dovetails, screws and biscuits.",
   "capabilities": [
     "commands@0.2",
     "storage@0.1",
     "forms@0.1",
     "ui@0.1",
-    "design@0.1"
+    "design@0.1",
+    "dialog@0.1"
   ],
   "$defs": {
     "domino_fit": {
@@ -43,6 +44,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/mortise-tenon.svg",
           "properties": {
@@ -319,6 +321,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/loose-tenon.svg",
           "properties": {
@@ -512,6 +515,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/groove.svg",
           "properties": {
@@ -665,6 +669,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/tongue-groove.svg",
           "properties": {
@@ -756,6 +761,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/housing.svg",
           "properties": {
@@ -859,6 +865,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/half-lap.svg",
           "properties": {
@@ -942,6 +949,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/miter.svg",
           "properties": {
@@ -1146,6 +1154,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/scarf.svg",
           "properties": {
@@ -1239,6 +1248,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/box-joint.svg",
           "properties": {
@@ -1321,6 +1331,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/dovetail.svg",
           "properties": {
@@ -1454,6 +1465,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/dowels.svg",
           "properties": {
@@ -1594,6 +1606,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/biscuits.svg",
           "properties": {
@@ -1732,6 +1745,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Make the joint",
           "x-solidcraft-sections": "collapsible",
           "x-solidcraft-icon": "icons/screws.svg",
           "properties": {
@@ -1871,6 +1885,7 @@
       {
         "name": "edit-joint",
         "effect": "edit",
+        "dialog_hook": true,
         "slots": [
           {
             "kind": "menu",
@@ -1885,12 +1900,14 @@
           "type": "object",
           "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Edit",
           "x-solidcraft-icon": "icons/edit-joint.svg",
           "properties": {
             "joint": {
               "type": "string",
               "title": "Joint",
-              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
+              "description": "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.",
+              "x-solidcraft-choices": "hook"
             }
           }
         }
@@ -1898,6 +1915,7 @@
       {
         "name": "replace-joint",
         "effect": "edit",
+        "dialog_hook": true,
         "slots": [
           {
             "kind": "menu",
@@ -1912,12 +1930,14 @@
           "type": "object",
           "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Replace",
           "x-solidcraft-icon": "icons/replace-joint.svg",
           "properties": {
             "joint": {
               "type": "string",
               "title": "Joint",
-              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
+              "description": "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.",
+              "x-solidcraft-choices": "hook"
             },
             "with": {
               "type": "string",
@@ -1984,6 +2004,7 @@
       {
         "name": "repeat-joint",
         "effect": "edit",
+        "dialog_hook": true,
         "slots": [
           {
             "kind": "menu",
@@ -1998,12 +2019,14 @@
           "type": "object",
           "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Repeat",
           "x-solidcraft-icon": "icons/repeat-joint.svg",
           "properties": {
             "joint": {
               "type": "string",
               "title": "Joint",
-              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
+              "description": "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.",
+              "x-solidcraft-choices": "hook"
             },
             "first": {
               "type": "array",
@@ -2046,6 +2069,7 @@
       {
         "name": "delete-joint",
         "effect": "edit",
+        "dialog_hook": true,
         "slots": [
           {
             "kind": "menu",
@@ -2059,12 +2083,14 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Delete",
           "x-solidcraft-icon": "icons/delete-joint.svg",
           "properties": {
             "joint": {
               "type": "string",
               "title": "Joint",
-              "description": "Part of its folder name. Empty: the joint selected in the panel or the view."
+              "description": "The selected joint: the row picked in the Joints panel, or the joint of the boards selected in the view. A script may give part of its folder name.",
+              "x-solidcraft-choices": "hook"
             }
           }
         }
@@ -2086,6 +2112,7 @@
           "type": "object",
           "additionalProperties": true,
           "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Update",
           "x-solidcraft-icon": "icons/update-joints.svg",
           "properties": {
             "force": {

@@ -23,7 +23,7 @@ use crate::tongue;
 
 // The panel world (capability ui@0.1) brings the docked "Joints" panel. A panel action that opens
 // a form needs SolidCraft 0.51 (tangency-labs/solidcraft#22044).
-wit_bindgen::generate!({ world: "panel-plugin", path: "wit" });
+wit_bindgen::generate!({ world: "panel-dialog-plugin", path: "wit" });
 
 #[path = "panel.rs"]
 mod panel;
@@ -87,6 +87,16 @@ fn run_entry(entry: String, params: String) -> Result<String, PluginError> {
     // Every entry that changes the joints shows the change in the panel at once.
     panel::refresh()?;
     Ok(out)
+}
+
+// The forms that name a joint (Edit, Replace, Repeat, Delete) list the design's joints: SolidCraft
+// 0.61 and later call this as their form opens (`dialog_hook` in the manifest).
+impl exports::craft::plugin::dialog_provider::Guest for Plugin {
+    fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+        CALLS.with(|c| c.set(0));
+        READ.with(|c| c.set(0));
+        joint_choices(&entry, &values)
+    }
 }
 
 impl exports::craft::plugin::ui_provider::Guest for Plugin {

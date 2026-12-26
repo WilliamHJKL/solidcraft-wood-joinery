@@ -124,6 +124,36 @@ pub(super) fn pick_joint(kept: &mut Joints, p: &Value) -> Result<usize, PluginEr
     }
 }
 
+/// The Joint field of the forms that name a joint, as a list: the joints still in the timeline,
+/// each by its tag, "Mortise and tenon: Rail / Stile [12]", which `pick_joint` reads, and first an
+/// empty value: the joint picked in the panel, or that of the boards selected in the view.
+///
+/// SolidCraft also asks it for a script's run, and refuses a value its list lacks: a script that
+/// gives part of a folder name ("Rail") gets no list, so the field takes any text, as before.
+pub(super) fn joint_choices(entry: &str, values: &str) -> Result<String, PluginError> {
+    if !matches!(entry, "edit-joint" | "replace-joint" | "repeat-joint" | "delete-joint") {
+        return Ok("{}".into());
+    }
+    let mut kept = Joints::load()?;
+    let given = serde_json::from_str::<Value>(values)
+        .ok()
+        .and_then(|v| v.get("joint").and_then(Value::as_str).map(str::to_owned))
+        .unwrap_or_default();
+    let mut choices = vec![json!({ "const": "", "title": tr("The selected joint") })];
+    let mut seen = std::collections::HashSet::new();
+    // SolidCraft takes at most 256 choices.
+    for i in kept.live()?.into_iter() {
+        let value = tag(&mut kept, i);
+        if choices.len() < 256 && seen.insert(value.clone()) {
+            choices.push(json!({ "const": value, "title": kept.name(i) }));
+        }
+    }
+    if choices.iter().all(|c| c["const"] != given.as_str()) {
+        return Ok("{}".into());
+    }
+    Ok(json!({ "joint": { "choices": choices } }).to_string())
+}
+
 /// The entry of a kind of joint, by its name in English ("Dovetail") or its id ("dovetail").
 pub(super) fn entry_of_kind(kind: &str) -> Option<&'static str> {
     JOINTS.iter().find(|(e, name, _)| *e == kind || name.eq_ignore_ascii_case(kind)).map(|(e, _, _)| *e)
@@ -370,13 +400,9 @@ pub(super) fn edit_joint(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let mut kept = Joints::load()?;
     kept.take_editing();
-    let text = p.get("joint").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
-    // From the panel: the joint of the row that was double clicked.
-    let row = if text.is_none() { panel::clicked_joint(&mut kept)? } else { None };
-    let i = match row {
-        Some(i) => i,
-        None => kept.find(text)?,
-    };
+    // The joint's tag (its form's list), part of its name, the row double clicked in the panel, or
+    // the selected boards.
+    let i = pick_joint(&mut kept, &p)?;
     let joint = kept.list()[i].clone();
     let entry = joint.get("entry").and_then(Value::as_str).unwrap_or_default().to_owned();
     let name = kept.name(i);

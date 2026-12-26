@@ -28,7 +28,9 @@ What it does:
 
 The plugin is also on the [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery): open its page and click **Open in SolidCraft**. The Workshop has the English package; the French one is on the releases page below.
 
-You need the SolidCraft desktop application, version 0.55.0 or later (checked up to 0.72.0). On SolidCraft 0.50 to 0.54,
+You need the SolidCraft desktop application, version 0.62.0 or later (checked up to 0.73.0). On SolidCraft 0.55 to 0.61,
+install [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2): the same joints,
+without the list of joints in the Edit, Replace, Repeat and Delete forms. On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
 it has the same joints, and its notes say what its Joints panel lacks before 0.53. From 0.14.0, the
 plugin groups its buttons on the ribbon, which versions before 0.50 refuse. On SolidCraft 0.46 to 0.49, install
@@ -689,8 +691,9 @@ After updating the plugin, restart SolidCraft before you enter the workspace aga
 ## Edit a joint
 
 **Edit joint** opens a joint's own form again, filled with the settings it was made with. Select
-the joint's boards first (one board is enough when it has only one joint), or type part of the
-joint's folder name, then Run, or double-click the joint in the Joints panel. In the joint's form, change what you need and click Apply: the
+the joint's boards first (one board is enough when it has only one joint), or choose the joint in
+the form's Joint list, then Run, or double-click the joint in the Joints panel. The list holds the
+design's joints by name; a script gives the name, or part of the joint's folder name. In the joint's form, change what you need and click Apply: the
 joint is made again in its place, and Update joints keeps its new settings.
 
 - The form shows, greyed at its foot, the joint it edits (*Joint being edited*). It replaces that
@@ -707,8 +710,8 @@ joint is made again in its place, and Update joints keeps its new settings.
 
 From 0.17.0, **Replace…** changes a joint's kind on the same boards: a dovetail becomes a mortise
 and tenon, a tenon becomes dowels. Pick the joint in the Joints panel and click **Replace…** (or
-**Replace joint** in the ribbon, with the joint's boards selected or part of its folder name
-typed). A small form asks for the new kind; Run opens that kind's own form, filled with the two
+**Replace joint** in the ribbon, with the joint's boards selected or the joint chosen in its
+list). A small form asks for the new kind; Run opens that kind's own form, filled with the two
 boards. Set it and click Apply: the old joint is taken away, the boards are as they were before
 it, and the new joint takes its place in the list. Update joints then makes the new one.
 

@@ -32,7 +32,9 @@ Ce qu'il fait :
 
 Le module est aussi sur le [Workshop SolidCraft](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery) : ouvrez sa page et cliquez sur **Open in SolidCraft**. Le Workshop a le paquet anglais ; le paquet français est sur la page des versions, ci-dessous.
 
-Il faut l'application de bureau SolidCraft, en version 0.55.0 ou plus récente (vérifié jusqu'à la 0.72.0). Avec SolidCraft 0.50
+Il faut l'application de bureau SolidCraft, en version 0.62.0 ou plus récente (vérifié jusqu'à la 0.73.0). Avec SolidCraft 0.55
+à 0.61, installez la [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2) : les mêmes
+assemblages, sans la liste des assemblages dans les fenêtres Modifier, Remplacer, Répéter et Supprimer. Avec SolidCraft 0.50
 à 0.54, installez la
 [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1) : elle a
 les mêmes assemblages, et ses notes disent ce qui manque à son panneau Assemblages avant la 0.53.
@@ -745,8 +747,9 @@ Après une mise à jour du plugin, redémarrez SolidCraft avant de revenir dans 
 
 **Modifier** rouvre la fenêtre d'un assemblage, remplie avec les réglages qui l'ont fait.
 Sélectionnez d'abord les pièces de l'assemblage (une seule suffit quand elle n'a qu'un
-assemblage), ou tapez une partie du nom de son dossier, puis Run ; ou double-cliquez
-l'assemblage dans le panneau Assemblages. Dans la fenêtre de
+assemblage), ou choisissez l'assemblage dans la liste Assemblage de la fenêtre, puis Exécuter ;
+ou double-cliquez l'assemblage dans le panneau Assemblages. La liste donne les assemblages du
+projet par leur nom ; un script donne ce nom, ou une partie du nom du dossier de l'assemblage. Dans la fenêtre de
 l'assemblage, changez ce qu'il faut et cliquez Appliquer : l'assemblage est refait à sa place, et
 la mise à jour garde ses nouveaux réglages.
 
@@ -766,7 +769,7 @@ la mise à jour garde ses nouveaux réglages.
 Depuis 0.17.0, **Remplacer…** change la sorte d'un assemblage sur les mêmes pièces : des queues
 d'aronde deviennent un tenon et mortaise, un tenon devient des tourillons. Choisissez
 l'assemblage dans le panneau Assemblages et cliquez **Remplacer…** (ou **Remplacer** dans le
-ruban, ses pièces sélectionnées ou une partie du nom de son dossier tapée). Une petite fenêtre
+ruban, ses pièces sélectionnées ou l'assemblage choisi dans sa liste). Une petite fenêtre
 demande la nouvelle sorte ; Exécuter ouvre la fenêtre de cette sorte, remplie avec les deux
 pièces. Réglez-la et cliquez Appliquer : l'ancien assemblage est retiré, les pièces reviennent
 comme avant lui, et le nouveau prend sa place dans la liste. La mise à jour refait ensuite le

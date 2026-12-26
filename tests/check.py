@@ -219,7 +219,7 @@ def main():
         # note. The dialog refuses the whole entry for any other keyword. A field may also carry a
         # "More about this field" link (SolidCraft 0.50).
         notes = {"type", "title", "description", "default", "unit", "x-solidcraft-visible-when", "x-solidcraft-enabled-when", "x-solidcraft-help",
-                 "x-solidcraft-section", "x-solidcraft-section-open"}
+                 "x-solidcraft-section", "x-solidcraft-section-open", "x-solidcraft-choices"}
         allowed = {"number": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
                    "integer": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}, "boolean": set(), "string": {"minLength", "maxLength", "enum", "oneOf"},
                    "array": {"minItems", "maxItems", "x-solidcraft-selection"}}
@@ -234,7 +234,8 @@ def main():
             # not; they ignore the icon that 0.44.0 draws and the field order that 0.49.1 follows.
             # `additionalProperties` (documented since 0.55) lets an entry take inputs its form does
             # not show: the workspace hook's {"workspace": …}.
-            top = {"type", "properties", "required", "additionalProperties", "x-solidcraft-icon", "x-solidcraft-field-order", "x-solidcraft-sections"}
+            top = {"type", "properties", "required", "additionalProperties", "x-solidcraft-icon", "x-solidcraft-field-order", "x-solidcraft-sections",
+                   "x-solidcraft-submit-label"}
             bad += [e["name"] for e in manifest["runtime"]["entries"] if set(e["input_schema"]) - top]
             c.report(not bad, f"every form of {package.parent.name}/{package.name} can be drawn by its dialog" + (f": not {bad}" if bad else ""))
             # 0.19.1: SolidCraft calls the workspace's on_enter entry with {"workspace": <id>} and
@@ -946,6 +947,11 @@ def main():
         kept = got[-1]["document"]["joints"]
         c.report(bodies_of(got[-2]) == short and len(kept) == 1 and kept[0]["params"]["length"] == 20,
                  f"Edit joint makes a 25 mm tenon 20 mm long, in place: {bodies_of(got[-2])} ({len(kept)} joint kept)")
+        # The form's Joint list (a dialog hook, SolidCraft 0.62) gives the joint by its tag; the
+        # host checks a script's value against the list too, and a part of a name gets none.
+        folder = c.cli("edit_folder", [*parametric(45), c.joint(both), stored])[-1]["document"]["joints"][0]["folder"]
+        got = c.cli("edit_tag", [*parametric(45), c.joint(both), edit({"joint": f"Mortise and tenon: Rail / Stile [{folder}]", "settings": {"length": 20}}), MEASURE])
+        c.report(bodies_of(got[-1]) == short, f"Edit joint takes the joint its list names: {bodies_of(got[-1])}")
         got = c.cli("edit_selected", [*parametric(45), c.joint(both), select("Stile", "Rail"), edit({"settings": {"length": 20}}), MEASURE])
         c.report(bodies_of(got[-1]) == short, f"Edit joint finds the joint of the two selected boards: {bodies_of(got[-1])}")
         # The edited joint keeps its place: an update after it gives the same result.
