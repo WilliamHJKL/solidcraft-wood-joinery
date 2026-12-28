@@ -673,6 +673,46 @@ fn flats(body: &str) -> Vec<Flat> {
         .unwrap_or_default()
 }
 
+/// The flat faces of a body with their areas, for `boards::trimmed`. None when the app cannot
+/// list them: the board is then its box.
+fn faced(body: &str) -> Vec<([f64; 3], [f64; 3], f64)> {
+    listed_faces(body)
+        .iter()
+        .filter(|f| f.get("surface_type").and_then(Value::as_str) == Some("plane"))
+        .filter_map(|f| Some((three(f.get("centroid")).or_else(|| three(f.get("point")))?, three(f.get("plane_normal"))?, f.get("area")?.as_f64()?)))
+        .collect()
+}
+
+/// The round faces of a body square to X, Y or Z: dowels, pins and their holes.
+fn rounds(body: &str) -> Vec<screw::Round> {
+    listed_faces(body)
+        .iter()
+        .filter_map(|f| {
+            let c = f.get("cylinder")?;
+            let axis = three(c.get("axis"))?;
+            let n = (0..3).find(|&k| axis[k].abs() >= 1.0 - 1e-6)?;
+            let radius = c.get("radius")?.as_f64()?;
+            // A whole round face: its length is its area over its girth, about its centroid.
+            let middle = three(f.get("centroid"))?;
+            let half = 0.5 * f.get("area")?.as_f64()? / (std::f64::consts::TAU * radius);
+            Some(screw::Round { centre: three(c.get("origin"))?, axis: n, radius, span: (middle[n] - half, middle[n] + half) })
+        })
+        .collect()
+}
+
+/// The faces of a body as `model.faces` lists them, kept from `square` when it listed them.
+fn listed_faces(body: &str) -> Vec<Value> {
+    let kept = FACES.with(|f| f.borrow().iter().find(|(name, _)| name == body).map(|(_, listed)| listed.clone()));
+    kept.or_else(|| run("model.faces", json!({ "body": body })).ok())
+        .and_then(|l| l.get("faces").and_then(Value::as_array).cloned())
+        .unwrap_or_default()
+}
+
+fn three(v: Option<&Value>) -> Option<[f64; 3]> {
+    let v = v?.as_array()?;
+    Some([v.first()?.as_f64()?, v.get(1)?.as_f64()?, v.get(2)?.as_f64()?])
+}
+
 fn run(command: &str, args: Value) -> Result<Value, PluginError> {
     CALLS.with(|c| c.set(c.get() + 1));
     let out = commands::run(command, &args.to_string())?;

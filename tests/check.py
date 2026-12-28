@@ -733,6 +733,18 @@ def main():
         # In softwood the pilot hole is 0.55 of the screw, 2 mm for a 4 mm screw.
         made = c.cli("screws_softwood", [*cabinet, c.run("screws", {**fixed, "wood": "softwood"})])[-1]["result"]
         c.report(made.get("pilot_diameter_mm") == 2, f"a 2 mm pilot hole in softwood: {made.get('pilot_diameter_mm')}")
+        # The same shelf with two 8 mm pins of its own body reaching 15 mm into the side: the screws
+        # go by the boards, not by the pins' tips, so the holes are those of the plain shelf.
+        pins = [{"command": "solid.cylinder", "params": {"base": [3, y, 209], "axis": [1, 0, 0], "diameter": 8, "height": 16, "operation": "join", "targets": ["Shelf"]}} for y in (30, 220)]
+        c.change("screws_pins", "screws beside pins that stick out of the shelf", [*cabinet, *pins], "screws", fixed, {"Side": -2 * through, "Shelf": -2 * pilot})
+        # Screws after two dowels: left to themselves, they go between the dowels, one in each of the
+        # three gaps; two screws asked for would fall on the dowels, and are refused.
+        dowelled = [*cabinet, c.run("dowels", {**fixed, "count": 2, "dowel_bodies": False})]
+        c.change("screws_dowels", "screws between the dowels already there", dowelled, "screws", fixed, {"Side": -3 * through, "Shelf": -3 * pilot})
+        c.refuse_entry("screws_on_dowels", "two screws on two dowels", dowelled, "screws", {**fixed, "count": 2}, "would fall on the dowels")
+        # The same dowels made part of the shelf, in their holes in the side: no tenon, screwed the same.
+        fused = [*cabinet, c.run("dowels", {**fixed, "count": 2}), {"command": "solid.combine", "params": {"target": "Shelf", "tools": ["Dowel 1", "Dowel 2"], "operation": "join"}}]
+        c.change("screws_fused", "screws beside dowels made part of the shelf", fused, "screws", fixed, {"Side": -3 * through, "Shelf": -3 * pilot})
         # Two 220 x 1360 x 22 planks lying flat, drawn in one plane, overlapping by 205 mm: the
         # first is laid on the second, and the default screw is 40 mm (2 x 22 - 3, to 5 mm), not 55.
         flat = [box("Bottom", [843, 0, 0], (220, 1360, 22), first=True), box("Top", [858, 0, 0], (220, 1360, 22))]

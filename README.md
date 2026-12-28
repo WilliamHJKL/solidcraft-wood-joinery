@@ -28,7 +28,7 @@ What it does:
 
 The plugin is also on the [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery): open its page and click **Open in SolidCraft**. The Workshop has the English package; the French one is on the releases page below.
 
-You need the SolidCraft desktop application, version 0.62.0 or later (checked up to 0.73.0). On SolidCraft 0.55 to 0.61,
+You need the SolidCraft desktop application, version 0.62.0 or later (checked up to 0.75.0). On SolidCraft 0.55 to 0.61,
 install [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2): the same joints,
 without the list of joints in the Edit, Replace, Repeat and Delete forms. On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
@@ -516,6 +516,12 @@ with a countersink for the head, and a pilot hole in the second one. It adds no 
 Two boards with their faces the same way, such as two planks lying flat, that overlap seen from
 above need not touch: drawn in one plane or apart, the first is laid on the second, face on
 face, before it is screwed.
+
+Screws and dowels together (0.27.2 and later): on a joint that already has dowels, left to
+themselves the screws go between them, one between each two dowels and one between each edge
+and the dowel next to it, so two dowels get three screws. A number of screws or distances that
+would put a screw on a dowel are refused, with where they fall. Dowels or pins that are part of
+a board's body are not the board: the screws go by its faces, not by the pins' tips.
 
 | Field | Script name | Empty means |
 |---|---|---|

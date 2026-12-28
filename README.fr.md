@@ -32,7 +32,7 @@ Ce qu'il fait :
 
 Le module est aussi sur le [Workshop SolidCraft](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery) : ouvrez sa page et cliquez sur **Open in SolidCraft**. Le Workshop a le paquet anglais ; le paquet français est sur la page des versions, ci-dessous.
 
-Il faut l'application de bureau SolidCraft, en version 0.62.0 ou plus récente (vérifié jusqu'à la 0.73.0). Avec SolidCraft 0.55
+Il faut l'application de bureau SolidCraft, en version 0.62.0 ou plus récente (vérifié jusqu'à la 0.75.0). Avec SolidCraft 0.55
 à 0.61, installez la [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2) : les mêmes
 assemblages, sans la liste des assemblages dans les fenêtres Modifier, Remplacer, Répéter et Supprimer. Avec SolidCraft 0.50
 à 0.54, installez la
@@ -561,6 +561,13 @@ corps de vis.
 Deux pièces dont les faces regardent dans le même sens, comme deux planches à plat, qui se
 chevauchent vues de dessus n'ont pas besoin de se toucher : dessinées dans le même plan ou
 écartées, la première est posée sur la seconde, face contre face, avant d'être vissée.
+
+Vis et tourillons ensemble (0.27.2 et suivants) : sur un assemblage qui a déjà des tourillons,
+les vis laissées à elles-mêmes se placent entre eux, une entre deux tourillons et une entre
+chaque bord et le tourillon voisin : deux tourillons reçoivent donc trois vis. Un nombre de vis
+ou des distances qui mettraient une vis sur un tourillon sont refusés, avec l'endroit où elle
+tomberait. Des tourillons ou des chevilles qui font partie du corps d'une pièce ne sont pas la
+pièce : les vis partent de ses faces, pas du bout des chevilles.
 
 | Champ | Nom dans un script | Vide signifie |
 |---|---|---|

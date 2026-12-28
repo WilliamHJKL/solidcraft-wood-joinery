@@ -457,6 +457,43 @@ pub fn square_share(faces: &[([f64; 3], f64)]) -> f64 {
     square / total
 }
 
+/// The board inside `b`, its box, read from its flat faces, each given by a point on it, its
+/// outward normal and its area: on each of the six sides, the plane of the largest face looking
+/// that way. Pins, dowels or a tenon that are part of the body and stick out of a face no longer
+/// count as the board: the end of an 8 mm pin is 50 mm2, the face it comes out of far more. A side
+/// with no face looking that way, or whose largest face is already on the box, is left as it is.
+pub fn trimmed(b: &Aabb, faces: &[([f64; 3], [f64; 3], f64)]) -> Aabb {
+    let mut out = *b;
+    for n in 0..3 {
+        for dir in [-1.0, 1.0] {
+            let largest = faces
+                .iter()
+                .filter(|(_, normal, _)| normal[n] * dir >= 1.0 - 1e-6)
+                .max_by(|x, y| x.2.total_cmp(&y.2));
+            let Some((point, _, _)) = largest else { continue };
+            let at = point[n];
+            if dir > 0.0 && at < out.max[n] - TOUCH && at > out.min[n] + TOUCH {
+                out.max[n] = at;
+            } else if dir < 0.0 && at > out.min[n] + TOUCH && at < out.max[n] - TOUCH {
+                out.min[n] = at;
+            }
+        }
+    }
+    out
+}
+
+/// Whether all that sticks out of the board `trimmed` found in `raw` is round pins: every flat
+/// face out of it is the end of a pin, a disc of one of the `radii`. A tenon, a finger or a tail
+/// has flat cheeks out of the board, and is not.
+pub fn only_pins(raw: &Aabb, trimmed: &Aabb, faces: &[([f64; 3], [f64; 3], f64)], radii: &[f64]) -> bool {
+    if raw == trimmed {
+        return false;
+    }
+    let out = |p: &[f64; 3]| (0..3).any(|k| p[k] < trimmed.min[k] - TOUCH || p[k] > trimmed.max[k] + TOUCH);
+    let disc = |area: f64| radii.iter().any(|r| (std::f64::consts::PI * r * r - area).abs() <= 0.02 * area);
+    faces.iter().filter(|(p, _, _)| out(p)).all(|(_, _, area)| disc(*area))
+}
+
 #[cfg(test)]
 pub fn bx(min: [f64; 3], size: [f64; 3]) -> Aabb {
     Aabb { min, max: [min[0] + size[0], min[1] + size[1], min[2] + size[2]] }
@@ -465,6 +502,40 @@ pub fn bx(min: [f64; 3], size: [f64; 3]) -> Aabb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pins_sticking_out_of_a_board_are_not_the_board() {
+        // A 300 x 250 x 18 shelf at X = 18, with two 8 mm pins reaching 15 mm out of its end, to X = 3.
+        let raw = bx([3.0, 0.0, 200.0], [315.0, 250.0, 18.0]);
+        let pin = std::f64::consts::PI * 16.0;
+        let faces = [
+            ([18.0, 100.0, 209.0], [-1.0, 0.0, 0.0], 250.0 * 18.0 - 2.0 * pin),
+            ([3.0, 30.0, 209.0], [-1.0, 0.0, 0.0], pin),
+            ([3.0, 220.0, 209.0], [-1.0, 0.0, 0.0], pin),
+            ([318.0, 100.0, 209.0], [1.0, 0.0, 0.0], 250.0 * 18.0),
+            ([100.0, 100.0, 218.0], [0.0, 0.0, 1.0], 300.0 * 250.0),
+            ([100.0, 100.0, 200.0], [0.0, 0.0, -1.0], 300.0 * 250.0),
+        ];
+        assert_eq!(trimmed(&raw, &faces), bx([18.0, 0.0, 200.0], [300.0, 250.0, 18.0]));
+        // A plain board, or one whose faces are not known, keeps its box.
+        assert_eq!(trimmed(&raw, &faces[3..]), raw);
+        assert_eq!(trimmed(&raw, &[]), raw);
+    }
+
+    #[test]
+    fn pins_are_told_from_a_tenon() {
+        let raw = bx([3.0, 0.0, 200.0], [315.0, 250.0, 18.0]);
+        let board = bx([18.0, 0.0, 200.0], [300.0, 250.0, 18.0]);
+        let pin_end = ([3.0, 30.0, 209.0], [-1.0, 0.0, 0.0], std::f64::consts::PI * 16.0);
+        let inside = ([100.0, 100.0, 218.0], [0.0, 0.0, 1.0], 75000.0);
+        assert!(only_pins(&raw, &board, &[pin_end, inside], &[4.0]));
+        // A tenon's cheek and end are flat faces out of the board, and no disc.
+        let cheek = ([10.0, 125.0, 212.0], [0.0, 0.0, 1.0], 15.0 * 200.0);
+        assert!(!only_pins(&raw, &board, &[pin_end, cheek], &[4.0]));
+        assert!(!only_pins(&raw, &board, &[pin_end], &[]));
+        // Nothing sticks out: not pins.
+        assert!(!only_pins(&board, &board, &[inside], &[4.0]));
+    }
 
     const DOWELS: Row = Row { what: "dowels", every: 96.0, edge: 8.0, apart: 16.0, max: 30 };
 

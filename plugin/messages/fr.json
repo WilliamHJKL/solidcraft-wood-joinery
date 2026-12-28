@@ -228,5 +228,7 @@
   "this design keeps {} joints, more than the plugin can record in one design (1 MiB); delete the joints you no longer need, or split the design into several": "cette conception garde {} assemblages, plus que le module ne peut en enregistrer dans une conception (1 Mio) : supprimez ceux dont vous n'avez plus besoin, ou répartissez-les dans plusieurs conceptions",
   "boards {} mm thick are too thin for the smallest Domino, 4 mm thick (12 mm at least)": "des pièces de {} mm d'épaisseur sont trop minces pour le plus petit Domino, épais de 4 mm (12 mm au moins)",
   "no Domino fits this miter: {}": "aucun Domino ne tient dans cet onglet : {}",
-  "The selected joint": "L'assemblage sélectionné"
+  "The selected joint": "L'assemblage sélectionné",
+  "screws at {} mm from the edge would fall on the dowels already in the joint; leave the count and the distances empty to put one screw between each two dowels": "des vis à {} mm du bord tomberaient sur les tourillons déjà posés dans l'assemblage : laissez le nombre et les distances vides pour mettre une vis entre deux tourillons",
+  "the dowels already in the joint leave no room for a {} mm screw between them": "les tourillons déjà posés dans l'assemblage ne laissent pas de place pour une vis de {} mm entre eux"
 }

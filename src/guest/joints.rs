@@ -722,9 +722,19 @@ pub(super) fn dovetail(params: &str) -> Result<String, PluginError> {
 pub(super) fn screws(params: &str) -> Result<String, PluginError> {
     let p: Value = serde_json::from_str(params).map_err(|e| invalid("params", e.to_string()))?;
     let Pair { first, second, mut a, b, volume_a, volume_b, mut moved } = pair(&p, ("first", "second"), boards::align_end)?;
+    // The boards themselves, not their boxes: pins or dowels that are part of a body and stick
+    // out of a face would put the screws' faces at their tips.
+    let (faces_a, faces_b) = (faced(&first), faced(&second));
+    let (rounds_a, rounds_b) = (rounds(&first), rounds(&second));
+    let (mut wood_a, wood_b) = (boards::trimmed(&a, &faces_a), boards::trimmed(&b, &faces_b));
+    let radii = |r: &[screw::Round]| r.iter().map(|r| r.radius).collect::<Vec<_>>();
+    let pinned = |raw: &Aabb, wood: &Aabb, faces, r: &[screw::Round]| raw == wood || boards::only_pins(raw, wood, faces, &radii(r));
+    let overlap = |x: &Aabb, y: &Aabb| (0..3).all(|i| x.min[i].max(y.min[i]) < x.max[i].min(y.max[i]) - 1e-6);
+    // Pins of one board in holes of the other are no tenon: the boards are screwed by their faces.
+    let only_pinned = !overlap(&wood_a, &wood_b) && pinned(&a, &wood_a, &faces_a, &rounds_a) && pinned(&b, &wood_b, &faces_b, &rounds_b);
     // Boards whose boxes overlap but whose wood does not are joined already (a tenon, a lap):
     // their boxes no longer tell where their faces meet.
-    if (0..3).all(|i| a.min[i].max(b.min[i]) < a.max[i].min(b.max[i]) - 1e-6) {
+    if overlap(&a, &b) && !only_pinned {
         let found = run("inspect.interference", json!({ "bodies": [first, second] }))?;
         let shared: f64 = found.get("interferences").and_then(Value::as_array).into_iter().flatten().filter_map(|i| i.get("volume_mm3").and_then(Value::as_f64)).sum();
         if shared < 1.0 {
@@ -735,11 +745,13 @@ pub(super) fn screws(params: &str) -> Result<String, PluginError> {
         }
     }
     // Boards with their faces the same way, overlapping seen from above: the first is laid on the second.
-    if let Some(by) = screw::stack(&a, &b, flag(&p, "align", false)?).map_err(|reason| invalid("first", reason))? {
+    if let Some(by) = screw::stack(&wood_a, &wood_b, flag(&p, "align", false)?).map_err(|reason| invalid("first", reason))? {
         run("solid.move", json!({ "bodies": [first], "translate": mm3(by) }))?;
         for i in 0..3 {
             a.min[i] += by[i];
             a.max[i] += by[i];
+            wood_a.min[i] += by[i];
+            wood_a.max[i] += by[i];
             moved[i] += by[i];
         }
         landed(&[(&first, Want::Bounds(a))])?;
@@ -752,7 +764,9 @@ pub(super) fn screws(params: &str) -> Result<String, PluginError> {
         countersink: Some(flag(&p, "countersink", true)?),
         wood: wood(&p)?,
     };
-    let plan = screw::plan(a, b, &options).map_err(|reason| invalid("first", reason))?;
+    let mut round = rounds_a;
+    round.extend(rounds_b);
+    let plan = screw::plan_among(wood_a, wood_b, &options, &round).map_err(|reason| invalid("first", reason))?;
     for hole in &plan.clearance {
         bore(hole, json!({ "operation": "cut", "targets": [first] }), "Screw clearance hole")?;
     }

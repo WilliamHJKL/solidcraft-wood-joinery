@@ -36,6 +36,20 @@ pub struct Sink {
     pub height: f64,
 }
 
+/// A round hole or pin already in one of the boards (a dowel, its hole), square to X, Y or Z.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Round {
+    /// A point on its axis.
+    pub centre: [f64; 3],
+    pub axis: usize,
+    pub radius: f64,
+    /// Where it starts and ends along its axis.
+    pub span: (f64, f64),
+}
+
+/// Wood kept between a screw's head or hole and a dowel beside it, in mm.
+const BESIDE: f64 = 2.0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plan {
     /// Through the first board.
@@ -96,7 +110,14 @@ pub fn backwards(first: &Aabb, second: &Aabb) -> bool {
 }
 
 /// Plan screws through `first` into `second`, where the two touch.
+#[cfg(test)]
 pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
+    plan_among(first, second, o, &[])
+}
+
+/// The same, beside the round holes and pins `rounds` already in the boards: screws that would fall
+/// on them go between them instead, one in each gap, when the count and distances are left empty.
+pub fn plan_among(first: Aabb, second: Aabb, o: &Options, rounds: &[Round]) -> Result<Plan, String> {
     measurable(&first)?;
     measurable(&second)?;
     let c = contact(&first, &second)
@@ -172,6 +193,48 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
             (0..count).map(|i| pitch * (f64::from(i) + 0.5)).collect()
         }
     };
+    // Dowels across the joint, along the screws' line: a screw on one goes between them.
+    let mid = 0.5 * (c.lo[m] + c.hi[m]);
+    let plane = c.plane();
+    let reach = 0.5 * head + BESIDE;
+    let across: Vec<&Round> = rounds
+        .iter()
+        // Only those the screws' path meets, from the heads to the bottoms of the pilot holes.
+        .filter(|r| {
+            let (a, b) = (plane - c.dir * through, plane + c.dir * pilot_depth);
+            r.span.0.min(r.span.1) < a.max(b) + BESIDE && r.span.0.max(r.span.1) > a.min(b) - BESIDE
+        })
+        .filter(|r| r.axis == n && (r.centre[m] - mid).abs() < r.radius + reach)
+        .filter(|r| r.centre[l] > c.lo[l] - r.radius && r.centre[l] < c.hi[l] + r.radius)
+        .collect();
+    let on_one = |x: f64| across.iter().any(|r| (c.lo[l] + x - r.centre[l]).abs() < r.radius + reach);
+    let centres = if centres.iter().any(|&x| on_one(x)) {
+        if o.count.is_some() || o.spacing != Spacing::default() {
+            let at: Vec<String> = centres.iter().filter(|&&x| on_one(x)).map(|x| format!("{x:.3}")).collect();
+            return Err(format!(
+                "screws at {} mm from the edge would fall on the dowels already in the joint; leave the count and \
+                 the distances empty to put one screw between each two dowels",
+                at.join(", ")
+            ));
+        }
+        // Between each two dowels, and between the edges and the dowels next to them.
+        let mut stops: Vec<f64> = across.iter().map(|r| r.centre[l] - c.lo[l]).collect();
+        stops.sort_by(f64::total_cmp);
+        stops.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+        let mut ends = vec![0.0];
+        ends.extend(stops.iter().copied().filter(|&x| x > 0.0 && x < long));
+        ends.push(long);
+        let between: Vec<f64> = ends.windows(2).map(|w| 0.5 * (w[0] + w[1])).filter(|&x| x >= head - FIT && x <= long - head + FIT && !on_one(x)).collect();
+        if between.is_empty() {
+            return Err(format!("the dowels already in the joint leave no room for a {diameter:.3} mm screw between them"));
+        }
+        if between.len() > MAX as usize {
+            return Err(too_many(between.len() as u32, MAX, "screws"));
+        }
+        between
+    } else {
+        centres
+    };
     // 0.7 of the screw, to the nearest half millimetre (1/64 in); less in softwood, which the
     // thread needs to grip.
     let share = if o.wood == crate::boards::Wood::Soft { 0.55 } else { 0.7 };
@@ -193,13 +256,12 @@ pub fn plan(first: Aabb, second: Aabb, o: &Options) -> Result<Plan, String> {
         pilot_depth,
         sink_depth,
     };
-    let plane = c.plane();
     // The head is on the face of the first board away from the second one.
     let outside = plane - c.dir * through;
     for centre in centres {
         let mut at = [0.0; 3];
         at[l] = c.lo[l] + centre;
-        at[m] = 0.5 * (c.lo[m] + c.hi[m]);
+        at[m] = mid;
         let mut from_outside = at;
         from_outside[n] = outside - c.dir * OVERCUT;
         plan.clearance.push(Bore { base: from_outside, axis: n, dir: c.dir, diameter: clearance_diameter, height: through + 2.0 * OVERCUT });
@@ -250,6 +312,27 @@ mod tests {
         moved.min[2] += 22.0;
         moved.max[2] += 22.0;
         assert_eq!(plan(moved, bottom, &Options::default()).unwrap().length, 40.0);
+    }
+
+    #[test]
+    fn screws_on_dowels_go_between_them() {
+        // Two 8 mm dowels at 62.5 and 187.5 mm along the 250 mm joint, where two screws would go.
+        let (side, shelf) = side_and_shelf();
+        let dowel = |y: f64| Round { centre: [10.0, y, 209.0], axis: 0, radius: 4.0, span: (3.0, 33.0) };
+        let rounds = [dowel(62.5), dowel(187.5), dowel(62.5)];
+        let p = plan_among(side, shelf, &Options::default(), &rounds).unwrap();
+        let along: Vec<f64> = p.pilots.iter().map(|b| b.base[1]).collect();
+        assert_eq!(along, vec![31.25, 125.0, 218.75]);
+        // A count asked for is kept: the screws on the dowels are refused, with where they fall.
+        let two = Options { count: Some(2), ..Options::default() };
+        let refused = plan_among(side, shelf, &two, &rounds).unwrap_err();
+        assert!(refused.contains("62.500, 187.500") && refused.contains("leave the count"), "{refused}");
+        // Dowels clear of the screws, or along another axis, change nothing.
+        // So do holes on the screws' line but away from their path, as the pilot holes of the
+        // screws at the shelf's other end.
+        let far = Round { span: (290.0, 318.0), ..dowel(62.5) };
+        let clear = [dowel(20.0), Round { centre: [100.0, 62.5, 209.0], axis: 2, radius: 4.0, span: (200.0, 218.0) }, far];
+        assert_eq!(plan_among(side, shelf, &Options::default(), &clear).unwrap(), plan(side, shelf, &Options::default()).unwrap());
     }
 
     #[test]
