@@ -32,7 +32,7 @@ Ce qu'il fait :
 
 Le module est aussi sur le [Workshop SolidCraft](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery) : ouvrez sa page et cliquez sur **Open in SolidCraft**. Le Workshop a le paquet anglais ; le paquet français est sur la page des versions, ci-dessous.
 
-Il faut l'application de bureau SolidCraft, en version 0.62.0 ou plus récente (vérifié jusqu'à la 0.78.0). Avec SolidCraft 0.55
+Il faut l'application de bureau SolidCraft, en version 0.62.0 ou plus récente (vérifié jusqu'à la 0.79.0). Avec SolidCraft 0.55
 à 0.61, installez la [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2) : les mêmes
 assemblages, sans la liste des assemblages dans les fenêtres Modifier, Remplacer, Répéter et Supprimer. Avec SolidCraft 0.50
 à 0.54, installez la

@@ -28,7 +28,7 @@ What it does:
 
 The plugin is also on the [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/williamhjkl/wood-joinery): open its page and click **Open in SolidCraft**. The Workshop has the English package; the French one is on the releases page below.
 
-You need the SolidCraft desktop application, version 0.62.0 or later (checked up to 0.78.0). On SolidCraft 0.55 to 0.61,
+You need the SolidCraft desktop application, version 0.62.0 or later (checked up to 0.79.0). On SolidCraft 0.55 to 0.61,
 install [version 0.26.2](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.26.2): the same joints,
 without the list of joints in the Edit, Replace, Repeat and Delete forms. On SolidCraft 0.50 to 0.54,
 install [version 0.18.1](https://github.com/WilliamHJKL/solidcraft-wood-joinery/releases/tag/v0.18.1):
